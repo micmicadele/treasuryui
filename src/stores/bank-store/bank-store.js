@@ -1,0 +1,86 @@
+import { defineStore } from "pinia";
+import { api } from "src/boot/axios";
+import { onMounted, ref } from "vue";
+
+const storeName = "bank-store";
+
+export const useBankProfilingStore = defineStore(storeName, () => {
+  const getBanks = async () => {
+    try {
+      const response = await api.get(`profiling/bank`);
+      if (response.status === 200) {
+        const result = response.data.map((bank, index) => ({
+          No: ++index,
+          ...bank,
+        }));
+
+        return result;
+      }
+    } catch (error) {
+      return [];
+    }
+  };
+
+  const getBank = async (id) => {
+    const response = await api.get(`profiling/bank/${id}`);
+    if (response.status === 200) {
+      return response.data;
+    }
+    return [];
+  };
+
+  const storeBank = async (formData) => {
+    const response = await api.post(`profiling/bank`, formData);
+    return response;
+  };
+
+  const updateBank = async (formData, id) => {
+    const response = await api.put(`profiling/bank/${id}`, formData);
+    return response;
+  };
+
+  const storeBankAccount = async (formData) => {
+    const response = await api.post(`bank`, formData);
+    return response;
+  };
+
+  const updateBankAccount = async (formData, id) => {
+    const response = await api.put(`bank/${id}`, formData);
+    return response;
+  };
+
+  const getBankAccounts = async () => {
+    try {
+      const response = await api.get(`bank`);
+      if (response.status === 200) {
+        const result = response.data.map((bank, index) => ({
+          No: ++index,
+          ...bank,
+        }));
+
+        return result;
+      }
+    } catch (error) {
+      return [];
+    }
+  };
+
+  const getBankAccount = async (id) => {
+    const response = await api.get(`bank/${id}`);
+    if (response.status === 200) {
+      return response.data;
+    }
+    return [];
+  };
+
+  return {
+    getBanks,
+    getBank,
+    storeBank,
+    updateBank,
+    storeBankAccount,
+    updateBankAccount,
+    getBankAccounts,
+    getBankAccount,
+  };
+});

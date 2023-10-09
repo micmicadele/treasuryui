@@ -1,0 +1,62 @@
+<script setup>
+import { toRefs } from "vue";
+
+const props = defineProps({
+  action: {
+    type: Function,
+    default: () => {},
+  },
+
+  design: {
+    type: String,
+    default: "col-xs-12 col-md-12 q-px-sm",
+  },
+
+  icon: {
+    type: String,
+    default: "keyboard",
+  },
+
+  label: {
+    type: String,
+    default: "",
+  },
+  required: {
+    type: Boolean,
+    default: false,
+  },
+
+  type: {
+    type: String,
+    default: "text",
+  },
+
+  model: Object,
+  id: String,
+});
+
+const { model, id, label, design, required } = toRefs(props);
+</script>
+<template>
+  <q-input
+    :type="type"
+    bg-color="purple-1"
+    v-if="required"
+    filled
+    :class="design"
+    :label="label"
+    v-model="model[id]"
+    lazy-rules
+    :rules="[(val) => (val && val.length > 0) || `${label} is Required`]"
+  >
+    <template v-slot:prepend>
+      <q-icon :name="icon" />
+    </template>
+  </q-input>
+
+  <q-input v-else filled :class="design" :label="label" v-model="model[id]">
+    <template v-slot:prepend>
+      <q-icon :name="icon" />
+    </template>
+  </q-input>
+</template>

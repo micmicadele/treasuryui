@@ -17,7 +17,7 @@ const drawer = ref(true);
         <q-btn flat round dense icon="menu" @click="() => (drawer = !drawer)">
         </q-btn>
         <q-toolbar-title>Treasury</q-toolbar-title>
-        <q-btn color="accent" label="test" />
+
         <!-- <NotifBanner /> -->
       </q-toolbar>
     </q-header>
