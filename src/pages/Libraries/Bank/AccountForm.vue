@@ -1,9 +1,10 @@
 <script setup>
 import { onMounted, ref, reactive, toRefs } from "vue";
-
+import { useBankProfilingStore } from "src/stores/bank-store/bank-store";
 import InputForm from "src/components/QForms/InputForm.vue";
 import DialogForm from "src/components/QForms/DialogForm.vue";
 import CardContainer from "src/components/CardContainer.vue";
+import SelectFilter from "src/components/QForms/SelectFilter.vue";
 
 const props = defineProps({
   bank: Object,
@@ -11,8 +12,19 @@ const props = defineProps({
 });
 
 const { bank, action } = toRefs(props);
+const bankStore = useBankProfilingStore();
 
 const showConfirmation = () => (confirmationData.show = true);
+const branches = ref([]);
+const banks = ref([]);
+const branch = reactive({ name: [] });
+const loading = ref(false);
+
+const type = [
+  { name: "Current" },
+  { name: "Savings" },
+  { name: "Current/Savings" },
+];
 
 const confirmationData = reactive({
   show: false,
@@ -20,10 +32,78 @@ const confirmationData = reactive({
   icon: "account_balance",
   title: "Save new account bank?",
 });
+
+const getBranch = async () => {
+  return await bankStore.getBranch();
+};
+
+const optionBranch = reactive({
+  label: "Branch",
+  options: [],
+  optionClone: "",
+  optionLabel: "BrLoc",
+  optionValue: "BrCode",
+  key: "name",
+  model: branch,
+});
+
+const optionBank = reactive({
+  label: "Bank",
+  options: [],
+  optionClone: "",
+  optionLabel: "bankname",
+  optionValue: "bankid",
+  key: "bankid",
+  model: bank,
+});
+const optionTypes = reactive({
+  label: "Account Type",
+  options: [],
+  optionClone: "",
+  optionLabel: "name",
+  optionValue: "name",
+  key: "accttype",
+  model: bank,
+});
+
+const handleBranchOnChange = (data) => {
+  console.log(data);
+  bank.value.brcode = data.BrCode.trim();
+  bank.value.company = data.Company?.trim();
+};
+
+const handleBankOnChange = (id) => {
+  console.log(id);
+  bank.value.bankid = id;
+};
+
+onMounted(async () => {
+  loading.value = true;
+  branches.value = await getBranch();
+  optionBranch.options = branches.value;
+  optionBranch.optionClone = branches;
+
+  banks.value = await bankStore.getBanks();
+  optionBank.options = banks.value;
+  optionBank.optionClone = banks;
+
+  optionTypes.options = type;
+  optionTypes.optionClone = type;
+
+  loading.value = false;
+});
 </script>
 <template>
   <CardContainer title="Bank Information">
     <div class="row">
+      <SelectFilter
+        design="col-xs-12 col-md-4 q-px-sm"
+        :optionProps="optionBranch"
+        :action="handleBranchOnChange"
+        icon="location_on"
+        :single="false"
+        :loading="loading"
+      />
       <InputForm
         design="col-xs-12 col-md-4 q-px-sm"
         label="Company Name"
@@ -31,6 +111,7 @@ const confirmationData = reactive({
         id="company"
         :required="true"
         icon="store"
+        :readonly="true"
       />
 
       <InputForm
@@ -40,15 +121,16 @@ const confirmationData = reactive({
         id="brcode"
         :required="true"
         icon="data_array"
+        :readonly="true"
       />
 
-      <InputForm
+      <SelectFilter
         design="col-xs-12 col-md-4 q-px-sm"
-        label="Bank Name"
-        :model="bank"
-        id="bankid"
-        :required="true"
+        :optionProps="optionBank"
+        :action="handleBankOnChange"
         icon="account_balance"
+        :single="true"
+        :loading="loading"
       />
 
       <InputForm
@@ -62,6 +144,15 @@ const confirmationData = reactive({
 
       <InputForm
         design="col-xs-12 col-md-4 q-px-sm"
+        label="Account Code"
+        :model="bank"
+        id="acctcode"
+        :required="true"
+        icon="data_object"
+      />
+
+      <InputForm
+        design="col-xs-12 col-md-3 q-px-sm"
         label="Account Name"
         :model="bank"
         id="acctname"
@@ -70,7 +161,7 @@ const confirmationData = reactive({
       />
 
       <InputForm
-        design="col-xs-12 col-md-4 q-px-sm"
+        design="col-xs-12 col-md-3 q-px-sm"
         label="Account Number"
         :model="bank"
         id="acctnumber"
@@ -78,17 +169,25 @@ const confirmationData = reactive({
         icon="tag"
       />
 
-      <InputForm
-        design="col-xs-12 col-md-4 q-px-sm"
+      <!-- <InputForm
+        design="col-xs-12 col-md-3 q-px-sm"
         label="Account Type"
         :model="bank"
         id="accttype"
         :required="true"
         icon="border_all"
+      /> -->
+
+      <SelectFilter
+        design="col-xs-12 col-md-3 q-px-sm"
+        :optionProps="optionTypes"
+        icon="border_all"
+        :single="true"
+        :loading="loading"
       />
 
       <InputForm
-        design="col-xs-12 col-md-4 q-px-sm"
+        design="col-xs-12 col-md-3 q-px-sm"
         label="Begining Balance"
         :model="bank"
         id="BegBal"
@@ -97,17 +196,17 @@ const confirmationData = reactive({
         type="number"
       />
 
-      <InputForm
-        design="col-xs-12 col-md-4 q-px-sm"
+      <!-- <InputForm
+        design="col-xs-12 col-md-3 q-px-sm"
         label="Begining Balance Update"
         :model="bank"
         id="begbalsetupdate"
         :required="true"
         icon="payments"
-      />
+      /> -->
     </div>
 
-    <div align="right">
+    <div class="q-pt-md" align="right">
       <q-btn
         color="accent"
         icon="save"

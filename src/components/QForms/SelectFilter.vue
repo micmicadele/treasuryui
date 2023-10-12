@@ -17,8 +17,15 @@ const props = defineProps({
     type: String,
     default: "checklist",
   },
+  single: {
+    type: Boolean,
+    default: true,
+  },
+  loading: {
+    type: Boolean,
+    default: false,
+  },
 });
-const { clone } = toRefs(props);
 const { label, options, optionClone, optionLabel, optionValue, model, key } =
   toRefs(props.optionProps);
 
@@ -38,6 +45,7 @@ const setModel = (val) => {
 <template>
   <q-select
     filled
+    bg-color="purple-1"
     :class="design"
     :options="options"
     :label="label"
@@ -48,12 +56,14 @@ const setModel = (val) => {
     v-model="model[key]"
     :option-label="optionLabel"
     :option-value="optionValue"
-    emit-value
-    map-options
+    :emit-value="single"
+    :map-options="single"
     @update:model-value="action"
     @filter="filterFn"
     @input-value="setModel"
     lazy-rules
+    :loading="loading"
+    :readonly="loading"
     :rules="[
       (val) =>
         (val !== null && val !== undefined && val !== '') ||

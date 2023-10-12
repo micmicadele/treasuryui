@@ -30,6 +30,10 @@ const props = defineProps({
     type: String,
     default: "text",
   },
+  readonly: {
+    type: Boolean,
+    default: false,
+  },
 
   model: Object,
   id: String,
@@ -48,13 +52,22 @@ const { model, id, label, design, required } = toRefs(props);
     v-model="model[id]"
     lazy-rules
     :rules="[(val) => (val && val.length > 0) || `${label} is Required`]"
+    :readonly="readonly"
   >
     <template v-slot:prepend>
       <q-icon :name="icon" />
     </template>
   </q-input>
 
-  <q-input v-else filled :class="design" :label="label" v-model="model[id]">
+  <q-input
+    bg-color="purple-1"
+    v-else
+    filled
+    :class="design"
+    :label="label"
+    v-model="model[id]"
+    :readonly="readonly"
+  >
     <template v-slot:prepend>
       <q-icon :name="icon" />
     </template>

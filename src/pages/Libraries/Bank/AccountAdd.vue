@@ -18,6 +18,7 @@ const bankInitialValue = {
   begbalsetupdate: "",
   brcode: "",
   company: "",
+  branch: "",
 };
 
 const bank = reactive(bankInitialValue);
@@ -25,6 +26,30 @@ const bank = reactive(bankInitialValue);
 const $q = useQuasar();
 const bankStore = useBankProfilingStore();
 const link = redirect();
+
+const storeBankAccount = async () => {
+  const formData = {
+    ...bank,
+  };
+
+  console.log(formData);
+
+  try {
+    const response = await bankStore.storeBankAccount(formData);
+    if (response.status === 200) {
+      $q.notify({
+        type: "positive",
+        message: `${response.data.message}`,
+      });
+      link.dashboard_page();
+    }
+  } catch (error) {
+    $q.notify({
+      type: "negative",
+      message: `${error.response.data.message}`,
+    });
+  }
+};
 </script>
 
 <template>
@@ -41,6 +66,6 @@ const link = redirect();
       />
       <PageTitle />
     </div>
-    <AccountForm :bank="bank" />
+    <AccountForm :bank="bank" :action="storeBankAccount" />
   </PageWrapper>
 </template>

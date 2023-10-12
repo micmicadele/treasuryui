@@ -30,6 +30,7 @@ const { model, id } = toRefs(props);
 
 <template>
   <q-input
+    bg-color="purple-1"
     :class="design"
     filled
     v-model="model[id]"

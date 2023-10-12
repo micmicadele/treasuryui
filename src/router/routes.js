@@ -30,9 +30,9 @@ const routes = [
           role: "treasury",
           groupName: "Library",
           show: true,
-          linkLabel: "Bank Profiling",
+          linkLabel: "Bank Names",
           icon: "library_books",
-          title: "Bank List",
+          title: "Bank Names",
           NavCode: "001-01",
         },
         component: () => import("pages/Libraries/BankList/ListPage.vue"),
@@ -68,11 +68,12 @@ const routes = [
         meta: {
           // requiresAuth: true,
           role: "treasury",
-          groupName: "Transaction",
+          groupName: "Library",
           show: true,
-          linkLabel: "Bank Accounts",
-          icon: "post_add",
-          title: "Bank Account List",
+          linkLabel: "Bank Profiling",
+
+          icon: "library_books",
+          title: "Bank List",
           NavCode: "002-01",
         },
         component: () => import("pages/Libraries/Bank/AccountPage.vue"),
@@ -114,7 +115,32 @@ const routes = [
           title: "Branch Deposits List",
           NavCode: "002-01",
         },
-        component: () => import("pages/IndexPage.vue"),
+        component: () =>
+          import("pages/Transactions/BranchDeposit/DepositPage.vue"),
+      },
+      {
+        path: "deposit",
+        name: "treasury-route-deposit-add",
+        meta: {
+          // requiresAuth: true,
+          title: "Add Deposit",
+          role: "treasury",
+          NavCode: "002-01",
+        },
+        component: () =>
+          import("pages/Transactions/BranchDeposit/DepositAdd.vue"),
+      },
+      {
+        path: "deposit/:id",
+        name: "treasury-route-deposit-edit",
+        meta: {
+          // requiresAuth: true,
+          title: "Edit Deposit",
+          role: "treasury",
+          NavCode: "002-01",
+        },
+        component: () =>
+          import("pages/Transactions/BranchDeposit/DepositEdit.vue"),
       },
 
       {

@@ -18,6 +18,7 @@ const bankInitialValue = {
   begbalsetupdate: "",
   brcode: "",
   company: "",
+  branch: "",
 };
 
 const bank = reactive(bankInitialValue);
@@ -25,6 +26,36 @@ const bank = reactive(bankInitialValue);
 const $q = useQuasar();
 const bankStore = useBankProfilingStore();
 const link = redirect();
+const param_id = link.getParams();
+const updateBankAccount = async () => {
+  const formData = {
+    ...bank,
+  };
+
+  console.log(formData);
+
+  try {
+    const response = await bankStore.updateBankAccount(formData, param_id);
+    if (response.status === 200) {
+      $q.notify({
+        type: "positive",
+        message: `${response.data.message}`,
+      });
+      link.dashboard_page();
+    }
+  } catch (error) {
+    $q.notify({
+      type: "negative",
+      message: `${error.response.data.message}`,
+    });
+  }
+};
+onMounted(async () => {
+  const response = await bankStore.getBankAccount(param_id);
+  console.log(response);
+  Object.assign(bank, response);
+  bank.bankid = response.bankid;
+});
 </script>
 
 <template>
@@ -41,6 +72,6 @@ const link = redirect();
       />
       <PageTitle />
     </div>
-    <AccountForm :bank="bank" />
+    <AccountForm :bank="bank" :action="updateBankAccount" />
   </PageWrapper>
 </template>

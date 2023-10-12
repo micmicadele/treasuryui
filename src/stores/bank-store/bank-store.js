@@ -13,7 +13,7 @@ export const useBankProfilingStore = defineStore(storeName, () => {
           No: ++index,
           ...bank,
         }));
-
+        console.log(result);
         return result;
       }
     } catch (error) {
@@ -73,6 +73,15 @@ export const useBankProfilingStore = defineStore(storeName, () => {
     return [];
   };
 
+  const getBranch = async () => {
+    const response = await api.get(`branch`);
+    console.log(response);
+    if (response.status === 200) {
+      return response.data;
+    }
+    return [];
+  };
+
   return {
     getBanks,
     getBank,
@@ -82,5 +91,6 @@ export const useBankProfilingStore = defineStore(storeName, () => {
     updateBankAccount,
     getBankAccounts,
     getBankAccount,
+    getBranch,
   };
 });
