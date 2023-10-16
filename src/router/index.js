@@ -69,11 +69,11 @@ export default route(function (/* { store, ssrContext } */) {
 
         menu_code.value = await getUserMenu();
 
-        console.log(menu_code.value);
+        // console.log(menu_code.value);
       }
 
       if (menu_code.value.length > 0) {
-        console.log(menu_code.value);
+        // console.log(menu_code.value);
         // Check if the user's menu code allows access to the route
         const result = menu_code.value.filter(
           (menu) => menu.child_code === to.meta.NavCode

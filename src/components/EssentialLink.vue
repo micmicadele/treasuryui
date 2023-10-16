@@ -54,7 +54,7 @@ onMounted(async () => {
     )
   );
 
-  console.log(users_menu.value);
+  // console.log(users_menu.value);
 
   menus_parent.value = users_menu.value
     ? Array.from(
@@ -75,7 +75,7 @@ onMounted(async () => {
       )
     : [];
 
-  console.log(menus_parent.value);
+  // console.log(menus_parent.value);
 });
 </script>
 
