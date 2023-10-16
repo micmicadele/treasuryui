@@ -15,6 +15,8 @@ const deposit_id = link.getParams();
 const depositInitialValue = {
   brcode: "",
   acctcode: "",
+  bankname: "",
+  bankbranch: "",
   amount: "",
   collectiondate: "",
   depositdate: "",
@@ -29,6 +31,7 @@ const updateDeposit = async () => {
   };
   try {
     const response = await depositStore.updateDeposit(formData, deposit_id);
+
     if (response.status === 200) {
       $q.notify({
         type: "positive",
@@ -46,6 +49,7 @@ const updateDeposit = async () => {
 
 onMounted(async () => {
   const response = await depositStore.getDeposit(deposit_id);
+  console.log(response);
   Object.assign(deposit, response);
 });
 </script>

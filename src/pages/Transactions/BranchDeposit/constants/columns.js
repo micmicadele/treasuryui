@@ -10,11 +10,20 @@ export const columns = [
   },
 
   {
-    name: "brcode",
+    name: "bankname",
     required: true,
-    label: "Br Code",
+    label: "Bank Name",
     align: "left",
-    field: "brcode",
+    field: "bankname",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "bankbranch",
+    required: true,
+    label: "Bank Locatioin",
+    align: "left",
+    field: "bankbranch",
     format: (val) => `${val}`,
     sortable: true,
   },
@@ -35,7 +44,7 @@ export const columns = [
     label: "Amount",
     align: "left",
     field: "amount",
-    format: (val) => `${val}`,
+    format: (val) => `₱ ${val}`,
     sortable: true,
   },
 

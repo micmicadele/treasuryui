@@ -3,17 +3,22 @@ import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import { useQuasar } from "quasar";
 import { useDepositStore } from "src/stores/deposit-store/deposit-store";
+import { useAuthStore } from "src/stores/auth-user/auth-store";
 import { redirect } from "./constants/branch-deposit-routes";
 import { onMounted, ref, reactive } from "vue";
 import DepositForm from "./DepositForm.vue";
 
 const $q = useQuasar();
 const depositStore = useDepositStore();
+const authStore = useAuthStore();
+const current_user = authStore.getSessionStorage();
 const link = redirect();
 
 const depositInitialValue = {
-  brcode: "",
+  brcode: current_user.brcode,
   acctcode: "",
+  bankname: "",
+  bankbranch: "",
   amount: "",
   collectiondate: "",
   depositdate: "",

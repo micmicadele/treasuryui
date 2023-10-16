@@ -28,6 +28,11 @@ const bankStore = useBankProfilingStore();
 const link = redirect();
 const param_id = link.getParams();
 const updateBankAccount = async () => {
+  if (typeof bank.bankid == "object") {
+    console.log(typeof bank.bankid);
+    bank.bankid = bank.bankid["bankid"];
+  }
+
   const formData = {
     ...bank,
   };

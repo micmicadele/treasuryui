@@ -55,6 +55,8 @@ export const useBankProfilingStore = defineStore(storeName, () => {
       if (response.status === 200) {
         const result = response.data.map((bank, index) => ({
           No: ++index,
+          bank_name: bank.bankname,
+          bank_branch: bank.bankbranch,
           ...bank,
         }));
 
@@ -75,8 +77,21 @@ export const useBankProfilingStore = defineStore(storeName, () => {
 
   const getBranch = async () => {
     const response = await api.get(`branch`);
-    console.log(response);
     if (response.status === 200) {
+      const result = response.data.map((data) => ({
+        ...data,
+        BrCode: data.BrCode?.trim(),
+      }));
+      return result;
+    }
+    return [];
+  };
+
+  const getAccounts = async (id) => {
+    const response = await api.get(`deposit/account/${id}`);
+
+    if (response.status === 200) {
+      console.log(response.data);
       return response.data;
     }
     return [];
@@ -92,5 +107,6 @@ export const useBankProfilingStore = defineStore(storeName, () => {
     getBankAccounts,
     getBankAccount,
     getBranch,
+    getAccounts,
   };
 });

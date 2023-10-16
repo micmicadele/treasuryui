@@ -43,10 +43,9 @@ const optionBranch = reactive({
   optionClone: "",
   optionLabel: "BrLoc",
   optionValue: "BrCode",
-  key: "name",
-  model: branch,
+  key: "branch",
+  model: bank,
 });
-
 const optionBank = reactive({
   label: "Bank",
   options: [],
@@ -77,9 +76,16 @@ const handleBankOnChange = (id) => {
   bank.value.bankid = id;
 };
 
+const convertDisplay = (value, object, key) => {
+  const result = object.find((data) => value == data[key]);
+  console.log(result);
+  return result ? result : value;
+};
+
 onMounted(async () => {
   loading.value = true;
   branches.value = await getBranch();
+  console.log(branches.value);
   optionBranch.options = branches.value;
   optionBranch.optionClone = branches;
 
@@ -91,6 +97,19 @@ onMounted(async () => {
   optionTypes.optionClone = type;
 
   loading.value = false;
+
+  if (bank.value.bankid != "") {
+    bank.value.bankid = convertDisplay(
+      bank.value.bankid,
+      banks.value,
+      "bankid"
+    );
+  }
+  bank.value.branch = convertDisplay(
+    bank.value.brcode,
+    branches.value,
+    "BrCode"
+  );
 });
 </script>
 <template>

@@ -20,21 +20,21 @@ export const columns = [
   },
 
   {
-    name: "brcode",
+    name: "BrLoc",
     required: true,
-    label: "Br Code",
+    label: "Branch Location",
     align: "left",
-    field: "brcode",
+    field: "BrLoc",
     format: (val) => `${val}`,
     sortable: true,
   },
 
   {
-    name: "bankid",
+    name: "bankname",
     required: true,
     label: "Bank Name",
     align: "left",
-    field: "bankid",
+    field: "bankname",
     format: (val) => `${val}`,
     sortable: true,
   },
@@ -42,7 +42,7 @@ export const columns = [
   {
     name: "bankbranch",
     required: true,
-    label: "Bank Branch",
+    label: "Bank Location",
     align: "left",
     field: "bankbranch",
     format: (val) => `${val ?? ""}`,
