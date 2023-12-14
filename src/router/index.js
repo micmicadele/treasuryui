@@ -47,12 +47,12 @@ export default route(function (/* { store, ssrContext } */) {
 
     if (to.name == "treasury-route-switch-user") {
       EmpId.value = to.params.id;
+
       try {
         await authStore.getUser(EmpId.value);
       } catch (error) {
         console.log(error);
       }
-      console.log("True");
     } else {
       const current_user = authStore.getSessionStorage();
       EmpId.value = current_user.EmpId;

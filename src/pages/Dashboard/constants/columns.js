@@ -1,0 +1,118 @@
+export const columns = [
+  {
+    name: "No",
+    required: true,
+    label: "No",
+    align: "left",
+    field: "No",
+    format: (val) => ` ${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
+    name: "depository_banks",
+    required: true,
+    label: "Depository Banks",
+    align: "left",
+    field: "depository_banks",
+    format: (val) => ` ${val ?? ""}`,
+    sortable: true,
+  },
+  {
+    name: "BegBal",
+    required: true,
+    label: "Actual Begining Balance",
+    align: "left",
+    field: "BegBal",
+    format: (val) => `₱ ${val}`,
+    sortable: true,
+  },
+
+  {
+    name: "",
+    required: true,
+    label: "Daily Collections",
+    align: "left",
+    field: "",
+    format: (val) => ` ${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
+    name: "",
+    required: true,
+    label: "Fund Transfer Receipts",
+    align: "left",
+    field: "",
+    format: (val) => ` ${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
+    name: "",
+    required: true,
+    label: "Disbursement",
+    align: "left",
+    field: "",
+    format: (val) => ` ${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
+    field: "amount",
+    required: true,
+    label: "Bank Balance",
+    align: "left",
+    field: "amount",
+    format: (val) => `₱ ${val}`,
+    sortable: true,
+  },
+
+  {
+    name: "",
+    required: true,
+    label: "Fund Transfer In Transit",
+    align: "left",
+    field: "",
+    format: (val) => ` ${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
+    field: "",
+    required: true,
+    label: "Ref. Sch.",
+    align: "left",
+    field: "",
+    format: (val) => ` ${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
+    name: "",
+    required: true,
+    label: "Release Checks",
+    align: "left",
+    field: "",
+    format: (val) => ` ${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
+    name: "",
+    required: true,
+    label: "Adjusted Bank Balance",
+    align: "left",
+    field: "",
+    format: (val) => ` ${val ?? ""}`,
+    sortable: true,
+  },
+
+  // {
+  //   name: "action",
+  //   required: true,
+  //   label: "Action",
+  //   align: "left",
+  //   field: "uid",
+  // },
+];

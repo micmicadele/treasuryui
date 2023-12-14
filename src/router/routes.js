@@ -18,7 +18,7 @@ const routes = [
           title: "Dashboard",
           NavCode: "000-01",
         },
-        component: () => import("pages/IndexPage.vue"),
+        component: () => import("pages/Dashboard/DashboardPage.vue"),
       },
 
       {

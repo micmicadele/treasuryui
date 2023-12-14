@@ -23,22 +23,12 @@ const drawer = ref(true);
     </q-header>
 
     <q-drawer v-model="drawer" show-if-above :width="220" :breakpoint="400">
-      <EssentialLink />
-
       <!--Make this component -->
-      <q-img
-        class="absolute-top"
-        src="https://cdn.quasar.dev/img/material.png"
-        style="height: 150px"
-      >
-        <div class="absolute-bottom bg-transparent">
-          <q-avatar size="56px" class="q-mb-sm">
-            <img src="http://172.28.1.2/photo/1348.png" />
-          </q-avatar>
-          <div class="text-weight-bold">Marvin Pogi</div>
-          <div class="text-uppercase">{{ current_user.role }}</div>
-        </div>
-      </q-img>
+      <div class="q-pt-md" align="center">
+        <q-icon name="payments" size="100px" color="purple-8" />
+        <!-- <q-img :src="logo" style="width: 90px; height: auto" /> -->
+      </div>
+      <EssentialLink />
     </q-drawer>
 
     <q-page-container>

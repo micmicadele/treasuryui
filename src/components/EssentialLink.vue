@@ -83,7 +83,7 @@ onMounted(async () => {
   <q-scroll-area
     style="
       height: calc(100% - 150px);
-      margin-top: 150px;
+      margin-top: 30px;
       border-right: 1px solid #ddd;
     "
   >
