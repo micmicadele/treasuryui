@@ -51,6 +51,8 @@ const setModel = (val) => {
     :label="label"
     use-input
     hide-selected
+    input-class="text-h5"
+    popup-content-class="text-h5"
     fill-input
     input-debounce="0"
     v-model="model[key]"

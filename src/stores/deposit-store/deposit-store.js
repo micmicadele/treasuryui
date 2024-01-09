@@ -40,17 +40,21 @@ export const useDepositStore = defineStore(storeName, () => {
   };
 
   const getReports = async () => {
-    const response = await api.get(`dashboard/report`);
+    try {
+      const response = await api.get(`dashboard/report`);
 
-    if (response.status === 200) {
-      const result = response.data.map((report, index) => ({
-        No: ++index,
-        ...report,
-      }));
-      console.log(result);
-      return result;
+      if (response.status === 200) {
+        const result = response.data.map((report, index) => ({
+          No: ++index,
+
+          ...report,
+        }));
+        console.log(result);
+        return result;
+      }
+    } catch (error) {
+      return [];
     }
-    return [];
   };
 
   return { getDeposits, storeDeposit, getDeposit, updateDeposit, getReports };

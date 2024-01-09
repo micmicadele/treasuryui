@@ -24,7 +24,7 @@ export const columns = [
     label: "Actual Begining Balance",
     align: "left",
     field: "BegBal",
-    format: (val) => `₱ ${val}`,
+    format: (val) => `₱ ${val ?? 0}`,
     sortable: true,
   },
 
@@ -33,8 +33,8 @@ export const columns = [
     required: true,
     label: "Daily Collections",
     align: "left",
-    field: "",
-    format: (val) => ` ${val ?? ""}`,
+    field: "amount",
+    format: (val) => `₱ ${val ?? 0}`,
     sortable: true,
   },
 
