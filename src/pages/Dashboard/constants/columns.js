@@ -49,12 +49,12 @@ export const columns = [
   },
 
   {
-    name: "",
+    name: "disbursement",
     required: true,
     label: "Disbursement",
     align: "left",
-    field: "",
-    format: (val) => ` ${val ?? ""}`,
+    field: "disbursement",
+    format: (val) => ` ${val ?? 0}`,
     sortable: true,
   },
 
