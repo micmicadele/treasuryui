@@ -42,19 +42,45 @@ export const useDepositStore = defineStore(storeName, () => {
   const getReports = async () => {
     try {
       const response = await api.get(`dashboard/report`);
-
+      console.log(response.data);
+      // return;
       if (response.status === 200) {
-        const result = response.data.map((report, index) => ({
+        // Map the response data to an array of promises
+        const resultPromises = response.data.map(async (report, index) => ({
           No: ++index,
+          // totalDisbursement: await getDisbursementSum(report.AcctNum),
+          // totalDisbursement: 0,
 
           ...report,
         }));
+
+        // Wait for all promises to resolve using Promise.all()
+        const result = await Promise.all(resultPromises);
+
+        // Log the result
+        console.log("Processed data:", result);
+
+        // Return the result
+        return result;
+
         console.log(result);
         return result;
       }
     } catch (error) {
       return [];
     }
+  };
+
+  const getDisbursementSum = async (id) => {
+    const response = await api.get(`check/sum/disbursement/${id}`);
+    if (response.status === 200) {
+      const result = response.data.map((check, index) => ({
+        totalDisbursement: check.Total,
+      }));
+
+      return parseFloat(result[0].totalDisbursement).toLocaleString();
+    }
+    return 0.0;
   };
 
   return { getDeposits, storeDeposit, getDeposit, updateDeposit, getReports };

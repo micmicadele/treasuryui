@@ -12,6 +12,7 @@ const $q = useQuasar();
 const loading = ref(true);
 const filter = ref("");
 const bankStore = useBankProfilingStore();
+
 const link = redirect();
 
 const getBankAccounts = async () => {
@@ -39,7 +40,7 @@ onMounted(async () => {
       row-key="name"
       :filter="filter"
       :loading="loading"
-      :rows-per-page-options="[10, 20]"
+      :rows-per-page-options="[20, 30, 40]"
       no-data-label="No Records Available."
     >
       <template v-slot:top>

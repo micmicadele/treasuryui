@@ -52,7 +52,7 @@ const optionAccounts = reactive({
 const optionBranch = reactive({
   label: "Branch",
   options: [],
-  optionClone: "",
+  optionClone: [],
   optionLabel: "BrLoc",
   optionValue: "BrCode",
   key: "branch",
@@ -62,8 +62,8 @@ const optionBranch = reactive({
 const optionBanks = reactive({
   label: "Bank Name",
   options: [],
-  optionClone: "",
-  optionLabel: "bank_name",
+  optionClone: [],
+  optionLabel: "acctname",
   optionValue: "acctcode",
   key: "bankname",
   model: deposit,
@@ -117,6 +117,7 @@ const handleBranchOnChange = (data) => {
   deposit.value.brcode = "";
   deposit.value.acctnumber = data.acctnumber;
   const rest = banksCopy.value.filter((bank) => bank.BrCode == data.BrCode);
+  console.log(rest);
   optionBanks.options = rest;
   optionBanks.optionClone = rest;
 };

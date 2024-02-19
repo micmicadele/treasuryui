@@ -10,11 +10,11 @@ export const columns = [
   },
 
   {
-    name: "depository_banks",
+    name: "BankName",
     required: true,
-    label: "Depository Banks",
+    label: "Account Name",
     align: "left",
-    field: "depository_banks",
+    field: "BankName",
     format: (val) => ` ${val ?? ""}`,
     sortable: true,
   },
@@ -64,7 +64,7 @@ export const columns = [
     label: "Bank Balance",
     align: "left",
     field: "amount",
-    format: (val) => `₱ ${val}`,
+    format: (val) => `₱ ${val ?? 0}`,
     sortable: true,
   },
 

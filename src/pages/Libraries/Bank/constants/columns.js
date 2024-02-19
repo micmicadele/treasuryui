@@ -10,11 +10,11 @@ export const columns = [
   },
 
   {
-    name: "company",
+    name: "BusName",
     required: true,
     label: "Company",
     align: "left",
-    field: "company",
+    field: "BusName",
     format: (val) => `${val}`,
     sortable: true,
   },
