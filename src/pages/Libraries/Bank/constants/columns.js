@@ -35,7 +35,7 @@ export const columns = [
     label: "Bank Name",
     align: "left",
     field: "bankname",
-    format: (val) => `${val}`,
+    format: (val) => `${val ?? ""}`,
     sortable: true,
   },
 
