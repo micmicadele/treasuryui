@@ -18,7 +18,8 @@ export const useAuthStore = defineStore(storeName, () => {
   };
 
   const getUserMenu = async (EmpId) => {
-    const response = await api.get(`user/menu/${EmpId}`);
+    const system = "treasury";
+    const response = await api.get(`user/menu/${EmpId}/${system}`);
     // console.log(response.data);
     return response.data;
   };
@@ -35,5 +36,10 @@ export const useAuthStore = defineStore(storeName, () => {
     return SessionStorage.getItem(storeName) ? true : false;
   };
 
-  return { getUser, getUserMenu, getSessionStorage, isAuthenticated };
+  return {
+    getUser,
+    getUserMenu,
+    getSessionStorage,
+    isAuthenticated,
+  };
 });

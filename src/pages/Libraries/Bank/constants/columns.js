@@ -84,7 +84,7 @@ export const columns = [
     label: "Begining Balance",
     align: "left",
     field: "BegBal",
-    format: (val) => `₱ ${val}`,
+    format: (val) => `P ${val}`,
     sortable: true,
   },
 

@@ -53,7 +53,7 @@ export const columns = [
     required: true,
     label: "Disbursement",
     align: "left",
-    field: "disbursement",
+    field: "TotalDV",
     format: (val) => ` ${val ?? 0}`,
     sortable: true,
   },
@@ -89,11 +89,11 @@ export const columns = [
   },
 
   {
-    name: "",
+    name: "TotalReleasedCheck",
     required: true,
     label: "Release Checks",
     align: "left",
-    field: "",
+    field: "TotalReleasedCheck",
     format: (val) => ` ${val ?? ""}`,
     sortable: true,
   },

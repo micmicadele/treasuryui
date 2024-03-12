@@ -12,6 +12,17 @@ export const useCheckStore = defineStore(storeName, () => {
     }
     return [];
   };
+  const getChecks = async (id) => {
+    const response = await api.get(`check/account/${id}`);
+    if (response.status === 200) {
+      const result = response.data.map((data, index) => ({
+        No: ++index,
+        ...data,
+      }));
+      return result;
+    }
+    return [];
+  };
 
   const updateCheck = async (id) => {
     const response = await api.put(`check/${id}`);
@@ -33,5 +44,5 @@ export const useCheckStore = defineStore(storeName, () => {
     return [];
   };
 
-  return { getCheck, getDisbursement, updateCheck };
+  return { getCheck, getDisbursement, updateCheck, getChecks };
 });

@@ -50,6 +50,7 @@ onMounted(async () => {
           color="primary"
           @click="link.add_page()"
         />
+
         <q-space />
         <q-input
           borderless
