@@ -39,12 +39,12 @@ export const columns = [
   },
 
   {
-    name: "",
+    name: "intransitFundsReceived",
     required: true,
     label: "Fund Transfer Receipts",
     align: "left",
-    field: "",
-    format: (val) => ` ${val ?? ""}`,
+    field: "TotalIntransitReceivedFunds",
+    format: (val) => ` ${val ?? 0}`,
     sortable: true,
   },
 
@@ -69,11 +69,11 @@ export const columns = [
   },
 
   {
-    name: "",
+    name: "intransitFunds",
     required: true,
     label: "Fund Transfer In Transit",
     align: "left",
-    field: "",
+    field: "TotalIntransitFunds",
     format: (val) => ` ${val ?? ""}`,
     sortable: true,
   },

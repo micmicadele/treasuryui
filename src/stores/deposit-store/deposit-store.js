@@ -42,7 +42,7 @@ export const useDepositStore = defineStore(storeName, () => {
   const getReports = async () => {
     try {
       const response = await api.get(`dashboard/report`);
-      console.log(response.data);
+      console.log(response);
       // return;
       if (response.status === 200) {
         // Map the response data to an array of promises
@@ -67,6 +67,7 @@ export const useDepositStore = defineStore(storeName, () => {
         return result;
       }
     } catch (error) {
+      console.log(error);
       return [];
     }
   };
