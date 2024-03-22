@@ -1,6 +1,6 @@
 const routes = [
   {
-    path: "/treasury",
+    path: "/",
     name: "treasury-route",
     component: () => import("layouts/MainLayout.vue"),
     children: [

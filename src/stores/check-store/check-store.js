@@ -73,9 +73,9 @@ export const useCheckStore = defineStore(storeName, () => {
     }
   };
 
-  const getFundReceipt = async (id, brcode) => {
+  const getFundReceipt = async (formData) => {
     try {
-      const response = await api.get(`check/receipt/${id}/${brcode}`);
+      const response = await api.post(`check/receipt`, formData);
       if (response.status === 200) {
         console.log(response);
 
@@ -94,6 +94,16 @@ export const useCheckStore = defineStore(storeName, () => {
     }
   };
 
+  const storeFundTransfer = async (formData) => {
+    const response = await api.post(`check/storetransfer`, formData);
+    return response;
+  };
+
+  const updateFunds = async (formData) => {
+    const response = await api.put(`check/updatefunds`, formData);
+    return response;
+  };
+
   return {
     getCheck,
     getDisbursement,
@@ -101,5 +111,9 @@ export const useCheckStore = defineStore(storeName, () => {
     getChecks,
     getTransferChecks,
     getFundReceipt,
+    storeFundTransfer,
+    updateFunds,
   };
 });
+
+//

@@ -17,6 +17,8 @@ const rows = ref([]);
 const checkRows = ref([]);
 const fundTransitRows = ref([]);
 const fundReceiptRows = ref([]);
+const fundReceivedRows = ref([]);
+
 const branches = ref([]);
 const banks = ref([]);
 const banksCopy = ref([]);
@@ -31,6 +33,8 @@ const fixed = ref(false);
 const selectedAccount = ref();
 const totalDisbursement = ref(0);
 const totalReleasedChecks = ref(0);
+const totalInTransitFunds = ref(0);
+const totalTransferedFunds = ref(0);
 
 const selectedBank = ref("");
 const checkIndex = ref();
@@ -44,7 +48,7 @@ const transferChecks = reactive({
   checkamount: "",
   checkdate: "",
   checknumber: "",
-  dvnumber: "",
+  // dvnumber: "",
 });
 const branchModel = reactive({
   brcode: "",
@@ -55,6 +59,15 @@ const branchModel = reactive({
   amount: "",
   branch: "",
   particulars: "",
+  brcode_from: "",
+  brcode_to: "",
+  accountnumber_from: "",
+  accountnumber_to: "",
+  check_number: "",
+  check_date: "",
+  check_amount: "",
+  bankname_from: "",
+  bankname_to: "",
 });
 
 const optionBranch = reactive({
@@ -80,7 +93,7 @@ const optionBanks = reactive({
 const handleBranchOnChange = (data) => {
   branchModel.bankname = "";
   branchModel.bankbranch = "";
-  branchModel.brcodesssssss = "";
+  branchModel.brcode_to = "";
   branchModel.acctnumber = data.acctnumber;
   const rest = banksCopy.value.filter((bank) => bank.BrCode == data.BrCode);
   console.log(rest);
@@ -94,6 +107,9 @@ const handleBanksOnChange = (data) => {
   branchModel.acctnumber = data.acctnumber;
   branchModel.acctcode = data.acctcode;
   branchModel.brcode = data.BrCode;
+  branchModel.brcode_to = data.BrCode;
+  branchModel.accountnumber_to = data.acctnumber;
+  branchModel.bankname_to = data.acctname;
 };
 
 const showConfirmation = (id) => {
@@ -101,9 +117,18 @@ const showConfirmation = (id) => {
   confirmationData.selectedCheck = id;
 };
 
+const showConfirmation1 = (id) => {
+  confirmationData1.show = true;
+  confirmationData1.selectedCheck = id;
+  console.log(id);
+};
+
 const showTransferCheckDialog = (data) => {
   Object.assign(transferChecks, data);
   console.log(transferChecks);
+  branchModel.check_amount = data.checkamount;
+  branchModel.check_date = data.checkdate;
+  branchModel.check_number = data.checknumber;
   transferFundsData.show = true;
 };
 
@@ -136,7 +161,7 @@ const header = reactive({
 const check = reactive({
   number: "",
   date: "",
-  dvnumber: "",
+  // dvnumber: "",
   amount: "",
   disable: true,
 });
@@ -217,7 +242,7 @@ const fundsColumns = [
     label: "DVNumber",
     align: "left",
     field: "dvnumber",
-    format: (val) => `${val ?? ""}`, 
+    format: (val) => `${val ?? ""}`,
     sortable: true,
   },
 
@@ -252,7 +277,105 @@ const fundsColumns = [
   },
 ];
 
-const fundTransitColumns = [...disbursementColumn];
+const fundTransitColumns = [
+  {
+    name: "No",
+    required: true,
+    label: "No",
+    align: "left",
+    field: "No",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+
+  {
+    name: "checknumber",
+    required: true,
+    label: "Check Number",
+    align: "left",
+    field: "checknumber",
+    format: (val) => `${val ?? ""}`,
+    sortable: true,
+  },
+  {
+    name: "checkamount",
+    required: true,
+    label: "Amount",
+    align: "left",
+    field: "checkamount",
+    format: (val) => val,
+    sortable: true,
+  },
+
+  {
+    name: "particulars",
+    required: true,
+    label: "Particulars",
+    align: "left",
+    field: "particulars",
+    format: (val) => val,
+    sortable: true,
+  },
+  {
+    name: "checkdate",
+    required: true,
+    label: "Date",
+    align: "left",
+    field: "checkdate",
+    format: (val) => `${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
+    name: "bankname_from",
+    required: true,
+    label: "Account Name From",
+    align: "left",
+    field: "bankname_from",
+    format: (val) => `${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
+    name: "accountnumber_from",
+    required: true,
+    label: "Check From",
+    align: "left",
+    field: "accountnumber_from",
+    format: (val) => `${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
+    name: "bankname_to",
+    required: true,
+    label: "Account Name To",
+    align: "left",
+    field: "bankname_to",
+    format: (val) => `${val ?? ""}`,
+    sortable: true,
+  },
+  {
+    name: "accountnumber_to",
+    required: true,
+    label: "Check To",
+    align: "left",
+    field: "accountnumber_to",
+    format: (val) => `${val ?? ""}`,
+    sortable: true,
+  },
+];
+
+const fundReceiptColumns = [
+  ...fundTransitColumns,
+  {
+    name: "action",
+    required: true,
+    label: "Action",
+    align: "left",
+    field: "checknumber",
+  },
+];
 
 const releasedCheckColumns = [...disbursementColumn];
 
@@ -262,6 +385,8 @@ const fillHeader = (title, account, total) => {
   header.title = title;
   header.account = `Account For: ${account}`;
   header.total = `Total: ₱ ${parseFloat(total).toLocaleString()}`;
+
+  return total;
 };
 
 const getReports = async () => {
@@ -282,6 +407,42 @@ onMounted(async () => {
   rows.value = await getReports();
   loading.value = false;
 });
+
+// Function to update the amount of a specific data
+const updateAmount = (
+  dataArray,
+  idToUpdate,
+  newAmount,
+  column,
+  operation = "add"
+) => {
+  const data = dataArray.find((data) => data.AcctNum == idToUpdate);
+  console.log(data);
+
+  const prevAmount = data[column];
+  console.log(prevAmount);
+
+  let newTotal = 0;
+  if (operation == "add") {
+    newTotal = parseFloat(newAmount) + parseFloat(prevAmount);
+  } else {
+    newTotal = parseFloat(newAmount) - parseFloat(prevAmount);
+  }
+
+  console.log(newTotal);
+
+  // Find the index of the object with the given id
+  const index = dataArray.findIndex((item) => item.AcctNum === idToUpdate);
+
+  // If the object with the given id is found
+  if (index !== -1) {
+    // Update the amount property of the found object
+    dataArray[index][column] = newTotal;
+    console.log(`Amount updated for ${dataArray[index].name} to ${newTotal}`);
+  } else {
+    console.log(`Item with id ${idToUpdate} not found`);
+  }
+};
 
 const showDisbursement = async (data) => {
   checkIndex.value = data.No - 1;
@@ -307,6 +468,11 @@ const showReleasedChecks = async (data) => {
 
 const showIntransitChecks = async (data) => {
   console.log(data);
+
+  branchModel.bankname_from = data.BankName;
+  branchModel.brcode_from = data.brcode;
+  branchModel.accountnumber_from = data.AcctNum;
+
   fillHeader(
     "FUNDS TRANSFER IN TRANSIT",
     data.BankName,
@@ -314,8 +480,6 @@ const showIntransitChecks = async (data) => {
   );
   const formData = {
     accountnumber: data.AcctNum,
-    brcode: data.brcode,
-    checkStatus: 6,
   };
   console.log(formData);
   fundTransitRows.value = await checkStore.getTransferChecks(formData);
@@ -384,39 +548,199 @@ const addCheck = async () => {
   }
 };
 
-const transferFunds = async () => {
-  const checkStatus = 6; //intransit
+const acceptTransferedFund = async () => {
+  const checkStatus = 5;
+  try {
+    const response = await checkStore.updateCheck(
+      confirmationData1.selectedCheck,
+      checkStatus
+    );
+    console.log(response);
+    if (response.status === 200) {
+      try {
+        const index = fundReceiptRows.value.findIndex(
+          (check) => check.check_number == confirmationData1.selectedCheck
+        );
 
-  fundTransitRows;
+        const removedCheck = fundReceiptRows.value.splice(index, 1);
+        console.log(removedCheck);
+
+        fundReceivedRows.value.unshift(removedCheck[0]);
+
+        const remap = fundReceivedRows.value.map((data, index) => ({
+          ...data,
+          No: index + 1,
+        }));
+
+        fundReceivedRows.value = remap;
+
+        updateAmount(
+          rows.value,
+          removedCheck[0].accountnumber_to,
+          removedCheck[0].checkamount,
+          "TotalIntransitReceivedFunds",
+          "subtract"
+        );
+
+        updateAmount(
+          rows.value,
+          removedCheck[0].accountnumber_from,
+          removedCheck[0].checkamount,
+          "TotalIntransitFunds",
+          "subtract"
+        );
+
+        const formData = {
+          check_number: confirmationData1.selectedCheck,
+          checkstatus: 2,
+          accountnumber_to: removedCheck[0].accountnumber_to,
+        };
+
+        console.log(formData);
+        const update = await checkStore.updateFunds(formData);
+        console.log(update);
+        if (update.status === 200) {
+          $q.notify({
+            type: "positive",
+            message: `Check Successfully Accepted!`,
+          });
+          // confirmationData1.show = !confirmationData1.show;
+        }
+      } catch (error) {
+        console.log(error);
+      }
+    }
+  } catch (error) {
+    console.log(error);
+  }
+};
+
+const transferFunds = async () => {
+  // const checkStatus = 6; //intransit
+
+  // fundTransitRows;
+
+  // //to remove the selected check on array
+  // const index = checkRows.value.findIndex(
+  //   (check) => check.checknumber == confirmationData.selectedCheck
+  // );
+
+  // checkRows.value.splice(index, 1);
+
+  // const checkAmount = response.data.check.checkamount;
+
+  // const newTotal = parseFloat(header.total) + parseFloat(checkAmount);
+  // console.log(newTotal);
+
+  // //update the total
+  // header.total = newTotal;
+
+  // //update the table value
+  // rows.value[checkIndex.value].TotalDV = newTotal;
+
+  // const remap = disbursementRows.value.map((data) => ({
+  //   ...data,
+  //   No: data.No + 1,
+  // }));
+
+  // disbursementRows.value = remap;
+  // disbursementRows.value.unshift({
+  //   No: 1,
+  //   ...response.data.check,
+  // });
+  console.log(branchModel);
+
+  const formData = {
+    accountnumber_from: branchModel.accountnumber_from,
+    accountnumber_to: branchModel.accountnumber_to,
+    brcode_from: branchModel.brcode_from,
+    brcode_to: branchModel.brcode_to,
+    check_amount: branchModel.check_amount,
+    check_date: branchModel.check_date,
+    check_number: branchModel.check_number,
+    particulars: branchModel.particulars,
+    status: "1",
+    bankname_from: branchModel.bankname_from,
+    bankname_to: branchModel.bankname_to,
+  };
+  console.log(formData);
 
   //to remove the selected check on array
   const index = checkRows.value.findIndex(
-    (check) => check.checknumber == confirmationData.selectedCheck
+    (check) => check.checknumber == branchModel.check_number
   );
+  const removedCheck = checkRows.value.splice(index, 1);
+  console.log(removedCheck);
 
-  checkRows.value.splice(index, 1);
-
-  const checkAmount = response.data.check.checkamount;
-
-  const newTotal = parseFloat(header.total) + parseFloat(checkAmount);
-  console.log(newTotal);
-
-  //update the total
-  header.total = newTotal;
-
-  //update the table value
-  rows.value[checkIndex.value].TotalDV = newTotal;
-
-  const remap = disbursementRows.value.map((data) => ({
+  //re arrange the array
+  const remap = checkRows.value.map((data, index) => ({
     ...data,
-    No: data.No + 1,
+    No: index + 1,
+  }));
+  console.log(remap);
+  checkRows.value = remap;
+
+  fundTransitRows.value.unshift({
+    ...formData,
+    checkamount: formData.check_amount,
+    checknumber: formData.check_number,
+    checkdate: formData.check_date,
+  });
+
+  const remapFunds = fundTransitRows.value.map((data, index) => ({
+    ...data,
+    No: index + 1,
   }));
 
-  disbursementRows.value = remap;
-  disbursementRows.value.unshift({
-    No: 1,
-    ...response.data.check,
-  });
+  fundTransitRows.value = remapFunds;
+
+  //
+  // updateAmount(
+  //   rows.value,
+  //   formData.accountnumber_to,
+  //   formData.check_amount,
+  //   "TotalIntransitReceivedFunds"
+  // );
+
+  updateAmount(
+    rows.value,
+    formData.accountnumber_from,
+    formData.check_amount,
+    "TotalReleasedCheck"
+  );
+
+  updateAmount(
+    rows.value,
+    formData.accountnumber_from,
+    formData.check_amount,
+    "TotalDV"
+  );
+
+  updateAmount(
+    rows.value,
+    formData.accountnumber_from,
+    formData.check_amount,
+    "TotalIntransitFunds"
+  );
+
+  // checkRows.value.unshift({
+  //   No: 1,
+  //   ...response.data.check,
+  // });
+
+  try {
+    const response = await checkStore.storeFundTransfer(formData);
+
+    if (response.status === 200) {
+      $q.notify({
+        type: "positive",
+        message: `${response.data.message}`,
+      });
+      transferFundsData.show = !transferFundsData.show;
+    }
+  } catch (error) {
+    console.log(error);
+  }
 
   return;
   try {
@@ -478,15 +802,36 @@ const showReceivedChecks = async (data) => {
     data.TotalIntransitReceivedFunds
   );
 
-  const response = await checkStore.getFundReceipt(data.AcctCode, data.brcode);
-  fundReceiptRows.value = response;
+  const formData = {
+    accountnumber: data.AcctNum,
+  };
+
+  const response = await checkStore.getFundReceipt(formData);
+
+  const array1 = [...response];
+  const array2 = [...response];
+  const test = array1.filter((check) => check.status === "1");
+  const test2 = array2.filter((check) => check.status === "2");
+  console.log(test);
+
+  fundReceivedRows.value = test2;
+  fundReceiptRows.value = test;
   modal4Data.show = true;
 };
+
 const confirmationData = reactive({
   show: false,
   action: addCheck,
   icon: "question_mark",
   title: "Add the selected check to disbursement?",
+  selectedCheck: "",
+});
+
+const confirmationData1 = reactive({
+  show: false,
+  action: acceptTransferedFund,
+  icon: "question_mark",
+  title: "Accept In Transit Check?",
   selectedCheck: "",
 });
 
@@ -576,6 +921,16 @@ const transferFundsData = reactive({
             >
             <span v-else> ₱ 0</span>
           </q-chip>
+        </q-td>
+      </template>
+
+      <template v-slot:body-cell-BegBal="props">
+        <q-td>
+          <span v-if="props.row.BegBal > 0">
+            ₱
+            {{ parseFloat(props.row.BegBal).toLocaleString() }}</span
+          >
+          <span v-else> ₱ 0</span>
         </q-td>
       </template>
     </q-table>
@@ -767,6 +1122,7 @@ const transferFundsData = reactive({
       </template>
     </ModalView>
 
+    <!-- DIALOG FOR  FUND TRANSIT CHECKS -->
     <ModalView :modalData="modal3Data">
       <template v-slot:head>
         <TabHeader :header="header" :modal="modal3Data" />
@@ -897,6 +1253,7 @@ const transferFundsData = reactive({
       </template>
     </ModalView>
 
+    <!-- MODAL FOR  FUND TRANSFERED -->
     <ModalView :modalData="modal4Data">
       <template v-slot:head>
         <TabHeader :header="header" :modal="modal4Data" />
@@ -910,8 +1267,8 @@ const transferFundsData = reactive({
               align="justify"
               narrow-indicator
             >
-              <q-tab name="disbursement" label="TRANSFERED FUNDS" />
-              <q-tab name="checks" label="checks" />
+              <q-tab name="disbursement" label="RECEIVED CHECKS" />
+              <q-tab name="checks" label="IN TRANSIT FUNDS" />
             </q-tabs>
 
             <q-separator />
@@ -925,13 +1282,13 @@ const transferFundsData = reactive({
                     class="col-xs-12 col-md-12 text-h6 my-sticky-header-column-table"
                     dense
                     :filter="disbursementFilter"
-                    :columns="fundsColumns"
-                    :rows="fundReceiptRows"
+                    :columns="fundTransitColumns"
+                    :rows="fundReceivedRows"
                     no-data-label="No Records Available."
                     :rows-per-page-options="[100, 200]"
                   >
                     <template v-slot:top>
-                      <span>DEBIT</span>
+                      <span>CHECKS</span>
                       <q-space />
                       <q-input
                         borderless
@@ -964,15 +1321,15 @@ const transferFundsData = reactive({
               </q-tab-panel>
 
               <q-tab-panel name="checks" class="bg-grey-9 text-white">
-                <!-- <div class="col-xs-12 col-md-12">
+                <div class="col-xs-12 col-md-12">
                   <q-table
                     bordered
                     flat
                     class="col-xs-12 col-md-12 text-h6 my-sticky-header-column-table"
                     dense
                     :filter="disbursementFilter"
-                    :columns="checksColumns"
-                    :rows="checkRows"
+                    :columns="fundReceiptColumns"
+                    :rows="fundReceiptRows"
                     no-data-label="No Records Available."
                     :rows-per-page-options="[100, 200]"
                   >
@@ -991,33 +1348,43 @@ const transferFundsData = reactive({
                         </template>
                       </q-input>
                     </template>
-                    <template v-slot:body-cell-action="props">
-                      <q-td>
-                        <q-btn
-                          dense
-                          round
-                          flat
-                          icon="arrow_outward"
-                          align="center"
-                          @click="showTransferCheckDialog(props.row)"
-                        >
-                          <q-tooltip
-                            content-class="bg-grey-9 text-white"
-                            :offset="[5, 5]"
-                          >
-                            Transfer Check
-                          </q-tooltip>
-                        </q-btn>
-                      </q-td>
-                    </template>
+
                     <template v-slot:body-cell-checkamount="props">
                       <q-td>
                         ₱
                         {{ parseFloat(props.row.checkamount).toLocaleString() }}
                       </q-td>
                     </template>
+
+                    <template v-slot:body-cell-debit="props">
+                      <q-td>
+                        ₱
+                        {{ parseFloat(props.row.debit).toLocaleString() }}
+                      </q-td>
+                    </template>
+
+                    <template v-slot:body-cell-action="props">
+                      <q-td>
+                        <q-btn
+                          dense
+                          round
+                          flat
+                          icon="pending"
+                          color="purple-8"
+                          align="center"
+                          @click="showConfirmation1(props.row.checknumber)"
+                        >
+                          <q-tooltip
+                            content-class="bg-grey-9 text-white"
+                            :offset="[5, 5]"
+                          >
+                            Accept Check?
+                          </q-tooltip>
+                        </q-btn>
+                      </q-td>
+                    </template>
                   </q-table>
-                </div> -->
+                </div>
               </q-tab-panel>
             </q-tab-panels>
           </q-card>
@@ -1034,6 +1401,7 @@ const transferFundsData = reactive({
       </template>
     </ModalView>
 
+    <!-- DIALOG FOR  FUND TRANSFER -->
     <q-dialog v-model="transferFundsData.show" persistent>
       <q-card style="width: 700px; max-width: 80vw">
         <q-card-section style="background-color: #7b1fa2">
@@ -1110,7 +1478,10 @@ const transferFundsData = reactive({
       </q-card>
     </q-dialog>
 
+    <!--Disbursement-->
     <DialogForm :dialogData="confirmationData" />
+    <!--Transfer Receipts-->
+    <DialogForm :dialogData="confirmationData1" />
   </PageWrapper>
 </template>
 <style lang="sass">

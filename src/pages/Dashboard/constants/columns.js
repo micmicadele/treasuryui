@@ -24,7 +24,7 @@ export const columns = [
     label: "Actual Begining Balance",
     align: "left",
     field: "BegBal",
-    format: (val) => `₱ ${val ?? 0}`,
+    format: (val) => `${val ?? 0}`,
     sortable: true,
   },
 
