@@ -10,11 +10,11 @@ export const columns = [
   },
 
   {
-    name: "company",
+    name: "BusName",
     required: true,
     label: "Company",
     align: "left",
-    field: "company",
+    field: "BusName",
     format: (val) => `${val}`,
     sortable: true,
   },
@@ -35,7 +35,7 @@ export const columns = [
     label: "Bank Name",
     align: "left",
     field: "bankname",
-    format: (val) => `${val}`,
+    format: (val) => `${val ?? ""}`,
     sortable: true,
   },
 
@@ -84,7 +84,7 @@ export const columns = [
     label: "Begining Balance",
     align: "left",
     field: "BegBal",
-    format: (val) => `₱ ${val}`,
+    format: (val) => `P ${val}`,
     sortable: true,
   },
 

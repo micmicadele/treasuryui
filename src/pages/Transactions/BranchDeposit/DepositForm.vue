@@ -8,6 +8,7 @@ import DatePicker from "src/components/QForms/DatePicker.vue";
 import { useBankProfilingStore } from "src/stores/bank-store/bank-store";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
+import { useDepositStore } from "src/stores/deposit-store/deposit-store";
 
 const props = defineProps({
   deposit: Object,
@@ -19,9 +20,17 @@ const { deposit, action } = toRefs(props);
 const showConfirmation = () => (confirmationData.show = true);
 const bankStore = useBankProfilingStore();
 const authStore = useAuthStore();
+const depositStore = useDepositStore();
 const current_user = authStore.getSessionStorage();
 const accounts = [];
 const loading = ref(false);
+const branches = ref([]);
+const banks = ref([]);
+const banksCopy = ref([]);
+
+const getBranch = async () => {
+  return await bankStore.getBranch();
+};
 
 const confirmationData = reactive({
   show: false,
@@ -40,41 +49,109 @@ const optionAccounts = reactive({
   model: deposit,
 });
 
+const optionBranch = reactive({
+  label: "Branch",
+  options: [],
+  optionClone: [],
+  optionLabel: "BrLoc",
+  optionValue: "BrCode",
+  key: "branch",
+  model: deposit,
+});
+
+const optionBanks = reactive({
+  label: "Bank Name",
+  options: [],
+  optionClone: [],
+  optionLabel: "acctname",
+  optionValue: "acctcode",
+  key: "bankname",
+  model: deposit,
+});
+
 onMounted(async () => {
   loading.value = true;
+  branches.value = await getBranch();
+  optionBranch.options = branches.value;
+  optionBranch.optionClone = branches;
+
+  banks.value = await bankStore.getBankAccounts();
+  console.log(banks);
+  banksCopy.value = banks.value;
+  optionBanks.options = banks.value;
+  optionBanks.optionClone = banks;
+
   accounts.value = await bankStore.getAccounts(current_user.brcode);
   optionAccounts.options = accounts.value;
   optionAccounts.optionClone = accounts.value;
+
+  if (deposit.value.brcode) {
+    const selectedBranch = branches.value.filter(
+      (branch) => branch.BrCode == deposit.value.brcode
+    );
+
+    if (selectedBranch) {
+      optionBranch.options = selectedBranch;
+      optionBranch.optionClone = selectedBranch;
+      deposit.value.acctcode = console.log(selectedBranch);
+      deposit.value.branch = selectedBranch[0].BrLoc;
+    }
+  } else {
+    console.log("low");
+  }
+
   loading.value = false;
 });
 
-const handleAccountOnChange = (data) => {
-  deposit.value.bankbranch = data.bankbranch;
-  deposit.value.bankname = data.bankname;
-  deposit.value.acctcode = data.acctcode;
+const handleBanksOnChange = (data) => {
   console.log(data);
+  deposit.value.bankbranch = data.bank_branch;
+  deposit.value.acctnumber = data.acctnumber;
+  deposit.value.acctcode = data.acctcode;
+  deposit.value.brcode = data.BrCode;
+};
+
+const handleBranchOnChange = (data) => {
+  deposit.value.bankname = "";
+  deposit.value.bankbranch = "";
+  deposit.value.brcode = "";
+  deposit.value.acctnumber = data.acctnumber;
+  const rest = banksCopy.value.filter((bank) => bank.BrCode == data.BrCode);
+  console.log(rest);
+  optionBanks.options = rest;
+  optionBanks.optionClone = rest;
 };
 </script>
 <template>
   <CardContainer title="Bank Information">
     <div class="row">
       <SelectFilter
+        design="col-xs-12 col-md-12 q-px-sm text-h1"
+        :optionProps="optionBranch"
+        :action="handleBranchOnChange"
+        icon="location_on"
+        :single="false"
+        :loading="loading"
+      />
+
+      <!-- <SelectFilter
         design="col-xs-12 col-md-4 q-px-sm"
         :optionProps="optionAccounts"
         :action="handleAccountOnChange"
         icon="data_object"
         :single="false"
         :loading="loading"
-      />
-      <InputForm
-        design="col-xs-12 col-md-4 q-px-sm"
-        label="Bank Name"
-        :model="deposit"
-        id="bankname"
-        :required="true"
+      /> -->
+
+      <SelectFilter
+        design="col-xs-12 col-md-12 q-px-sm"
+        :optionProps="optionBanks"
+        :action="handleBanksOnChange"
         icon="account_balance"
-        :readonly="true"
+        :single="false"
+        :loading="loading"
       />
+
       <InputForm
         design="col-xs-12 col-md-4 q-px-sm"
         label="Bank Location"
@@ -84,8 +161,19 @@ const handleAccountOnChange = (data) => {
         icon="location_on"
         :readonly="true"
       />
+
       <InputForm
-        design="col-xs-12 col-md-3 q-px-sm"
+        design="col-xs-12 col-md-4 q-px-sm"
+        label="Account Number"
+        :model="deposit"
+        id="acctnumber"
+        :required="true"
+        icon="account_balance"
+        :readonly="true"
+      />
+
+      <InputForm
+        design="col-xs-12 col-md-4 q-px-sm"
         label="Amount"
         :model="deposit"
         id="amount"
@@ -93,21 +181,21 @@ const handleAccountOnChange = (data) => {
         icon="payments"
       />
       <DatePicker
-        design="col-xs-12 col-md-3 q-px-sm"
+        design="col-xs-12 col-md-4 q-px-sm"
         :model="deposit"
         id="collectiondate"
         label="Collection Date"
       />
 
       <DatePicker
-        design="col-xs-12 col-md-3 q-px-sm"
+        design="col-xs-12 col-md-4 q-px-sm"
         :model="deposit"
         id="depositdate"
         label="Deposit Date"
       />
 
       <InputForm
-        design="col-xs-12 col-md-3 q-px-sm"
+        design="col-xs-12 col-md-4 q-px-sm"
         label="Remarks"
         :model="deposit"
         id="remarks"

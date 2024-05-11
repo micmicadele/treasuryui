@@ -73,7 +73,7 @@ export const columns = [
     label: "Remarks",
     align: "left",
     field: "remarks",
-    format: (val) => `${val}`,
+    format: (val) => `${val ?? ""}`,
     sortable: true,
   },
 

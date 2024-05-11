@@ -73,7 +73,7 @@ module.exports = configure(function (/* ctx */) {
 
       // rebuildCache: true, // rebuilds Vite/linter/etc cache on startup
 
-      // publicPath: '/',
+      publicPath: "/treasury",
       // analyze: true,
       // env: {},
       // rawDefine: {}
@@ -124,7 +124,7 @@ module.exports = configure(function (/* ctx */) {
       // directives: [],
 
       // Quasar plugins
-      plugins: ["Notify", "Cookies", "LocalStorage", "Dialog"],
+      plugins: ["Notify", "Cookies", "LocalStorage", "Dialog", "Loading"],
     },
 
     // animations: 'all', // --- includes all animations

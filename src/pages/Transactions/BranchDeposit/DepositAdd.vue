@@ -15,14 +15,16 @@ const current_user = authStore.getSessionStorage();
 const link = redirect();
 
 const depositInitialValue = {
-  brcode: current_user.brcode,
+  brcode: "",
   acctcode: "",
+  acctnumber: "",
   bankname: "",
   bankbranch: "",
   amount: "",
   collectiondate: "",
   depositdate: "",
   remarks: "",
+  branch: "",
 };
 
 const deposit = reactive(depositInitialValue);
@@ -31,6 +33,9 @@ const storeDeposit = async () => {
   const formData = {
     ...deposit,
   };
+
+  console.log(formData);
+  // return;
   try {
     const response = await depositStore.storeDeposit(formData);
     if (response.status === 200) {

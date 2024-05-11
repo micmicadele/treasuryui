@@ -26,6 +26,11 @@ const props = defineProps({
     default: false,
   },
 
+  show: {
+    type: Boolean,
+    default: true,
+  },
+
   type: {
     type: String,
     default: "text",
@@ -50,6 +55,9 @@ const { model, id, label, design, required } = toRefs(props);
     :class="design"
     :label="label"
     v-model="model[id]"
+    input-class="text-h5"
+    popup-content-class="text-h5"
+    v-show="show"
     lazy-rules
     :rules="[(val) => (val && val.length > 0) || `${label} is Required`]"
     :readonly="readonly"
@@ -67,6 +75,8 @@ const { model, id, label, design, required } = toRefs(props);
     :label="label"
     v-model="model[id]"
     :readonly="readonly"
+    input-class="text-h5"
+    popup-content-class="text-h5"
   >
     <template v-slot:prepend>
       <q-icon :name="icon" />

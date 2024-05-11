@@ -15,12 +15,14 @@ const deposit_id = link.getParams();
 const depositInitialValue = {
   brcode: "",
   acctcode: "",
+  acctnumber: "",
   bankname: "",
   bankbranch: "",
   amount: "",
   collectiondate: "",
   depositdate: "",
   remarks: "",
+  branch: "",
 };
 
 const deposit = reactive(depositInitialValue);
@@ -29,6 +31,8 @@ const updateDeposit = async () => {
   const formData = {
     ...deposit,
   };
+  console.log(formData);
+
   try {
     const response = await depositStore.updateDeposit(formData, deposit_id);
 

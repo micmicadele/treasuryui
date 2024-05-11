@@ -116,21 +116,12 @@ onMounted(async () => {
   <CardContainer title="Bank Information">
     <div class="row">
       <SelectFilter
-        design="col-xs-12 col-md-4 q-px-sm"
+        design="col-xs-12 col-md-12 q-px-sm text-h1"
         :optionProps="optionBranch"
         :action="handleBranchOnChange"
         icon="location_on"
         :single="false"
         :loading="loading"
-      />
-      <InputForm
-        design="col-xs-12 col-md-4 q-px-sm"
-        label="Company Name"
-        :model="bank"
-        id="company"
-        :required="true"
-        icon="store"
-        :readonly="true"
       />
 
       <InputForm
@@ -141,10 +132,21 @@ onMounted(async () => {
         :required="true"
         icon="data_array"
         :readonly="true"
+        :show="false"
       />
 
-      <SelectFilter
+      <!-- <InputForm
         design="col-xs-12 col-md-4 q-px-sm"
+        label="Company Name"
+        :model="bank"
+        id="company"
+        :required="true"
+        icon="store"
+        :readonly="true"
+      /> -->
+
+      <SelectFilter
+        design="col-xs-12 col-md-12 q-px-sm"
         :optionProps="optionBank"
         :action="handleBankOnChange"
         icon="account_balance"
@@ -171,7 +173,7 @@ onMounted(async () => {
       />
 
       <InputForm
-        design="col-xs-12 col-md-3 q-px-sm"
+        design="col-xs-12 col-md-4 q-px-sm"
         label="Account Name"
         :model="bank"
         id="acctname"
@@ -180,7 +182,7 @@ onMounted(async () => {
       />
 
       <InputForm
-        design="col-xs-12 col-md-3 q-px-sm"
+        design="col-xs-12 col-md-4 q-px-sm"
         label="Account Number"
         :model="bank"
         id="acctnumber"
@@ -189,7 +191,7 @@ onMounted(async () => {
       />
 
       <!-- <InputForm
-        design="col-xs-12 col-md-3 q-px-sm"
+        design="col-xs-12 col-md-4 q-px-sm"
         label="Account Type"
         :model="bank"
         id="accttype"
@@ -198,7 +200,7 @@ onMounted(async () => {
       /> -->
 
       <SelectFilter
-        design="col-xs-12 col-md-3 q-px-sm"
+        design="col-xs-12 col-md-4 q-px-sm"
         :optionProps="optionTypes"
         icon="border_all"
         :single="true"
@@ -206,7 +208,7 @@ onMounted(async () => {
       />
 
       <InputForm
-        design="col-xs-12 col-md-3 q-px-sm"
+        design="col-xs-12 col-md-4 q-px-sm"
         label="Begining Balance"
         :model="bank"
         id="BegBal"

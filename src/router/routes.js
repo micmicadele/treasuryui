@@ -1,6 +1,6 @@
 const routes = [
   {
-    path: "/treasury",
+    path: "/",
     name: "treasury-route",
     component: () => import("layouts/MainLayout.vue"),
     children: [
@@ -18,7 +18,7 @@ const routes = [
           title: "Dashboard",
           NavCode: "000-01",
         },
-        component: () => import("pages/IndexPage.vue"),
+        component: () => import("pages/Dashboard/DashboardPage.vue"),
       },
 
       {
@@ -74,7 +74,7 @@ const routes = [
 
           icon: "library_books",
           title: "Bank List",
-          NavCode: "002-01",
+          NavCode: "001-01",
         },
         component: () => import("pages/Libraries/Bank/AccountPage.vue"),
       },
@@ -86,7 +86,7 @@ const routes = [
           // requiresAuth: true,
           title: "Add Bank Account",
           role: "treasury",
-          NavCode: "002-01",
+          NavCode: "001-01",
         },
         component: () => import("pages/Libraries/Bank/AccountAdd.vue"),
       },
@@ -97,7 +97,7 @@ const routes = [
           // requiresAuth: true,
           title: "Edit Bank Account",
           role: "treasury",
-          NavCode: "002-01",
+          NavCode: "001-01",
         },
         component: () => import("pages/Libraries/Bank/AccountEdit.vue"),
       },
@@ -149,7 +149,7 @@ const routes = [
         meta: {
           // requiresAuth: true,
           role: "treasury",
-          NavCode: "000-01",
+          NavCode: "000-00",
         },
         component: () => import("pages/Developer/SwitchUser.vue"),
       },

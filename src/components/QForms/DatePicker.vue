@@ -31,12 +31,13 @@ const { model, id } = toRefs(props);
 <template>
   <q-input
     bg-color="purple-1"
+    color="purple-1"
+    input-class="text-h5"
     :class="design"
     filled
     v-model="model[id]"
     mask="date"
     :label="label"
-    :rules="['date']"
     @update:model-value="action"
     readonly
   >

@@ -60,7 +60,7 @@ const { dialogData } = toRefs(props);
           dense
           flat
           :label="confirmLabel"
-          color="secondary"
+          color="purple-7"
           type="submit"
           @click="dialogData.action"
           v-close-popup
