@@ -15,9 +15,10 @@ export const useCheckStore = defineStore(storeName, () => {
       return [];
     }
   };
-  const getChecks = async (id) => {
+  const getChecks = async (id, brcode) => {
     try {
-      const response = await api.get(`check/account/${id}`);
+      const response = await api.get(`check/account/${id}/${brcode}`);
+      console.log(response);
       if (response.status === 200) {
         const result = response.data.map((data, index) => ({
           No: ++index,
@@ -35,9 +36,9 @@ export const useCheckStore = defineStore(storeName, () => {
     return response;
   };
 
-  const getDisbursement = async (id) => {
+  const getDisbursement = async (id, brcode) => {
     try {
-      const response = await api.get(`check/disbursement/${id}`);
+      const response = await api.get(`check/disbursement/${id}/${brcode}`);
       if (response.status === 200) {
         const result = response.data.map((check, index) => ({
           No: ++index,
@@ -45,7 +46,7 @@ export const useCheckStore = defineStore(storeName, () => {
           // checkamount: parseFloat(check.checkamount).toLocaleString(),
           checkamount: check.checkamount,
         }));
-        // console.log("result");
+        console.log(result);
         return result;
       }
     } catch (error) {
@@ -63,7 +64,7 @@ export const useCheckStore = defineStore(storeName, () => {
           ...check,
           checkamount: check.checkamount,
         }));
-        // console.log("result");
+        console.log("result");
         return result;
       }
       return [];

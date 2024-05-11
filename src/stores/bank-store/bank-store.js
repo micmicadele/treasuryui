@@ -78,10 +78,11 @@ export const useBankProfilingStore = defineStore(storeName, () => {
 
   const getBranch = async () => {
     const response = await api.get(`branch`);
+
     if (response.status === 200) {
       const result = response.data.map((data) => ({
         ...data,
-        BrCode: data.BrCode?.trim(),
+        BrCode: data.BrCode,
       }));
       console.log(result);
       return result;

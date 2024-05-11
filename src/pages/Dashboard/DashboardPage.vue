@@ -1,7 +1,7 @@
 <script setup>
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
-import { useQuasar } from "quasar";
+import { useQuasar, QSpinnerFacebook } from "quasar";
 import { onMounted, ref, reactive } from "vue";
 import { useDepositStore } from "src/stores/deposit-store/deposit-store";
 import { useCheckStore } from "src/stores/check-store/check-store";
@@ -12,12 +12,14 @@ import TabHeader from "./components/TabHeader.vue";
 import { useBankProfilingStore } from "src/stores/bank-store/bank-store";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import InputForm from "src/components/QForms/InputForm.vue";
+import { loadingScreen } from "src/hooks/loadingFn";
 
 const rows = ref([]);
 const checkRows = ref([]);
 const fundTransitRows = ref([]);
 const fundReceiptRows = ref([]);
 const fundReceivedRows = ref([]);
+const screenLoading = loadingScreen();
 
 const branches = ref([]);
 const banks = ref([]);
@@ -29,12 +31,7 @@ const disbursementFilter = ref("");
 const depositStore = useDepositStore();
 const checkStore = useCheckStore();
 const bankStore = useBankProfilingStore();
-const fixed = ref(false);
-const selectedAccount = ref();
 const totalDisbursement = ref(0);
-const totalReleasedChecks = ref(0);
-const totalInTransitFunds = ref(0);
-const totalTransferedFunds = ref(0);
 
 const selectedBank = ref("");
 const checkIndex = ref();
@@ -123,6 +120,12 @@ const showConfirmation1 = (id) => {
   console.log(id);
 };
 
+const showConfirmation2 = (id) => {
+  confirmationData2.show = true;
+  confirmationData2.selectedCheck = id;
+  console.log(id);
+};
+
 const showTransferCheckDialog = (data) => {
   Object.assign(transferChecks, data);
   console.log(transferChecks);
@@ -134,22 +137,22 @@ const showTransferCheckDialog = (data) => {
 
 const modal1Data = reactive({
   show: false,
-  id: "modal1", // Add an identifier here
+  id: "modal1",
 });
 
 const modal2Data = reactive({
   show: false,
-  id: "modal2", // Add an identifier here
+  id: "modal2",
 });
 
 const modal3Data = reactive({
   show: false,
-  id: "modal3", // Add an identifier here
+  id: "modal3",
 });
 
 const modal4Data = reactive({
   show: false,
-  id: "modal4", // Add an identifier here
+  id: "modal4",
 });
 
 const header = reactive({
@@ -210,6 +213,16 @@ const disbursementColumn = [
     label: "Check Number",
     align: "left",
     field: "checknumber",
+    format: (val) => `${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
+    name: "particulars",
+    required: true,
+    label: "Particulars",
+    align: "left",
+    field: "particulars",
     format: (val) => `${val ?? ""}`,
     sortable: true,
   },
@@ -278,92 +291,100 @@ const fundsColumns = [
 ];
 
 const fundTransitColumns = [
+  ...disbursementColumn,
   {
-    name: "No",
+    name: "action",
     required: true,
-    label: "No",
-    align: "left",
-    field: "No",
-    format: (val) => `${val}`,
-    sortable: true,
-  },
-
-  {
-    name: "checknumber",
-    required: true,
-    label: "Check Number",
+    label: "Action",
     align: "left",
     field: "checknumber",
-    format: (val) => `${val ?? ""}`,
-    sortable: true,
   },
-  {
-    name: "checkamount",
-    required: true,
-    label: "Amount",
-    align: "left",
-    field: "checkamount",
-    format: (val) => val,
-    sortable: true,
-  },
+  // {
+  //   name: "No",
+  //   required: true,
+  //   label: "No",
+  //   align: "left",
+  //   field: "No",
+  //   format: (val) => `${val}`,
+  //   sortable: true,
+  // },
 
-  {
-    name: "particulars",
-    required: true,
-    label: "Particulars",
-    align: "left",
-    field: "particulars",
-    format: (val) => val,
-    sortable: true,
-  },
-  {
-    name: "checkdate",
-    required: true,
-    label: "Date",
-    align: "left",
-    field: "checkdate",
-    format: (val) => `${val ?? ""}`,
-    sortable: true,
-  },
+  // {
+  //   name: "checknumber",
+  //   required: true,
+  //   label: "Check Number",
+  //   align: "left",
+  //   field: "checknumber",
+  //   format: (val) => `${val ?? ""}`,
+  //   sortable: true,
+  // },
+  // {
+  //   name: "checkamount",
+  //   required: true,
+  //   label: "Amount",
+  //   align: "left",
+  //   field: "checkamount",
+  //   format: (val) => val,
+  //   sortable: true,
+  // },
 
-  {
-    name: "bankname_from",
-    required: true,
-    label: "Account Name From",
-    align: "left",
-    field: "bankname_from",
-    format: (val) => `${val ?? ""}`,
-    sortable: true,
-  },
+  // {
+  //   name: "particulars",
+  //   required: true,
+  //   label: "Particulars",
+  //   align: "left",
+  //   field: "particulars",
+  //   format: (val) => val,
+  //   sortable: true,
+  // },
+  // {
+  //   name: "checkdate",
+  //   required: true,
+  //   label: "Date",
+  //   align: "left",
+  //   field: "checkdate",
+  //   format: (val) => `${val ?? ""}`,
+  //   sortable: true,
+  // },
 
-  {
-    name: "accountnumber_from",
-    required: true,
-    label: "Check From",
-    align: "left",
-    field: "accountnumber_from",
-    format: (val) => `${val ?? ""}`,
-    sortable: true,
-  },
+  // {
+  //   name: "bankname_from",
+  //   required: true,
+  //   label: "Account Name From",
+  //   align: "left",
+  //   field: "bankname_from",
+  //   format: (val) => `${val ?? ""}`,
+  //   sortable: true,
+  // },
 
-  {
-    name: "bankname_to",
-    required: true,
-    label: "Account Name To",
-    align: "left",
-    field: "bankname_to",
-    format: (val) => `${val ?? ""}`,
-    sortable: true,
-  },
-  {
-    name: "accountnumber_to",
-    required: true,
-    label: "Check To",
-    align: "left",
-    field: "accountnumber_to",
-    format: (val) => `${val ?? ""}`,
-    sortable: true,
-  },
+  // {
+  //   name: "accountnumber_from",
+  //   required: true,
+  //   label: "Check From",
+  //   align: "left",
+  //   field: "accountnumber_from",
+  //   format: (val) => `${val ?? ""}`,
+  //   sortable: true,
+  // },
+
+  // {
+  //   name: "bankname_to",
+  //   required: true,
+  //   label: "Account Name To",
+  //   align: "left",
+  //   field: "bankname_to",
+  //   format: (val) => `${val ?? ""}`,
+  //   sortable: true,
+  // },
+  // {
+  //   name: "accountnumber_to",
+  //   required: true,
+  //   label: "Check To",
+  //   align: "left",
+  //   field: "accountnumber_to",
+  //   format: (val) => `${val ?? ""}`,
+  //   sortable: true,
+  // },
 ];
 
 const fundReceiptColumns = [
@@ -377,7 +398,16 @@ const fundReceiptColumns = [
   },
 ];
 
-const releasedCheckColumns = [...disbursementColumn];
+const releasedCheckColumns = [
+  ...disbursementColumn,
+  {
+    name: "action",
+    required: true,
+    label: "Action",
+    align: "left",
+    field: "checknumber",
+  },
+];
 
 const disbursementRows = ref([]);
 
@@ -445,10 +475,15 @@ const updateAmount = (
 };
 
 const showDisbursement = async (data) => {
+  screenLoading.show();
+  console.log(data);
   checkIndex.value = data.No - 1;
 
   try {
-    const response = await checkStore.getDisbursement(data.AcctNum);
+    const response = await checkStore.getDisbursement(
+      data.AcctNum,
+      data.brcode
+    );
     disbursementRows.value = response;
   } catch (error) {
     disbursementRows.value = [];
@@ -457,16 +492,23 @@ const showDisbursement = async (data) => {
   fillHeader("DISBURSEMENT", data.BankName, data.TotalDV);
   checkRows.value = await checkStore.getChecks(data.AcctNum);
   modal1Data.show = true;
+
+  screenLoading.hide();
 };
 
 const showReleasedChecks = async (data) => {
+  screenLoading.show();
   console.log(data);
+  checkIndex.value = data.No - 1;
+
   fillHeader("RELEASED CHECKS", data.BankName, data.TotalReleasedCheck);
-  checkRows.value = await checkStore.getChecks(data.AcctNum);
+  checkRows.value = await checkStore.getChecks(data.AcctNum, data.brcode);
   modal2Data.show = true;
+  screenLoading.hide();
 };
 
 const showIntransitChecks = async (data) => {
+  screenLoading.show();
   console.log(data);
 
   branchModel.bankname_from = data.BankName;
@@ -474,39 +516,57 @@ const showIntransitChecks = async (data) => {
   branchModel.accountnumber_from = data.AcctNum;
 
   fillHeader(
-    "FUNDS TRANSFER IN TRANSIT",
+    "FUND TRANSFER IN TRANSIT",
     data.BankName,
     data.TotalIntransitFunds
   );
   const formData = {
     accountnumber: data.AcctNum,
+    brcode: data.brcode,
   };
   console.log(formData);
   fundTransitRows.value = await checkStore.getTransferChecks(formData);
-  checkRows.value = await checkStore.getChecks(data.AcctNum);
+  // checkRows.value = await checkStore.getChecks(data.AcctNum);
   modal3Data.show = true;
   console.log(fundTransitRows.value);
+  screenLoading.hide();
 };
 
 const addCheck = async () => {
   const checkStatus = 2; //meaning cleared check
+  // console.log(rows.value[checkIndex.value].TotalDV);
+  console.log(rows.value[checkIndex.value]);
+
+  /** Check first if partiuclars is for fundtransfer if yes add the total to intransit else add to disbursement */
+  return;
   try {
     const response = await checkStore.updateCheck(
-      confirmationData.selectedCheck,
+      confirmationData.selectedCheck.checknumber,
       checkStatus
     );
 
     const checkAmount = response.data.check.checkamount;
 
-    const newTotal =
-      parseFloat(totalDisbursement.value) + parseFloat(checkAmount);
-    console.log(newTotal);
+    if (confirmationData.selectedCheck.particulars.includes("fund transfer")) {
+      const newTotal = parseFloat(totalT.value) + parseFloat(checkAmount);
+      console.log(newTotal);
 
-    //update the total
-    totalDisbursement.value = newTotal;
+      //update the total
+      totalDisbursement.value = newTotal;
 
-    //update the table value
-    rows.value[checkIndex.value].TotalDV = newTotal;
+      //update the table value
+      rows.value[checkIndex.value].TotalIntransitFunds = newTotal;
+    } else {
+      const newTotal =
+        parseFloat(totalDisbursement.value) + parseFloat(checkAmount);
+      console.log(newTotal);
+
+      //update the total
+      totalDisbursement.value = newTotal;
+
+      //update the table value
+      rows.value[checkIndex.value].TotalDV = newTotal;
+    }
 
     const remap = disbursementRows.value.map((data) => ({
       ...data,
@@ -535,7 +595,7 @@ const addCheck = async () => {
       checkRows.value = remapChecks;
 
       $q.notify({
-        message: `Check Added to Disbursement Successfuly`,
+        message: `Check Forwarded Successfuly`,
         type: "positive",
       });
     }
@@ -550,6 +610,7 @@ const addCheck = async () => {
 
 const acceptTransferedFund = async () => {
   const checkStatus = 5;
+
   try {
     const response = await checkStore.updateCheck(
       confirmationData1.selectedCheck,
@@ -616,38 +677,6 @@ const acceptTransferedFund = async () => {
 };
 
 const transferFunds = async () => {
-  // const checkStatus = 6; //intransit
-
-  // fundTransitRows;
-
-  // //to remove the selected check on array
-  // const index = checkRows.value.findIndex(
-  //   (check) => check.checknumber == confirmationData.selectedCheck
-  // );
-
-  // checkRows.value.splice(index, 1);
-
-  // const checkAmount = response.data.check.checkamount;
-
-  // const newTotal = parseFloat(header.total) + parseFloat(checkAmount);
-  // console.log(newTotal);
-
-  // //update the total
-  // header.total = newTotal;
-
-  // //update the table value
-  // rows.value[checkIndex.value].TotalDV = newTotal;
-
-  // const remap = disbursementRows.value.map((data) => ({
-  //   ...data,
-  //   No: data.No + 1,
-  // }));
-
-  // disbursementRows.value = remap;
-  // disbursementRows.value.unshift({
-  //   No: 1,
-  //   ...response.data.check,
-  // });
   console.log(branchModel);
 
   const formData = {
@@ -664,6 +693,19 @@ const transferFunds = async () => {
     bankname_to: branchModel.bankname_to,
   };
   console.log(formData);
+
+  if (
+    formData.accountnumber_to == "" ||
+    formData.brcode_to ||
+    formData.accountnumber_to == ""
+  ) {
+    $q.notify({
+      message: `Please fillout the reqired information`,
+      type: "negative",
+    });
+
+    return;
+  }
 
   //to remove the selected check on array
   const index = checkRows.value.findIndex(
@@ -741,61 +783,11 @@ const transferFunds = async () => {
   } catch (error) {
     console.log(error);
   }
-
-  return;
-  try {
-    const response = await checkStore.updateCheck(
-      confirmationData.selectedCheck,
-      checkStatus
-    );
-
-    if (response.status === 200) {
-      //to remove the selected check on array
-      const index = checkRows.value.findIndex(
-        (check) => check.checknumber == confirmationData.selectedCheck
-      );
-
-      checkRows.value.splice(index, 1);
-
-      const checkAmount = response.data.check.checkamount;
-
-      const newTotal = parseFloat(header.total) + parseFloat(checkAmount);
-      console.log(newTotal);
-
-      //update the total
-      header.total = newTotal;
-
-      //update the table value
-      rows.value[checkIndex.value].TotalDV = newTotal;
-
-      const remap = disbursementRows.value.map((data) => ({
-        ...data,
-        No: data.No + 1,
-      }));
-
-      disbursementRows.value = remap;
-      disbursementRows.value.unshift({
-        No: 1,
-        ...response.data.check,
-      });
-
-      $q.notify({
-        message: `Check Added to In-transit Funds`,
-        type: "positive",
-      });
-    }
-  } catch (error) {
-    console.log(error);
-    $q.notify({
-      message: `${error.response.data.message}`,
-      type: "negative",
-    });
-  }
 };
 
 const showReceivedChecks = async (data) => {
   console.log(data);
-
+  screenLoading.show();
   fillHeader(
     "FUNDS TRANSFER RECEIPTS",
     data.BankName,
@@ -804,6 +796,7 @@ const showReceivedChecks = async (data) => {
 
   const formData = {
     accountnumber: data.AcctNum,
+    brcode: data.brcode,
   };
 
   const response = await checkStore.getFundReceipt(formData);
@@ -817,13 +810,14 @@ const showReceivedChecks = async (data) => {
   fundReceivedRows.value = test2;
   fundReceiptRows.value = test;
   modal4Data.show = true;
+  screenLoading.hide();
 };
 
 const confirmationData = reactive({
   show: false,
   action: addCheck,
   icon: "question_mark",
-  title: "Add the selected check to disbursement?",
+  title: "Forward Check?",
   selectedCheck: "",
 });
 
@@ -832,6 +826,14 @@ const confirmationData1 = reactive({
   action: acceptTransferedFund,
   icon: "question_mark",
   title: "Accept In Transit Check?",
+  selectedCheck: "",
+});
+
+const confirmationData2 = reactive({
+  show: false,
+  action: () => {},
+  icon: "question_mark",
+  title: "Transfer Check",
   selectedCheck: "",
 });
 
@@ -949,7 +951,7 @@ const transferFundsData = reactive({
               narrow-indicator
             >
               <q-tab name="disbursement" label="Disbursement" />
-              <q-tab name="checks" label="checks" />
+              <!-- <q-tab name="checks" label="checks" /> -->
             </q-tabs>
 
             <q-separator />
@@ -994,7 +996,7 @@ const transferFundsData = reactive({
                 </div>
               </q-tab-panel>
 
-              <q-tab-panel name="checks" class="bg-grey-9 text-white">
+              <!-- <q-tab-panel name="checks" class="bg-grey-9 text-white">
                 <div class="col-xs-12 col-md-12">
                   <q-table
                     bordered
@@ -1030,7 +1032,7 @@ const transferFundsData = reactive({
                           flat
                           icon="add"
                           align="center"
-                          @click="showConfirmation(props.row.checknumber)"
+                          @click="showConfirmation2(props.row.checknumber)"
                         >
                           <q-tooltip
                             content-class="bg-grey-9 text-white"
@@ -1049,7 +1051,7 @@ const transferFundsData = reactive({
                     </template>
                   </q-table>
                 </div>
-              </q-tab-panel>
+              </q-tab-panel> -->
             </q-tab-panels>
           </q-card>
         </div>
@@ -1096,15 +1098,15 @@ const transferFundsData = reactive({
                       dense
                       round
                       flat
-                      icon="add"
+                      icon="arrow_outward"
                       align="center"
-                      @click="showConfirmation(props.row.checknumber)"
+                      @click="showConfirmation(props.row)"
                     >
                       <q-tooltip
                         content-class="bg-grey-9 text-white"
                         :offset="[5, 5]"
                       >
-                        Add to Disbursement
+                        Forward Checks?
                       </q-tooltip>
                     </q-btn>
                   </q-td>
@@ -1137,7 +1139,7 @@ const transferFundsData = reactive({
               narrow-indicator
             >
               <q-tab name="disbursement" label="IN TRANSIT CHECKS" />
-              <q-tab name="checks" label="checks" />
+              <!-- <q-tab name="checks" label="checks" /> -->
             </q-tabs>
 
             <q-separator />
@@ -1182,7 +1184,7 @@ const transferFundsData = reactive({
                 </div>
               </q-tab-panel>
 
-              <q-tab-panel name="checks" class="bg-grey-9 text-white">
+              <!-- <q-tab-panel name="checks" class="bg-grey-9 text-white">
                 <div class="col-xs-12 col-md-12">
                   <q-table
                     bordered
@@ -1215,11 +1217,7 @@ const transferFundsData = reactive({
                         <q-btn
                           dense
                           round
-                          flat
-                          icon="arrow_outward"
-                          align="center"
-                          @click="showTransferCheckDialog(props.row)"
-                        >
+                          flat                >
                           <q-tooltip
                             content-class="bg-grey-9 text-white"
                             :offset="[5, 5]"
@@ -1237,7 +1235,7 @@ const transferFundsData = reactive({
                     </template>
                   </q-table>
                 </div>
-              </q-tab-panel>
+              </q-tab-panel> -->
             </q-tab-panels>
           </q-card>
         </div>
@@ -1267,8 +1265,8 @@ const transferFundsData = reactive({
               align="justify"
               narrow-indicator
             >
-              <q-tab name="disbursement" label="RECEIVED CHECKS" />
-              <q-tab name="checks" label="IN TRANSIT FUNDS" />
+              <q-tab name="disbursement" label="Fun Transfer Receipts" />
+              <!-- <q-tab name="checks" label="IN TRANSIT FUNDS" /> -->
             </q-tabs>
 
             <q-separator />
@@ -1320,7 +1318,7 @@ const transferFundsData = reactive({
                 </div>
               </q-tab-panel>
 
-              <q-tab-panel name="checks" class="bg-grey-9 text-white">
+              <!-- <q-tab-panel name="checks" class="bg-grey-9 text-white">
                 <div class="col-xs-12 col-md-12">
                   <q-table
                     bordered
@@ -1385,19 +1383,10 @@ const transferFundsData = reactive({
                     </template>
                   </q-table>
                 </div>
-              </q-tab-panel>
+              </q-tab-panel> -->
             </q-tab-panels>
           </q-card>
         </div>
-
-        <!-- <div class="row">
-          <q-card class="col-xs-12 col-md-12">
-            <div class="col-xs-12 col-md-12">
-
-
-            </div>
-          </q-card>
-        </div> -->
       </template>
     </ModalView>
 
