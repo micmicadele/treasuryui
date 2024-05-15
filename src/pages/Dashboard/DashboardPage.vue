@@ -112,6 +112,7 @@ const handleBanksOnChange = (data) => {
 const showConfirmation = (id) => {
   confirmationData.show = true;
   confirmationData.selectedCheck = id;
+  console.log(id);
 };
 
 const showConfirmation1 = (id) => {
@@ -293,6 +294,14 @@ const fundsColumns = [
 const fundTransitColumns = [
   ...disbursementColumn,
   {
+    name: "toacctname",
+    required: true,
+    label: "Forward To",
+    align: "left",
+    field: "to_acctname",
+  },
+
+  {
     name: "action",
     required: true,
     label: "Action",
@@ -387,16 +396,7 @@ const fundTransitColumns = [
   // },
 ];
 
-const fundReceiptColumns = [
-  ...fundTransitColumns,
-  {
-    name: "action",
-    required: true,
-    label: "Action",
-    align: "left",
-    field: "checknumber",
-  },
-];
+const fundReceiptColumns = [...disbursementColumn];
 
 const releasedCheckColumns = [
   ...disbursementColumn,
@@ -510,7 +510,7 @@ const showReleasedChecks = async (data) => {
 const showIntransitChecks = async (data) => {
   screenLoading.show();
   console.log(data);
-
+  checkIndex.value = data.No - 1;
   branchModel.bankname_from = data.BankName;
   branchModel.brcode_from = data.brcode;
   branchModel.accountnumber_from = data.AcctNum;
@@ -523,6 +523,7 @@ const showIntransitChecks = async (data) => {
   const formData = {
     accountnumber: data.AcctNum,
     brcode: data.brcode,
+    accountcode: data.AcctCode,
   };
   console.log(formData);
   fundTransitRows.value = await checkStore.getTransferChecks(formData);
@@ -532,13 +533,81 @@ const showIntransitChecks = async (data) => {
   screenLoading.hide();
 };
 
+const transferToReceipts = async () => {
+  const checkStatus = 5; //meaning transfered check
+  console.log(confirmationData1.selectedCheck);
+
+  try {
+    const response = await checkStore.updateCheck(
+      confirmationData1.selectedCheck.checknumber,
+      checkStatus
+    );
+
+    if (response.status === 200) {
+      //to remove the selected check on array
+      const index = fundTransitRows.value.findIndex(
+        (check) =>
+          check.checknumber == confirmationData1.selectedCheck.checknumber
+      );
+
+      fundTransitRows.value.splice(index, 1);
+
+      const remap = fundTransitRows.value.map((data, index) => ({
+        ...data,
+        No: ++index,
+      }));
+
+      fundTransitRows.value = remap;
+
+      const checkAmount = response.data.check.checkamount;
+
+      const newTotalIntransitFunds =
+        parseFloat(rows.value[checkIndex.value].TotalIntransitFunds) -
+        parseFloat(checkAmount);
+      console.log(newTotalIntransitFunds);
+
+      //update the table value
+      rows.value[checkIndex.value].TotalIntransitFunds = newTotalIntransitFunds;
+
+      //to alert bank
+      const bankIndex = rows.value.findIndex(
+        (data) =>
+          data.AcctNum == confirmationData1.selectedCheck.to_accountnumber
+      );
+      console.log(bankIndex);
+      if (bankIndex !== -1) {
+        console.log(bankIndex);
+        const alterInital = rows.value[bankIndex].alert;
+        rows.value[bankIndex].alert = alterInital + 1;
+
+        const newTotalReceipt =
+          parseFloat(rows.value[bankIndex].TotalIntransitReceivedFunds) +
+          parseFloat(checkAmount);
+        console.log(newTotalReceipt);
+
+        //update the table value
+        rows.value[bankIndex].TotalIntransitReceivedFunds = newTotalReceipt;
+      }
+
+      $q.notify({
+        message: `Check Forwarded to Fundtrasfer Receipts Successfuly`,
+        type: "positive",
+      });
+    }
+  } catch (error) {
+    console.log(error);
+    $q.notify({
+      message: `${error.response.data.message}`,
+      type: "negative",
+    });
+  }
+};
+
 const addCheck = async () => {
   const checkStatus = 2; //meaning cleared check
   // console.log(rows.value[checkIndex.value].TotalDV);
-  console.log(rows.value[checkIndex.value]);
+  console.log(confirmationData.selectedCheck);
 
-  /** Check first if partiuclars is for fundtransfer if yes add the total to intransit else add to disbursement */
-  return;
   try {
     const response = await checkStore.updateCheck(
       confirmationData.selectedCheck.checknumber,
@@ -548,41 +617,35 @@ const addCheck = async () => {
     const checkAmount = response.data.check.checkamount;
 
     if (confirmationData.selectedCheck.particulars.includes("fund transfer")) {
-      const newTotal = parseFloat(totalT.value) + parseFloat(checkAmount);
+      const newTotal =
+        parseFloat(rows.value[checkIndex.value].TotalIntransitFunds) +
+        parseFloat(checkAmount);
       console.log(newTotal);
-
-      //update the total
-      totalDisbursement.value = newTotal;
 
       //update the table value
       rows.value[checkIndex.value].TotalIntransitFunds = newTotal;
     } else {
       const newTotal =
-        parseFloat(totalDisbursement.value) + parseFloat(checkAmount);
+        parseFloat(rows.value[checkIndex.value].TotalDV) +
+        parseFloat(checkAmount);
       console.log(newTotal);
-
-      //update the total
-      totalDisbursement.value = newTotal;
 
       //update the table value
       rows.value[checkIndex.value].TotalDV = newTotal;
     }
 
-    const remap = disbursementRows.value.map((data) => ({
-      ...data,
-      No: data.No + 1,
-    }));
+    const newTotalReleasedCheck =
+      parseFloat(rows.value[checkIndex.value].TotalReleasedCheck) -
+      parseFloat(checkAmount);
+    console.log(newTotalReleasedCheck);
 
-    disbursementRows.value = remap;
-    disbursementRows.value.unshift({
-      No: 1,
-      ...response.data.check,
-    });
+    rows.value[checkIndex.value].TotalReleasedCheck = newTotalReleasedCheck;
 
     if (response.status === 200) {
       //to remove the selected check on array
       const index = checkRows.value.findIndex(
-        (check) => check.checknumber == confirmationData.selectedCheck
+        (check) =>
+          check.checknumber == confirmationData.selectedCheck.checknumber
       );
 
       checkRows.value.splice(index, 1);
@@ -797,9 +860,16 @@ const showReceivedChecks = async (data) => {
   const formData = {
     accountnumber: data.AcctNum,
     brcode: data.brcode,
+    accountcode: data.AcctCode,
   };
 
   const response = await checkStore.getFundReceipt(formData);
+  fundReceivedRows.value = response;
+  console.log(response);
+  modal4Data.show = true;
+  screenLoading.hide();
+
+  return;
 
   const array1 = [...response];
   const array2 = [...response];
@@ -823,9 +893,9 @@ const confirmationData = reactive({
 
 const confirmationData1 = reactive({
   show: false,
-  action: acceptTransferedFund,
+  action: transferToReceipts,
   icon: "question_mark",
-  title: "Accept In Transit Check?",
+  title: "Transfer Check To Fund Transfer Receipts?",
   selectedCheck: "",
 });
 
@@ -875,6 +945,9 @@ const transferFundsData = reactive({
       <template v-slot:body-cell-intransitFundsReceived="props">
         <q-td style="cursor: pointer" @click="showReceivedChecks(props.row)">
           <q-chip color="purple-5" text-color="white" style="min-width: 100%">
+            <q-badge floating color="red" rounded v-if="props.row.alert">{{
+              props.row.alert
+            }}</q-badge>
             <span v-if="props.row.TotalIntransitReceivedFunds > 0">
               ₱
               {{
@@ -1174,6 +1247,26 @@ const transferFundsData = reactive({
                       </q-input>
                     </template>
 
+                    <template v-slot:body-cell-action="props">
+                      <q-td>
+                        <q-btn
+                          dense
+                          round
+                          flat
+                          icon="arrow_outward"
+                          align="center"
+                          @click="showConfirmation1(props.row)"
+                        >
+                          <q-tooltip
+                            content-class="bg-grey-9 text-white"
+                            :offset="[5, 5]"
+                          >
+                            Forward to Fund Transfer Receipt?
+                          </q-tooltip>
+                        </q-btn>
+                      </q-td>
+                    </template>
+
                     <template v-slot:body-cell-checkamount="props">
                       <q-td>
                         ₱
@@ -1265,7 +1358,7 @@ const transferFundsData = reactive({
               align="justify"
               narrow-indicator
             >
-              <q-tab name="disbursement" label="Fun Transfer Receipts" />
+              <q-tab name="disbursement" label="Fund Transfer Receipts" />
               <!-- <q-tab name="checks" label="IN TRANSIT FUNDS" /> -->
             </q-tabs>
 
@@ -1280,7 +1373,7 @@ const transferFundsData = reactive({
                     class="col-xs-12 col-md-12 text-h6 my-sticky-header-column-table"
                     dense
                     :filter="disbursementFilter"
-                    :columns="fundTransitColumns"
+                    :columns="fundReceiptColumns"
                     :rows="fundReceivedRows"
                     no-data-label="No Records Available."
                     :rows-per-page-options="[100, 200]"

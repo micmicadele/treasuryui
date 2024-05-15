@@ -50,7 +50,7 @@ export const useDepositStore = defineStore(storeName, () => {
           No: ++index,
           // totalDisbursement: await getDisbursementSum(report.AcctNum),
           // totalDisbursement: 0,
-
+          alert: 0,
           ...report,
         }));
 
