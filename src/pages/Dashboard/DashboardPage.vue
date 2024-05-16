@@ -396,10 +396,20 @@ const fundTransitColumns = [
   // },
 ];
 
-const fundReceiptColumns = [...disbursementColumn];
+const fundReceiptColumns = [
+  ...disbursementColumn,
+  {
+    name: "from_acctname",
+    required: true,
+    label: "From",
+    align: "left",
+    field: "from_acctname",
+  },
+];
 
 const releasedCheckColumns = [
   ...disbursementColumn,
+
   {
     name: "action",
     required: true,
@@ -577,8 +587,8 @@ const transferToReceipts = async () => {
       console.log(bankIndex);
       if (bankIndex !== -1) {
         console.log(bankIndex);
-        const alterInital = rows.value[bankIndex].alert;
-        rows.value[bankIndex].alert = alterInital + 1;
+        const alterInital = rows.value[bankIndex].alert_received;
+        rows.value[bankIndex].alert_received = alterInital + 1;
 
         const newTotalReceipt =
           parseFloat(rows.value[bankIndex].TotalIntransitReceivedFunds) +
@@ -616,22 +626,55 @@ const addCheck = async () => {
 
     const checkAmount = response.data.check.checkamount;
 
-    if (confirmationData.selectedCheck.particulars.includes("fund transfer")) {
-      const newTotal =
-        parseFloat(rows.value[checkIndex.value].TotalIntransitFunds) +
-        parseFloat(checkAmount);
-      console.log(newTotal);
+    if (confirmationData.selectedCheck.particulars.includes("FUND TRANSFER")) {
+      const formData = {
+        dvnumber: confirmationData.selectedCheck.dvnumber,
+        brcode: confirmationData.selectedCheck.brcode,
+      };
+      const result = await checkStore.getCheckReceiver(formData);
+      console.log(result);
+      if (result.status === 200) {
+        const bankIndex = rows.value.findIndex(
+          (data) => data.AcctNum == result.data.to_accountnumber
+        );
 
-      //update the table value
-      rows.value[checkIndex.value].TotalIntransitFunds = newTotal;
+        console.log(bankIndex);
+        if (bankIndex !== -1) {
+          console.log(bankIndex);
+          const alterInital = rows.value[bankIndex].alert_intransit
+            ? rows.value[bankIndex].alert_intransit
+            : 0;
+          rows.value[bankIndex].alert_intransit = alterInital + 1;
+
+          const newIntransitTotal =
+            parseFloat(rows.value[bankIndex].TotalIntransitFunds) +
+            parseFloat(checkAmount);
+          console.log(newIntransitTotal);
+
+          //update the table value
+          rows.value[bankIndex].TotalIntransitFunds = newIntransitTotal;
+        }
+      }
     } else {
-      const newTotal =
-        parseFloat(rows.value[checkIndex.value].TotalDV) +
-        parseFloat(checkAmount);
-      console.log(newTotal);
+      const bankIndex = rows.value.findIndex(
+        (data) => data.AcctNum == confirmationData.selectedCheck.accountnumber
+      );
+      console.log(bankIndex);
 
-      //update the table value
-      rows.value[checkIndex.value].TotalDV = newTotal;
+      if (bankIndex !== -1) {
+        console.log(bankIndex);
+        const alterInital = rows.value[bankIndex].alert_dv
+          ? rows.value[bankIndex].alert_dv
+          : 0;
+        rows.value[bankIndex].alert_dv = alterInital + 1;
+
+        const newDVTotal =
+          parseFloat(rows.value[bankIndex].TotalDV) + parseFloat(checkAmount);
+        console.log(newDVTotal);
+
+        //update the table value
+        rows.value[bankIndex].TotalDV = newDVTotal;
+      }
     }
 
     const newTotalReleasedCheck =
@@ -868,19 +911,6 @@ const showReceivedChecks = async (data) => {
   console.log(response);
   modal4Data.show = true;
   screenLoading.hide();
-
-  return;
-
-  const array1 = [...response];
-  const array2 = [...response];
-  const test = array1.filter((check) => check.status === "1");
-  const test2 = array2.filter((check) => check.status === "2");
-  console.log(test);
-
-  fundReceivedRows.value = test2;
-  fundReceiptRows.value = test;
-  modal4Data.show = true;
-  screenLoading.hide();
 };
 
 const confirmationData = reactive({
@@ -945,9 +975,13 @@ const transferFundsData = reactive({
       <template v-slot:body-cell-intransitFundsReceived="props">
         <q-td style="cursor: pointer" @click="showReceivedChecks(props.row)">
           <q-chip color="purple-5" text-color="white" style="min-width: 100%">
-            <q-badge floating color="red" rounded v-if="props.row.alert">{{
-              props.row.alert
-            }}</q-badge>
+            <q-badge
+              floating
+              color="red"
+              rounded
+              v-if="props.row.alert_received"
+              >{{ props.row.alert_received }}</q-badge
+            >
             <span v-if="props.row.TotalIntransitReceivedFunds > 0">
               ₱
               {{
@@ -964,6 +998,9 @@ const transferFundsData = reactive({
       <template v-slot:body-cell-disbursement="props">
         <q-td style="cursor: pointer" @click="showDisbursement(props.row)">
           <q-chip color="purple-5" text-color="white" style="min-width: 100%">
+            <q-badge floating color="red" rounded v-if="props.row.alert_dv">{{
+              props.row.alert_dv
+            }}</q-badge>
             <span v-if="props.row.TotalDV > 0">
               ₱ {{ parseFloat(props.row.TotalDV).toLocaleString() }}</span
             >
@@ -971,6 +1008,19 @@ const transferFundsData = reactive({
           </q-chip>
         </q-td>
       </template>
+
+      <template v-slot:body-cell-BankBalance="props">
+        <q-td>
+          <span v-if="props.row.BankBalance > 0">
+            ₱ {{ parseFloat(props.row.BankBalance).toLocaleString() }}</span
+          >
+          <!-- <span v-else> ₱ 0</span> -->
+          <span v-else>
+            ₱ {{ parseFloat(props.row.BankBalance).toLocaleString() }}</span
+          >
+        </q-td>
+      </template>
+
       <template v-slot:body-cell-TotalReleasedCheck="props">
         <q-td style="cursor: pointer" @click="showReleasedChecks(props.row)">
           <q-chip color="purple-5" text-color="white" style="min-width: 100%">
@@ -988,6 +1038,13 @@ const transferFundsData = reactive({
       <template v-slot:body-cell-intransitFunds="props">
         <q-td style="cursor: pointer" @click="showIntransitChecks(props.row)">
           <q-chip color="purple-5" text-color="white" style="min-width: 100%">
+            <q-badge
+              floating
+              color="red"
+              rounded
+              v-if="props.row.alert_intransit"
+              >{{ props.row.alert_intransit }}</q-badge
+            >
             <span v-if="props.row.TotalIntransitFunds > 0">
               ₱
               {{
