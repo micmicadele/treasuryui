@@ -59,12 +59,12 @@ export const columns = [
   },
 
   {
-    field: "amount",
+    name: "BankBalance",
     required: true,
     label: "Bank Balance",
     align: "left",
-    field: "amount",
-    format: (val) => `₱ ${val ?? 0}`,
+    field: "BankBalance",
+    format: (val) => ` ${val ?? 0}`,
     sortable: true,
   },
 

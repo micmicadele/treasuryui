@@ -105,6 +105,11 @@ export const useCheckStore = defineStore(storeName, () => {
     return response;
   };
 
+  const getCheckReceiver = async (formData) => {
+    const response = await api.post(`check/receiver`, formData);
+    return response;
+  };
+
   return {
     getCheck,
     getDisbursement,
@@ -114,6 +119,7 @@ export const useCheckStore = defineStore(storeName, () => {
     getFundReceipt,
     storeFundTransfer,
     updateFunds,
+    getCheckReceiver,
   };
 });
 
