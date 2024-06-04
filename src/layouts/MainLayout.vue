@@ -12,7 +12,7 @@ const drawer = ref(true);
 
 <template>
   <q-layout view="lHh Lpr lff" class="shadow-2 rounded-borders">
-    <q-header elevated class="bg-purple-8">
+    <q-header elevated class="bg-purple-5">
       <q-toolbar>
         <q-btn flat round dense icon="menu" @click="() => (drawer = !drawer)">
         </q-btn>
@@ -25,7 +25,7 @@ const drawer = ref(true);
     <q-drawer v-model="drawer" show-if-above :width="220" :breakpoint="400">
       <!--Make this component -->
       <div class="q-pt-md" align="center">
-        <q-icon name="payments" size="100px" color="purple-8" />
+        <q-icon name="payments" size="100px" color="purple-5" />
         <!-- <q-img :src="logo" style="width: 90px; height: auto" /> -->
       </div>
       <EssentialLink />

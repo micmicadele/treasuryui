@@ -597,6 +597,14 @@ const transferToReceipts = async () => {
 
         //update the table value
         rows.value[bankIndex].TotalIntransitReceivedFunds = newTotalReceipt;
+
+        const newTotalBankBalance =
+          parseFloat(rows.value[bankIndex].BankBalance) +
+          parseFloat(checkAmount);
+        console.log(newTotalBankBalance);
+
+        //update the table value
+        rows.value[bankIndex].BankBalance = newTotalBankBalance;
       }
 
       $q.notify({
@@ -1074,115 +1082,43 @@ const transferFundsData = reactive({
       <template v-slot:body>
         <div class="row">
           <q-card class="col-xs-12 col-md-12">
-            <q-tabs
-              v-model="tab"
-              class="bg-purple text-white"
-              align="justify"
-              narrow-indicator
-            >
-              <q-tab name="disbursement" label="Disbursement" />
-              <!-- <q-tab name="checks" label="checks" /> -->
-            </q-tabs>
+            <div class="col-xs-12 col-md-12">
+              <q-table
+                bordered
+                flat
+                class="col-xs-12 col-md-12 text-h6 my-sticky-header-column-table"
+                dense
+                :filter="disbursementFilter"
+                :columns="disbursementColumn"
+                :rows="disbursementRows"
+                no-data-label="No Records Available."
+                :rows-per-page-options="[100, 200]"
+              >
+                <template v-slot:top>
+                  <span>DISBURSEMENT</span>
+                  <q-space />
+                  <q-input
+                    borderless
+                    dense
+                    debounce="300"
+                    v-model="disbursementFilter"
+                    placeholder="Search"
+                  >
+                    <template v-slot:append>
+                      <q-icon name="search" />
+                    </template>
+                  </q-input>
+                </template>
 
+                <template v-slot:body-cell-checkamount="props">
+                  <q-td>
+                    ₱
+                    {{ parseFloat(props.row.checkamount).toLocaleString() }}
+                  </q-td>
+                </template>
+              </q-table>
+            </div>
             <q-separator />
-
-            <q-tab-panels v-model="tab" animated class="text-dark">
-              <q-tab-panel name="disbursement" class="bg-grey-9 text-white">
-                <div class="col-xs-12 col-md-12">
-                  <q-table
-                    bordered
-                    flat
-                    class="col-xs-12 col-md-12 text-h6 my-sticky-header-column-table"
-                    dense
-                    :filter="disbursementFilter"
-                    :columns="disbursementColumn"
-                    :rows="disbursementRows"
-                    no-data-label="No Records Available."
-                    :rows-per-page-options="[100, 200]"
-                  >
-                    <template v-slot:top>
-                      <span>DISBURSEMENT</span>
-                      <q-space />
-                      <q-input
-                        borderless
-                        dense
-                        debounce="300"
-                        v-model="disbursementFilter"
-                        placeholder="Search"
-                      >
-                        <template v-slot:append>
-                          <q-icon name="search" />
-                        </template>
-                      </q-input>
-                    </template>
-
-                    <template v-slot:body-cell-checkamount="props">
-                      <q-td>
-                        ₱
-                        {{ parseFloat(props.row.checkamount).toLocaleString() }}
-                      </q-td>
-                    </template>
-                  </q-table>
-                </div>
-              </q-tab-panel>
-
-              <!-- <q-tab-panel name="checks" class="bg-grey-9 text-white">
-                <div class="col-xs-12 col-md-12">
-                  <q-table
-                    bordered
-                    flat
-                    class="col-xs-12 col-md-12 text-h6 my-sticky-header-column-table"
-                    dense
-                    :filter="disbursementFilter"
-                    :columns="checksColumns"
-                    :rows="checkRows"
-                    no-data-label="No Records Available."
-                    :rows-per-page-options="[100, 200]"
-                  >
-                    <template v-slot:top>
-                      <span>CHECKS</span>
-                      <q-space />
-                      <q-input
-                        borderless
-                        dense
-                        debounce="300"
-                        v-model="disbursementFilter"
-                        placeholder="Search"
-                      >
-                        <template v-slot:append>
-                          <q-icon name="search" />
-                        </template>
-                      </q-input>
-                    </template>
-                    <template v-slot:body-cell-action="props">
-                      <q-td>
-                        <q-btn
-                          dense
-                          round
-                          flat
-                          icon="add"
-                          align="center"
-                          @click="showConfirmation2(props.row.checknumber)"
-                        >
-                          <q-tooltip
-                            content-class="bg-grey-9 text-white"
-                            :offset="[5, 5]"
-                          >
-                            Add to Disbursement
-                          </q-tooltip>
-                        </q-btn>
-                      </q-td>
-                    </template>
-                    <template v-slot:body-cell-checkamount="props">
-                      <q-td>
-                        ₱
-                        {{ parseFloat(props.row.checkamount).toLocaleString() }}
-                      </q-td>
-                    </template>
-                  </q-table>
-                </div>
-              </q-tab-panel> -->
-            </q-tab-panels>
           </q-card>
         </div>
       </template>
@@ -1262,131 +1198,64 @@ const transferFundsData = reactive({
       <template v-slot:body>
         <div class="row">
           <q-card class="col-xs-12 col-md-12">
-            <q-tabs
-              v-model="tab"
-              class="bg-purple text-white"
-              align="justify"
-              narrow-indicator
-            >
-              <q-tab name="disbursement" label="IN TRANSIT CHECKS" />
-              <!-- <q-tab name="checks" label="checks" /> -->
-            </q-tabs>
-
             <q-separator />
 
-            <q-tab-panels v-model="tab" animated class="text-dark">
-              <q-tab-panel name="disbursement" class="bg-grey-9 text-white">
-                <div class="col-xs-12 col-md-12">
-                  <q-table
-                    bordered
-                    flat
-                    class="col-xs-12 col-md-12 text-h6 my-sticky-header-column-table"
+            <div class="col-xs-12 col-md-12">
+              <q-table
+                bordered
+                flat
+                class="col-xs-12 col-md-12 text-h6 my-sticky-header-column-table"
+                dense
+                :filter="disbursementFilter"
+                :columns="fundTransitColumns"
+                :rows="fundTransitRows"
+                no-data-label="No Records Available."
+                :rows-per-page-options="[100, 200]"
+              >
+                <template v-slot:top>
+                  <span>CHECKS</span>
+                  <q-space />
+                  <q-input
+                    borderless
                     dense
-                    :filter="disbursementFilter"
-                    :columns="fundTransitColumns"
-                    :rows="fundTransitRows"
-                    no-data-label="No Records Available."
-                    :rows-per-page-options="[100, 200]"
+                    debounce="300"
+                    v-model="disbursementFilter"
+                    placeholder="Search"
                   >
-                    <template v-slot:top>
-                      <span>CHECKS</span>
-                      <q-space />
-                      <q-input
-                        borderless
-                        dense
-                        debounce="300"
-                        v-model="disbursementFilter"
-                        placeholder="Search"
+                    <template v-slot:append>
+                      <q-icon name="search" />
+                    </template>
+                  </q-input>
+                </template>
+
+                <template v-slot:body-cell-action="props">
+                  <q-td>
+                    <q-btn
+                      dense
+                      round
+                      flat
+                      icon="arrow_outward"
+                      align="center"
+                      @click="showConfirmation1(props.row)"
+                    >
+                      <q-tooltip
+                        content-class="bg-grey-9 text-white"
+                        :offset="[5, 5]"
                       >
-                        <template v-slot:append>
-                          <q-icon name="search" />
-                        </template>
-                      </q-input>
-                    </template>
+                        Forward to Fund Transfer Receipt?
+                      </q-tooltip>
+                    </q-btn>
+                  </q-td>
+                </template>
 
-                    <template v-slot:body-cell-action="props">
-                      <q-td>
-                        <q-btn
-                          dense
-                          round
-                          flat
-                          icon="arrow_outward"
-                          align="center"
-                          @click="showConfirmation1(props.row)"
-                        >
-                          <q-tooltip
-                            content-class="bg-grey-9 text-white"
-                            :offset="[5, 5]"
-                          >
-                            Forward to Fund Transfer Receipt?
-                          </q-tooltip>
-                        </q-btn>
-                      </q-td>
-                    </template>
-
-                    <template v-slot:body-cell-checkamount="props">
-                      <q-td>
-                        ₱
-                        {{ parseFloat(props.row.checkamount).toLocaleString() }}
-                      </q-td>
-                    </template>
-                  </q-table>
-                </div>
-              </q-tab-panel>
-
-              <!-- <q-tab-panel name="checks" class="bg-grey-9 text-white">
-                <div class="col-xs-12 col-md-12">
-                  <q-table
-                    bordered
-                    flat
-                    class="col-xs-12 col-md-12 text-h6 my-sticky-header-column-table"
-                    dense
-                    :filter="disbursementFilter"
-                    :columns="checksColumns"
-                    :rows="checkRows"
-                    no-data-label="No Records Available."
-                    :rows-per-page-options="[100, 200]"
-                  >
-                    <template v-slot:top>
-                      <span>CHECKS</span>
-                      <q-space />
-                      <q-input
-                        borderless
-                        dense
-                        debounce="300"
-                        v-model="disbursementFilter"
-                        placeholder="Search"
-                      >
-                        <template v-slot:append>
-                          <q-icon name="search" />
-                        </template>
-                      </q-input>
-                    </template>
-                    <template v-slot:body-cell-action="props">
-                      <q-td>
-                        <q-btn
-                          dense
-                          round
-                          flat                >
-                          <q-tooltip
-                            content-class="bg-grey-9 text-white"
-                            :offset="[5, 5]"
-                          >
-                            Transfer Check
-                          </q-tooltip>
-                        </q-btn>
-                      </q-td>
-                    </template>
-                    <template v-slot:body-cell-checkamount="props">
-                      <q-td>
-                        ₱
-                        {{ parseFloat(props.row.checkamount).toLocaleString() }}
-                      </q-td>
-                    </template>
-                  </q-table>
-                </div>
-              </q-tab-panel> -->
-            </q-tab-panels>
+                <template v-slot:body-cell-checkamount="props">
+                  <q-td>
+                    ₱
+                    {{ parseFloat(props.row.checkamount).toLocaleString() }}
+                  </q-td>
+                </template>
+              </q-table>
+            </div>
           </q-card>
         </div>
 
@@ -1409,132 +1278,50 @@ const transferFundsData = reactive({
       <template v-slot:body>
         <div class="row">
           <q-card class="col-xs-12 col-md-12">
-            <q-tabs
-              v-model="tab"
-              class="bg-purple text-white"
-              align="justify"
-              narrow-indicator
-            >
-              <q-tab name="disbursement" label="Fund Transfer Receipts" />
-              <!-- <q-tab name="checks" label="IN TRANSIT FUNDS" /> -->
-            </q-tabs>
-
             <q-separator />
-
-            <q-tab-panels v-model="tab" animated class="text-dark">
-              <q-tab-panel name="disbursement" class="bg-grey-9 text-white">
-                <div class="col-xs-12 col-md-12">
-                  <q-table
-                    bordered
-                    flat
-                    class="col-xs-12 col-md-12 text-h6 my-sticky-header-column-table"
+            <div class="col-xs-12 col-md-12">
+              <q-table
+                bordered
+                flat
+                class="col-xs-12 col-md-12 text-h6 my-sticky-header-column-table"
+                dense
+                :filter="disbursementFilter"
+                :columns="fundReceiptColumns"
+                :rows="fundReceivedRows"
+                no-data-label="No Records Available."
+                :rows-per-page-options="[100, 200]"
+              >
+                <template v-slot:top>
+                  <span>CHECKS</span>
+                  <q-space />
+                  <q-input
+                    borderless
                     dense
-                    :filter="disbursementFilter"
-                    :columns="fundReceiptColumns"
-                    :rows="fundReceivedRows"
-                    no-data-label="No Records Available."
-                    :rows-per-page-options="[100, 200]"
+                    debounce="300"
+                    v-model="disbursementFilter"
+                    placeholder="Search"
                   >
-                    <template v-slot:top>
-                      <span>CHECKS</span>
-                      <q-space />
-                      <q-input
-                        borderless
-                        dense
-                        debounce="300"
-                        v-model="disbursementFilter"
-                        placeholder="Search"
-                      >
-                        <template v-slot:append>
-                          <q-icon name="search" />
-                        </template>
-                      </q-input>
+                    <template v-slot:append>
+                      <q-icon name="search" />
                     </template>
+                  </q-input>
+                </template>
 
-                    <template v-slot:body-cell-checkamount="props">
-                      <q-td>
-                        ₱
-                        {{ parseFloat(props.row.checkamount).toLocaleString() }}
-                      </q-td>
-                    </template>
+                <template v-slot:body-cell-checkamount="props">
+                  <q-td>
+                    ₱
+                    {{ parseFloat(props.row.checkamount).toLocaleString() }}
+                  </q-td>
+                </template>
 
-                    <template v-slot:body-cell-debit="props">
-                      <q-td>
-                        ₱
-                        {{ parseFloat(props.row.debit).toLocaleString() }}
-                      </q-td>
-                    </template>
-                  </q-table>
-                </div>
-              </q-tab-panel>
-
-              <!-- <q-tab-panel name="checks" class="bg-grey-9 text-white">
-                <div class="col-xs-12 col-md-12">
-                  <q-table
-                    bordered
-                    flat
-                    class="col-xs-12 col-md-12 text-h6 my-sticky-header-column-table"
-                    dense
-                    :filter="disbursementFilter"
-                    :columns="fundReceiptColumns"
-                    :rows="fundReceiptRows"
-                    no-data-label="No Records Available."
-                    :rows-per-page-options="[100, 200]"
-                  >
-                    <template v-slot:top>
-                      <span>CHECKS</span>
-                      <q-space />
-                      <q-input
-                        borderless
-                        dense
-                        debounce="300"
-                        v-model="disbursementFilter"
-                        placeholder="Search"
-                      >
-                        <template v-slot:append>
-                          <q-icon name="search" />
-                        </template>
-                      </q-input>
-                    </template>
-
-                    <template v-slot:body-cell-checkamount="props">
-                      <q-td>
-                        ₱
-                        {{ parseFloat(props.row.checkamount).toLocaleString() }}
-                      </q-td>
-                    </template>
-
-                    <template v-slot:body-cell-debit="props">
-                      <q-td>
-                        ₱
-                        {{ parseFloat(props.row.debit).toLocaleString() }}
-                      </q-td>
-                    </template>
-
-                    <template v-slot:body-cell-action="props">
-                      <q-td>
-                        <q-btn
-                          dense
-                          round
-                          flat
-                          icon="pending"
-                          color="purple-8"
-                          align="center"
-                          @click="showConfirmation1(props.row.checknumber)"
-                        >
-                          <q-tooltip
-                            content-class="bg-grey-9 text-white"
-                            :offset="[5, 5]"
-                          >
-                            Accept Check?
-                          </q-tooltip>
-                        </q-btn>
-                      </q-td>
-                    </template>
-                  </q-table>
-                </div>
-              </q-tab-panel> -->
-            </q-tab-panels>
+                <template v-slot:body-cell-debit="props">
+                  <q-td>
+                    ₱
+                    {{ parseFloat(props.row.debit).toLocaleString() }}
+                  </q-td>
+                </template>
+              </q-table>
+            </div>
           </q-card>
         </div>
       </template>
