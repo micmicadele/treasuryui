@@ -1,3 +1,6 @@
+import { formatData } from "src/hooks/DataFormatter";
+const format = formatData();
+
 export const columns = [
   {
     name: "No",
@@ -12,21 +15,21 @@ export const columns = [
   {
     name: "bankname",
     required: true,
-    label: "Bank Name",
+    label: "Account Name",
     align: "left",
     field: "bankname",
     format: (val) => `${val}`,
     sortable: true,
   },
-  {
-    name: "bankbranch",
-    required: true,
-    label: "Bank Locatioin",
-    align: "left",
-    field: "bankbranch",
-    format: (val) => `${val}`,
-    sortable: true,
-  },
+  // {
+  //   name: "bankbranch",
+  //   required: true,
+  //   label: "Bank Locatioin",
+  //   align: "left",
+  //   field: "bankbranch",
+  //   format: (val) => `${val}`,
+  //   sortable: true,
+  // },
 
   {
     name: "acctcode",
@@ -44,7 +47,7 @@ export const columns = [
     label: "Amount",
     align: "left",
     field: "amount",
-    format: (val) => `₱ ${val}`,
+    format: (val) => `${format.ParseCurrency(val)}`,
     sortable: true,
   },
 
@@ -54,7 +57,7 @@ export const columns = [
     label: "Collection Date",
     align: "left",
     field: "collectiondate",
-    format: (val) => `${val}`,
+    format: (val) => `${format.FullDate(val)}`,
     sortable: true,
   },
 
@@ -64,7 +67,7 @@ export const columns = [
     label: "Deposit Date",
     align: "left",
     field: "depositdate",
-    format: (val) => `${val}`,
+    format: (val) => `${format.FullDate(val)}`,
     sortable: true,
   },
   {

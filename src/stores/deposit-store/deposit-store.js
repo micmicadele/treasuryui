@@ -53,7 +53,9 @@ export const useDepositStore = defineStore(storeName, () => {
           alert_dv: 0,
           alert_intransit: 0,
           alert_received: 0,
+
           ...report,
+          Daily: report.Daily,
         }));
 
         // Wait for all promises to resolve using Promise.all()

@@ -18,6 +18,17 @@ export const columns = [
     format: (val) => ` ${val ?? ""}`,
     sortable: true,
   },
+
+  {
+    name: "AcctCode",
+    required: true,
+    label: "Account Code",
+    align: "left",
+    field: "AcctCode",
+    format: (val) => ` ${val ?? ""}`,
+    sortable: true,
+  },
+
   {
     name: "BegBal",
     required: true,
@@ -29,11 +40,11 @@ export const columns = [
   },
 
   {
-    name: "",
+    name: "Daily",
     required: true,
     label: "Daily Collections",
     align: "left",
-    field: "amount",
+    field: "Daily",
     format: (val) => `₱ ${val ?? 0}`,
     sortable: true,
   },
