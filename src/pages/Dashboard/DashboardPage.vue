@@ -431,7 +431,7 @@ const fillHeader = (title, account, total) => {
 };
 
 const getReports = async () => {
-  return await depositStore.getReports(); 
+  return await depositStore.getReports();
 };
 
 onMounted(async () => {
@@ -1011,6 +1011,11 @@ const transferFundsData = reactive({
       <template v-slot:body-cell-BankBalance="props">
         <q-td>
           {{ format.ParseCurrency(props.row.BankBalance) }}
+        </q-td>
+      </template>
+      <template v-slot:body-cell-Daily="props">
+        <q-td>
+          {{ format.ParseCurrency(props.row.Daily) }}
         </q-td>
       </template>
 
