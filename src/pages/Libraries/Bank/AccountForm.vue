@@ -50,7 +50,7 @@ const optionBank = reactive({
   label: "Bank",
   options: [],
   optionClone: "",
-  optionLabel: "bankname",
+  optionLabel: "bankinitial",
   optionValue: "bankid",
   key: "bankid",
   model: bank,

@@ -13,6 +13,7 @@ import { useBankProfilingStore } from "src/stores/bank-store/bank-store";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import InputForm from "src/components/QForms/InputForm.vue";
 import { loadingScreen } from "src/hooks/loadingFn";
+import { formatData } from "src/hooks/DataFormatter";
 
 const rows = ref([]);
 const checkRows = ref([]);
@@ -20,7 +21,7 @@ const fundTransitRows = ref([]);
 const fundReceiptRows = ref([]);
 const fundReceivedRows = ref([]);
 const screenLoading = loadingScreen();
-
+const format = formatData();
 const branches = ref([]);
 const banks = ref([]);
 const banksCopy = ref([]);
@@ -430,7 +431,7 @@ const fillHeader = (title, account, total) => {
 };
 
 const getReports = async () => {
-  return await depositStore.getReports();
+  return await depositStore.getReports(); 
 };
 
 onMounted(async () => {
@@ -990,15 +991,7 @@ const transferFundsData = reactive({
               v-if="props.row.alert_received"
               >{{ props.row.alert_received }}</q-badge
             >
-            <span v-if="props.row.TotalIntransitReceivedFunds > 0">
-              ₱
-              {{
-                parseFloat(
-                  props.row.TotalIntransitReceivedFunds
-                ).toLocaleString()
-              }}</span
-            >
-            <span v-else> ₱ 0</span>
+            {{ format.ParseCurrency(props.row.TotalIntransitReceivedFunds) }}
           </q-chip>
         </q-td>
       </template>
@@ -1009,36 +1002,22 @@ const transferFundsData = reactive({
             <q-badge floating color="red" rounded v-if="props.row.alert_dv">{{
               props.row.alert_dv
             }}</q-badge>
-            <span v-if="props.row.TotalDV > 0">
-              ₱ {{ parseFloat(props.row.TotalDV).toLocaleString() }}</span
-            >
-            <span v-else> ₱ 0</span>
+
+            {{ format.ParseCurrency(props.row.TotalDV) }}
           </q-chip>
         </q-td>
       </template>
 
       <template v-slot:body-cell-BankBalance="props">
         <q-td>
-          <span v-if="props.row.BankBalance > 0">
-            ₱ {{ parseFloat(props.row.BankBalance).toLocaleString() }}</span
-          >
-          <!-- <span v-else> ₱ 0</span> -->
-          <span v-else>
-            ₱ {{ parseFloat(props.row.BankBalance).toLocaleString() }}</span
-          >
+          {{ format.ParseCurrency(props.row.BankBalance) }}
         </q-td>
       </template>
 
       <template v-slot:body-cell-TotalReleasedCheck="props">
         <q-td style="cursor: pointer" @click="showReleasedChecks(props.row)">
           <q-chip color="purple-5" text-color="white" style="min-width: 100%">
-            <span v-if="props.row.TotalReleasedCheck > 0">
-              ₱
-              {{
-                parseFloat(props.row.TotalReleasedCheck).toLocaleString()
-              }}</span
-            >
-            <span v-else> ₱ 0</span>
+            {{ format.ParseCurrency(props.row.TotalReleasedCheck) }}
           </q-chip>
         </q-td>
       </template>
@@ -1053,24 +1032,15 @@ const transferFundsData = reactive({
               v-if="props.row.alert_intransit"
               >{{ props.row.alert_intransit }}</q-badge
             >
-            <span v-if="props.row.TotalIntransitFunds > 0">
-              ₱
-              {{
-                parseFloat(props.row.TotalIntransitFunds).toLocaleString()
-              }}</span
-            >
-            <span v-else> ₱ 0</span>
+
+            {{ format.ParseCurrency(props.row.TotalIntransitFunds) }}
           </q-chip>
         </q-td>
       </template>
 
       <template v-slot:body-cell-BegBal="props">
         <q-td>
-          <span v-if="props.row.BegBal > 0">
-            ₱
-            {{ parseFloat(props.row.BegBal).toLocaleString() }}</span
-          >
-          <span v-else> ₱ 0</span>
+          {{ format.ParseCurrency(props.row.BegBal) }}
         </q-td>
       </template>
     </q-table>
@@ -1112,8 +1082,7 @@ const transferFundsData = reactive({
 
                 <template v-slot:body-cell-checkamount="props">
                   <q-td>
-                    ₱
-                    {{ parseFloat(props.row.checkamount).toLocaleString() }}
+                    {{ format.ParseCurrency(props.row.checkamount) }}
                   </q-td>
                 </template>
               </q-table>
@@ -1179,8 +1148,7 @@ const transferFundsData = reactive({
                 </template>
                 <template v-slot:body-cell-checkamount="props">
                   <q-td>
-                    ₱
-                    {{ parseFloat(props.row.checkamount).toLocaleString() }}
+                    {{ format.ParseCurrency(props.row.checkamount) }}
                   </q-td>
                 </template>
               </q-table>
@@ -1250,8 +1218,7 @@ const transferFundsData = reactive({
 
                 <template v-slot:body-cell-checkamount="props">
                   <q-td>
-                    ₱
-                    {{ parseFloat(props.row.checkamount).toLocaleString() }}
+                    {{ format.ParseCurrency(props.row.checkamount) }}
                   </q-td>
                 </template>
               </q-table>
@@ -1309,15 +1276,13 @@ const transferFundsData = reactive({
 
                 <template v-slot:body-cell-checkamount="props">
                   <q-td>
-                    ₱
-                    {{ parseFloat(props.row.checkamount).toLocaleString() }}
+                    {{ format.ParseCurrency(props.row.checkamount) }}
                   </q-td>
                 </template>
 
                 <template v-slot:body-cell-debit="props">
                   <q-td>
-                    ₱
-                    {{ parseFloat(props.row.debit).toLocaleString() }}
+                    {{ format.ParseCurrency(props.row.debit) }}
                   </q-td>
                 </template>
               </q-table>
@@ -1346,16 +1311,10 @@ const transferFundsData = reactive({
                 Check Amount: {{ transferChecks.checkamount }}</span
               > -->
 
-              <span
-                class="col-xs-12 col-md-6"
-                v-if="transferChecks.checkamount > 0"
-              >
-                Check Amount ₱
-                {{
-                  parseFloat(transferChecks.checkamount).toLocaleString()
-                }}</span
-              >
-              <span class="col-xs-12 col-md-6" v-else> ₱ 0</span>
+              <span class="col-xs-12 col-md-6">
+                Check Amount
+                {{ format.ParseCurrency(transferChecks.checkamount) }}
+              </span>
 
               <span class="col-xs-12 col-md-6"
                 >DV Number: {{ transferChecks.dvnumber }}</span
