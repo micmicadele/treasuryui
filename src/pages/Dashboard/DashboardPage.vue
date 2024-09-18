@@ -431,7 +431,7 @@ const fillHeader = (title, account, total) => {
 };
 
 const getReports = async () => {
-  return await depositStore.getReports();
+  return await depositStore.getReports(); 
 };
 
 onMounted(async () => {
