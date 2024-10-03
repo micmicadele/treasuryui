@@ -1,13 +1,13 @@
 export const columns = [
-  {
-    name: "No",
-    required: true,
-    label: "No",
-    align: "left",
-    field: "No",
-    format: (val) => ` ${val ?? ""}`,
-    sortable: true,
-  },
+  // {
+  //   name: "No",
+  //   required: true,
+  //   label: "No",
+  //   align: "left",
+  //   field: "No",
+  //   format: (val) => ` ${val ?? ""}`,
+  //   sortable: true,
+  // },
 
   {
     name: "BankName",
@@ -89,15 +89,15 @@ export const columns = [
     sortable: true,
   },
 
-  {
-    field: "",
-    required: true,
-    label: "Ref. Sch.",
-    align: "left",
-    field: "",
-    format: (val) => ` ${val ?? ""}`,
-    sortable: true,
-  },
+  // {
+  //   field: "",
+  //   required: true,
+  //   label: "Ref. Sch.",
+  //   align: "left",
+  //   field: "",
+  //   format: (val) => ` ${val ?? ""}`,
+  //   sortable: true,
+  // },
 
   {
     name: "TotalReleasedCheck",

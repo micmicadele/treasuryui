@@ -33,6 +33,7 @@ export const useCheckStore = defineStore(storeName, () => {
 
   const updateCheck = async (id, status) => {
     const response = await api.put(`check/${id}/${status}`);
+    console.log(response.data);
     return response;
   };
 

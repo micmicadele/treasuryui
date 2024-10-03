@@ -957,6 +957,8 @@ const transferFundsData = reactive({
     <PageTitle />
 
     <q-table
+      class="my-sticky-header-column-table"
+      style="height: 550px"
       :dense="$q.screen.lt.md"
       :rows="rows"
       :columns="columns"
@@ -1385,7 +1387,8 @@ const transferFundsData = reactive({
 
   td:first-child
     /* bg color is important for td; just specify one */
-    background-color: white
+    background-color:#ab47bc
+    color: white // Text color for the header
 
   tr th
     position: sticky
@@ -1393,6 +1396,7 @@ const transferFundsData = reactive({
     z-index: 2
     /* bg color is important; just specify one */
     background: white
+
 
   /* this will be the loading indicator */
   thead tr:last-child th
