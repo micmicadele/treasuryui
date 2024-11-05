@@ -8,23 +8,85 @@ import { columns } from "./constants/columns";
 import { redirect } from "./constants/bank-accounts-routes";
 
 const rows = ref([]);
+const active = ref([]);
+const inactive = ref([]);
 const $q = useQuasar();
 const loading = ref(true);
 const filter = ref("");
 const bankStore = useBankProfilingStore();
-
+const confirm = ref(false);
+const options = ref(["Active", "Inactive"]);
+const type = ref("Active");
+const dialogData = reactive({
+  action: () => {},
+  show: false,
+  status: "",
+  acctnumber: "",
+});
 const download = () => {};
 
 const link = redirect();
 
 const getBankAccounts = async () => {
   const response = await bankStore.getBankAccounts();
-  console.log(response);
-  return response;
+  active.value = response.banks;
+  inactive.value = response.inactive;
+  return response.banks;
 };
 
 const editBank = (id) => link.edit_page(id);
 
+const handleChangeStatus = (id, status, acctnumber) => {
+  const newStatus = status == 1 ? "Active" : "Inactive";
+  dialogData.show = true;
+  dialogData.acctnumber = acctnumber;
+  dialogData.status = newStatus;
+  console.log(status);
+  dialogData.action = () => changeBankStatus(id, status);
+};
+
+const changeBankStatus = async (id, status) => {
+  console.log(id);
+  console.log(status);
+
+  const newStatus = status != 1 ? 1 : 0;
+  const formData = { status: newStatus };
+
+  const response = await bankStore.updateBankStatus(formData, id);
+  console.log(response);
+
+  if (response.status === 200) {
+    // add splice function here
+    const bank = rows.value.find((data) => data.uid == id);
+    bank.status = newStatus;
+
+    if (newStatus) {
+      const index = active.value.findIndex((data) => data.uid == id);
+      active.value.splice(index, 1);
+      inactive.value.unshift(bank);
+      // rows.value = inactive.value;
+    } else {
+      const index = inactive.value.findIndex((data) => data.uid == id);
+      inactive.value.splice(index, 1);
+      // active.value.unshift(bank);
+      rows.value = active.value;
+    }
+
+    $q.notify({
+      message: `${response.data.message}`,
+      type: "positive",
+    });
+  }
+};
+
+const handleChangeBankStatus = (type) => {
+  console.log(type);
+  if (type == "Active") {
+    rows.value = active.value;
+  } else {
+    rows.value = inactive.value;
+  }
+};
 onMounted(async () => {
   rows.value = await getBankAccounts();
   loading.value = false;
@@ -118,22 +180,40 @@ const exportTable = () => {
         />
 
         <q-space />
+        <div class="row">
+          <q-select
+            class="col-md-12"
+            v-model="type"
+            :options="options"
+            label="Bank Status"
+            style="width: 110px"
+            color="purple"
+            @update:model-value="handleChangeBankStatus"
+          />
+        </div>
 
         <div class="q-px-lg">
-          <q-btn-dropdown flat color="purple" label="Download" icon="download">
-            <div>
-              <div class="column row">
-                <q-btn class="q-px-xl" flat label="PDF" />
-                <q-btn
-                  class="q-px-xl"
-                  flat
-                  dense
-                  label="EXCEL"
-                  @click="exportTable"
-                />
+          <div>
+            <q-btn-dropdown
+              flat
+              color="purple"
+              label="Download"
+              icon="download"
+            >
+              <div>
+                <div class="column row">
+                  <q-btn class="q-px-xl" flat label="PDF" />
+                  <q-btn
+                    class="q-px-xl"
+                    flat
+                    dense
+                    label="EXCEL"
+                    @click="exportTable"
+                  />
+                </div>
               </div>
-            </div>
-          </q-btn-dropdown>
+            </q-btn-dropdown>
+          </div>
         </div>
 
         <q-input
@@ -155,6 +235,48 @@ const exportTable = () => {
       <template v-slot:body-cell-action="props">
         <q-td>
           <q-btn
+            v-if="props.row.status == 1"
+            dense
+            round
+            flat
+            icon="toggle_off"
+            color="red"
+            align="center"
+            @click="
+              handleChangeStatus(
+                props.row.uid,
+                props.row.status,
+                props.row.acctnumber
+              )
+            "
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Deactivate
+            </q-tooltip>
+          </q-btn>
+
+          <q-btn
+            v-else
+            dense
+            round
+            flat
+            icon="toggle_on"
+            color="green"
+            align="center"
+            @click="
+              handleChangeStatus(
+                props.row.uid,
+                props.row.status,
+                props.row.acctnumber
+              )
+            "
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Activate
+            </q-tooltip>
+          </q-btn>
+
+          <q-btn
             dense
             round
             flat
@@ -170,4 +292,29 @@ const exportTable = () => {
       </template>
     </q-table>
   </PageWrapper>
+
+  <!--Confirmation Modal-->
+  <q-dialog v-model="dialogData.show" persistent>
+    <q-card>
+      <q-card-section class="row items-center">
+        <q-avatar icon="question_mark" color="purple" text-color="white" />
+        <span class="q-ml-sm"
+          >Change the status of
+          <span class="text-subtitle2">{{ dialogData.acctnumber }} </span> to
+          <b> {{ dialogData.status }}</b></span
+        >
+      </q-card-section>
+
+      <q-card-actions align="right">
+        <q-btn flat label="Close" color="red" v-close-popup />
+        <q-btn
+          flat
+          label="Confrim"
+          color="purple"
+          v-close-popup
+          @click="dialogData.action"
+        />
+      </q-card-actions>
+    </q-card>
+  </q-dialog>
 </template>

@@ -9,12 +9,14 @@ export const useBankProfilingStore = defineStore(storeName, () => {
     try {
       const response = await api.get(`profiling/bank`);
       if (response.status === 200) {
-        const result = response.data.map((bank, index) => ({
-          No: ++index,
-          ...bank,
-        }));
-        console.log(result);
-        return result;
+        if (response.data.length > 0) {
+          const reuslt = response.data.map((bank, index) => ({
+            No: ++index,
+            ...bank,
+          }));
+
+          return reuslt;
+        }
       }
     } catch (error) {
       return [];
@@ -49,10 +51,41 @@ export const useBankProfilingStore = defineStore(storeName, () => {
     return response;
   };
 
+  const updateBankStatus = async (formData, id) => {
+    const response = await api.put(`bank/status/${id}`, formData);
+    return response;
+  };
+
   const getBankAccounts = async () => {
     try {
       const response = await api.get(`bank`);
+      console.log(response);
+
       if (response.status === 200) {
+        let banks = [];
+        let inactive = [];
+        if (response.data.banks.length > 0) {
+          banks = response.data.banks.map((bank, index) => ({
+            No: ++index,
+            bank_name: bank.bankname,
+            bank_branch: bank.bankbranch,
+            ...bank,
+            BrCode: bank.brcode?.trim(),
+          }));
+        }
+
+        if (response.data.inactive.length > 0) {
+          inactive = response.data.inactive.map((bank, index) => ({
+            No: ++index,
+            bank_name: bank.bankname,
+            bank_branch: bank.bankbranch,
+            ...bank,
+            BrCode: bank.brcode?.trim(),
+          }));
+        }
+
+        return { banks, inactive };
+
         const result = response.data.map((bank, index) => ({
           No: ++index,
           bank_name: bank.bankname,
@@ -111,5 +144,6 @@ export const useBankProfilingStore = defineStore(storeName, () => {
     getBankAccount,
     getBranch,
     getAccounts,
+    updateBankStatus,
   };
 });

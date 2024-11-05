@@ -431,15 +431,16 @@ const fillHeader = (title, account, total) => {
 };
 
 const getReports = async () => {
-  return await depositStore.getReports(); 
+  return await depositStore.getReports();
 };
 
 onMounted(async () => {
   branches.value = await getBranch();
   optionBranch.options = branches.value;
   optionBranch.optionClone = branches;
+  const response = await bankStore.getBankAccounts();
 
-  banks.value = await bankStore.getBankAccounts();
+  banks.value = response.banks;
   console.log(banks);
   banksCopy.value = banks.value;
   optionBanks.options = banks.value;
@@ -957,6 +958,8 @@ const transferFundsData = reactive({
     <PageTitle />
 
     <q-table
+      class="my-sticky-header-column-table"
+      style="height: 550px"
       :dense="$q.screen.lt.md"
       :rows="rows"
       :columns="columns"
@@ -1011,6 +1014,11 @@ const transferFundsData = reactive({
       <template v-slot:body-cell-BankBalance="props">
         <q-td>
           {{ format.ParseCurrency(props.row.BankBalance) }}
+        </q-td>
+      </template>
+      <template v-slot:body-cell-Daily="props">
+        <q-td>
+          {{ format.ParseCurrency(props.row.Daily) }}
         </q-td>
       </template>
 
@@ -1380,7 +1388,8 @@ const transferFundsData = reactive({
 
   td:first-child
     /* bg color is important for td; just specify one */
-    background-color: white
+    background-color:#ab47bc
+    color: white // Text color for the header
 
   tr th
     position: sticky
@@ -1388,6 +1397,7 @@ const transferFundsData = reactive({
     z-index: 2
     /* bg color is important; just specify one */
     background: white
+
 
   /* this will be the loading indicator */
   thead tr:last-child th
