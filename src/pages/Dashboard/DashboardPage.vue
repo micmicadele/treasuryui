@@ -438,8 +438,9 @@ onMounted(async () => {
   branches.value = await getBranch();
   optionBranch.options = branches.value;
   optionBranch.optionClone = branches;
+  const response = await bankStore.getBankAccounts();
 
-  banks.value = await bankStore.getBankAccounts();
+  banks.value = response.banks;
   console.log(banks);
   banksCopy.value = banks.value;
   optionBanks.options = banks.value;

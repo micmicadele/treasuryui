@@ -67,7 +67,7 @@ const optionTypes = reactive({
 
 const handleBranchOnChange = (data) => {
   console.log(data);
-  bank.value.brcode = data.BrCode.trim();
+  bank.value.brcode = data.BrCode?.trim();
   bank.value.company = data.Company?.trim();
 };
 
