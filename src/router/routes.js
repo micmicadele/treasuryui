@@ -5,7 +5,7 @@ const routes = [
     component: () => import("layouts/MainLayout.vue"),
     children: [
       {
-        path: "dashboard",
+        path: "",
         name: "treasury-route-dashboard-page",
 
         meta: {

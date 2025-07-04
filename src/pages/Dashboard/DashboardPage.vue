@@ -1388,7 +1388,7 @@ const transferFundsData = reactive({
 
   td:first-child
     /* bg color is important for td; just specify one */
-    background-color:#ab47bc
+    background-color:#55477A
     color: white // Text color for the header
 
   tr th
