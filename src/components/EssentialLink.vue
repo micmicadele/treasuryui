@@ -111,7 +111,7 @@ onMounted(async () => {
                 v-ripple
                 :active="currentRouteName == menu.name"
                 @click="setActiveRoute(menu.name)"
-                active-class="bg-purple-1 rounded-borders"
+                active-class="bg-green-1 rounded-borders"
               >
                 <q-item-section avatar>
                   <div class="q-pl-xl">
@@ -125,7 +125,7 @@ onMounted(async () => {
         </q-expansion-item>
       </div>
     </q-list>
-    <div style="position: absolute; bottom: 0; width: 100%">
+    <!-- <div style="position: absolute; bottom: 0; width: 100%">
       <q-separator width="100%" />
       <q-card>
         <q-card-section class="q-flex q-items-center">
@@ -137,6 +137,6 @@ onMounted(async () => {
           </span>
         </q-card-section>
       </q-card>
-    </div>
+    </div> -->
   </q-scroll-area>
 </template>

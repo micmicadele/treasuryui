@@ -187,7 +187,7 @@ const exportTable = () => {
             :options="options"
             label="Bank Status"
             style="width: 110px"
-            color="purple"
+            color="primary"
             @update:model-value="handleChangeBankStatus"
           />
         </div>
@@ -196,7 +196,7 @@ const exportTable = () => {
           <div>
             <q-btn-dropdown
               flat
-              color="purple"
+              color="primary"
               label="Download"
               icon="download"
             >
@@ -297,7 +297,7 @@ const exportTable = () => {
   <q-dialog v-model="dialogData.show" persistent>
     <q-card>
       <q-card-section class="row items-center">
-        <q-avatar icon="question_mark" color="purple" text-color="white" />
+        <q-avatar icon="question_mark" color="primary" text-color="white" />
         <span class="q-ml-sm"
           >Change the status of
           <span class="text-subtitle2">{{ dialogData.acctnumber }} </span> to
@@ -310,7 +310,7 @@ const exportTable = () => {
         <q-btn
           flat
           label="Confrim"
-          color="purple"
+          color="primary"
           v-close-popup
           @click="dialogData.action"
         />

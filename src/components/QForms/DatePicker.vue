@@ -30,8 +30,8 @@ const { model, id } = toRefs(props);
 
 <template>
   <q-input
-    bg-color="purple-1"
-    color="purple-1"
+    bg-color="green-1"
+    color="green-1"
     input-class="text-h5"
     :class="design"
     filled
