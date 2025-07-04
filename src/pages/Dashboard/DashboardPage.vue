@@ -986,7 +986,7 @@ const transferFundsData = reactive({
 
       <template v-slot:body-cell-intransitFundsReceived="props">
         <q-td style="cursor: pointer" @click="showReceivedChecks(props.row)">
-          <q-chip color="purple-5" text-color="white" style="min-width: 100%">
+          <q-chip color="secondary" text-color="white" style="min-width: 100%">
             <q-badge
               floating
               color="red"
@@ -1001,7 +1001,7 @@ const transferFundsData = reactive({
 
       <template v-slot:body-cell-disbursement="props">
         <q-td style="cursor: pointer" @click="showDisbursement(props.row)">
-          <q-chip color="purple-5" text-color="white" style="min-width: 100%">
+          <q-chip color="secondary" text-color="white" style="min-width: 100%">
             <q-badge floating color="red" rounded v-if="props.row.alert_dv">{{
               props.row.alert_dv
             }}</q-badge>
@@ -1024,7 +1024,7 @@ const transferFundsData = reactive({
 
       <template v-slot:body-cell-TotalReleasedCheck="props">
         <q-td style="cursor: pointer" @click="showReleasedChecks(props.row)">
-          <q-chip color="purple-5" text-color="white" style="min-width: 100%">
+          <q-chip color="secondary" text-color="white" style="min-width: 100%">
             {{ format.ParseCurrency(props.row.TotalReleasedCheck) }}
           </q-chip>
         </q-td>
@@ -1032,7 +1032,7 @@ const transferFundsData = reactive({
 
       <template v-slot:body-cell-intransitFunds="props">
         <q-td style="cursor: pointer" @click="showIntransitChecks(props.row)">
-          <q-chip color="purple-5" text-color="white" style="min-width: 100%">
+          <q-chip color="secondary" text-color="white" style="min-width: 100%">
             <q-badge
               floating
               color="red"
@@ -1366,7 +1366,7 @@ const transferFundsData = reactive({
             color="red"
             @click="() => (transferFundsData.show = !transferFundsData.show)"
           />
-          <q-btn color="purple" flat label="Confirm" @click="transferFunds" />
+          <q-btn color="primary" flat label="Confirm" @click="transferFunds" />
         </q-card-actions>
       </q-card>
     </q-dialog>

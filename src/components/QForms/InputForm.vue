@@ -49,7 +49,7 @@ const { model, id, label, design, required } = toRefs(props);
 <template>
   <q-input
     :type="type"
-    bg-color="purple-1"
+    bg-color="green-1"
     v-if="required"
     filled
     :class="design"
@@ -68,7 +68,7 @@ const { model, id, label, design, required } = toRefs(props);
   </q-input>
 
   <q-input
-    bg-color="purple-1"
+    bg-color="green-1"
     v-else
     filled
     :class="design"

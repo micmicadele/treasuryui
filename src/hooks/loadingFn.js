@@ -6,7 +6,7 @@ export const loadingScreen = () => {
       spinner: QSpinnerFacebook,
       spinnerColor: "yellow",
       spinnerSize: 140,
-      backgroundColor: "purple",
+      backgroundColor: "green-1",
       message: "Loading, Please wait...",
       messageColor: "black",
     });

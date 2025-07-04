@@ -9,7 +9,7 @@ const { modalData } = toRefs(props);
 <template>
   <q-dialog v-model="modalData.show" persistent full-width full-height>
     <q-card>
-      <q-card-section class="bg-purple-5">
+      <q-card-section class="bg-primary">
         <slot name="head" />
       </q-card-section>
 

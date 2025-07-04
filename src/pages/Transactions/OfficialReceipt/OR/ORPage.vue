@@ -1,0 +1,205 @@
+<script lang="ts" setup>
+import PageTitle from 'src/components/PageTitle.vue';
+import PageWrapper from 'src/components/PageWrapper.vue';
+import { redirect } from './constants/route-names';
+import { bal_columns } from './constants/columns';
+import { reactive } from 'vue';
+import { onMounted } from 'vue';
+import useOfficialReceiptStore from 'src/stores/gardens/AccountsReceivable/OR/official-receipt';
+import moment from 'moment';
+import { useNotify } from 'src/hooks/useNotify';
+import { useQuasar } from 'quasar';
+import useAuthStore from 'src/stores/auth-user/auth-user';
+import { ICurrentUser } from 'src/hooks/models';
+
+const { add_page } = redirect();
+const { success, danger } = useNotify();
+const authStore = useAuthStore();
+const currentUser = <ICurrentUser>authStore.getSessionStorage();
+const { getORDetails, cancelOfficialReceipt } = useOfficialReceiptStore();
+const $q = useQuasar();
+
+const utility = reactive({
+  filter: '',
+  loading: false,
+});
+
+const data = reactive({
+  rows: [],
+  row_val: { OrNumber: '', BrCode: '', UniqueId: '' },
+});
+
+const getOR = async () => {
+  utility.loading = true;
+
+  const formData = {
+    BrCode: null,
+    DatePeriods: null,
+  };
+
+  try {
+    const response = await getORDetails(formData);
+
+    data.rows = response;
+  } catch (error) {}
+
+  utility.loading = false;
+};
+
+const cancelOR = async () => {
+  utility.loading = true;
+
+  const formData = {
+    OrNumber: data.row_val?.OrNumber,
+    BrCode: data.row_val?.BrCode,
+    UniqueId: data.row_val?.UniqueId,
+    UserID: currentUser.user.EmpId,
+  };
+
+  try {
+    const response = await cancelOfficialReceipt(formData);
+
+    success(response?.data?.message || 'OR cancelled successfully.');
+    getOR();
+  } catch (error) {
+    console.log(error);
+    danger('Failed to cancel OR');
+  }
+
+  utility.loading = false;
+};
+
+const confirmAction = (
+  action: string,
+  rowValue: {
+    BrCode: string;
+    OrNumber: string;
+    UniqueId: string;
+  }
+) => {
+  (Object.keys(data.row_val) as Array<keyof typeof data.row_val>).forEach(
+    (key) => {
+      data.row_val[key] = rowValue[key] || '';
+    }
+  );
+
+  $q.dialog({
+    title: 'Confirm Action',
+    message: `Are you sure you want to ${action} this Official Receipt?`,
+    cancel: true,
+    persistent: true,
+    ok: {
+      push: true,
+      label: 'Yes',
+      color: 'green',
+    },
+  }).onOk(() => {
+    switch (action) {
+      case 'cancel':
+        cancelOR();
+        break;
+      case 'edit':
+        console.log(rowValue);
+        break;
+    }
+  });
+};
+
+onMounted(() => {
+  getOR();
+});
+</script>
+<template>
+  <PageWrapper>
+    <PageTitle />
+    <q-table
+      :dense="$q.screen.lt.md"
+      :rows="data.rows"
+      :columns="bal_columns"
+      row-key="UniqueId"
+      :filter="utility.filter"
+      :loading="utility.loading"
+      :rows-per-page-options="[
+        10,
+        20,
+        30,
+        40,
+        50,
+        data?.rows?.length ? data?.rows.length : 100,
+      ]"
+      no-data-label="No Records Available."
+    >
+      <template v-slot:top>
+        <q-btn
+          dense
+          flat
+          icon="add"
+          label="New OR"
+          color="green"
+          @click="add_page()"
+        >
+          <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+            New Official Receipt
+          </q-tooltip>
+        </q-btn>
+        <q-space />
+        <q-input
+          v-model="utility.filter"
+          dense
+          debounce="300"
+          placeholder="Search"
+          class="q-mr-md"
+          outlined
+        >
+          <template v-slot:append>
+            <q-icon name="search" />
+          </template>
+        </q-input>
+      </template>
+
+      <template v-slot:body-cell-OrDate="props">
+        <q-td :props="props">
+          {{ props.row.OrDate ? moment(props.row.OrDate).format('ll') : 'N/A' }}
+        </q-td>
+      </template>
+
+      <template v-slot:body-cell-action="props">
+        <q-td align="center">
+          <q-btn
+            color="red"
+            icon="cancel"
+            dense
+            flat
+            @click="confirmAction('cancel', props.row)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Cancel Official Receipt
+            </q-tooltip>
+          </q-btn>
+          <q-btn
+            color="black"
+            icon="print"
+            dense
+            flat
+            @click="confirmAction('print', props.row)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Print Official Receipt
+            </q-tooltip>
+          </q-btn>
+          <q-btn
+            color="green"
+            icon="edit"
+            dense
+            flat
+            @click="confirmAction('edit', props.row)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Edit Official Receipt
+            </q-tooltip>
+          </q-btn>
+        </q-td>
+      </template>
+    </q-table>
+  </PageWrapper>
+</template>

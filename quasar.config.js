@@ -22,18 +22,6 @@ module.exports = configure(function (/* ctx */) {
       errors: true,
     },
 
-    framework: {
-      // ...
-      config: {
-        brand: {
-          primary: "#9c27b0", // Your primary color
-          secondary: "#9c27b0", // Your secondary color
-          // Add more colors as needed
-        },
-      },
-      // ...
-    },
-
     // https://v2.quasar.dev/quasar-cli/prefetch-feature
     // preFetch: true,
 
@@ -111,19 +99,21 @@ module.exports = configure(function (/* ctx */) {
 
     // https://v2.quasar.dev/quasar-cli-vite/quasar-config-js#framework
     framework: {
-      config: {},
+      config: {
+        screen: {
+          bodyClasses: true,
+        },
+        brand: {
+          primary: "#26666E", // Your primary color
+          secondary: "#55477A",
+          accent: "#1A4672",
 
-      // iconSet: 'material-icons', // Quasar icon set
-      // lang: 'en-US', // Quasar language pack
-
-      // For special cases outside of where the auto-import strategy can have an impact
-      // (like functional components as one of the examples),
-      // you can manually specify Quasar components/directives to be available everywhere:
-      //
-      // components: [],
-      // directives: [],
-
-      // Quasar plugins
+          positive: "#21BA45",
+          negative: "#C10015",
+          info: "#31CCEC",
+          warning: "#F2C037",
+        },
+      },
       plugins: ["Notify", "Cookies", "LocalStorage", "Dialog", "Loading"],
     },
 
