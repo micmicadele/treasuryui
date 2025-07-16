@@ -28,7 +28,16 @@ const useOfficialReceiptStore = defineStore(storeName, () => {
     return response;
   };
 
-  return { getORDetails, cancelOfficialReceipt };
+  const printOfficialReceipt = async (formData) => {
+    const response = await api.get(
+      `/accounts-receivable/official-receipt/transactions/print-or/${formData.OrNumber}/${formData.BrCode}/${formData.UniqueId}`,
+      formData
+    );
+
+    return response;
+  };
+
+  return { getORDetails, cancelOfficialReceipt, printOfficialReceipt };
 });
 
 export default useOfficialReceiptStore;

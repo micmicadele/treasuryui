@@ -144,6 +144,51 @@ const routes = [
       },
 
       {
+        path: "official-receipt",
+        name: "treasury-route-official-receipt-dashboard",
+
+        meta: {
+          // requiresAuth: true,
+          role: "treasury",
+          groupName: "Transaction",
+          show: true,
+          linkLabel: "Official Receipt",
+          icon: "post_add",
+          title: "Official Receipt",
+          NavCode: "002-01",
+        },
+        component: () =>
+          import("pages/Transactions/OfficialReceipt/OR/ORPage.vue"),
+      },
+      {
+        path: "official-receipt-add",
+        name: "treasury-route-official-receipt-add",
+
+        meta: {
+          // requiresAuth: true,
+          role: "treasury",
+          title: "New Official Receipt",
+          NavCode: "002-01",
+        },
+        component: () =>
+          import("pages/Transactions/OfficialReceipt/OR/ORAdd.vue"),
+      },
+      {
+        path: "official-receipt-edit/:UniqueId",
+        name: "treasury-route-official-receipt-edit",
+
+        meta: {
+          // requiresAuth: true,
+          role: "treasury",
+          show: false,
+          title: "Edit Official Receipt",
+          NavCode: "002-01",
+        },
+        component: () =>
+          import("pages/Transactions/OfficialReceipt/OR/OREdit.vue"),
+      },
+      // USER
+      {
         path: "user/:id",
         name: "treasury-route-switch-user",
         meta: {

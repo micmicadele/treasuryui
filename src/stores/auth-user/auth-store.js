@@ -1,7 +1,6 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
 import { SessionStorage } from "quasar";
-import { onMounted, ref } from "vue";
 
 const storeName = "auth-user";
 
@@ -43,3 +42,5 @@ export const useAuthStore = defineStore(storeName, () => {
     isAuthenticated,
   };
 });
+
+export default useAuthStore;
