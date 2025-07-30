@@ -1,9 +1,12 @@
 <script setup>
 import CardContainer from "src/components/CardContainer.vue";
-import { onMounted, toRefs } from "vue";
+import { onMounted, ref, toRefs, watch } from "vue";
 import { reactive } from "vue";
 import { form_columns } from "./constants/columns";
 import { useNotify } from "src/hooks/useNotify";
+import useAuthStore from "src/stores/auth-user/auth-store";
+import useOfficialReceiptStore from "src/stores/or-store/official-receipt";
+import LoadingComponent from "src/components/LoadingComponent.vue";
 
 const { warning } = useNotify();
 const props = defineProps({
@@ -14,13 +17,61 @@ const props = defineProps({
 });
 
 const { details } = toRefs(props);
+const loading = ref(false);
+const authStore = useAuthStore();
+const ORStore = useOfficialReceiptStore();
+
+const initValues = reactive({
+  branches: {
+    main: [],
+    dump: [],
+  },
+  coa: {
+    main: [],
+    dump: [],
+  },
+});
+
+const getDetails = async () => {
+  loading.value = true;
+  const branches = await authStore.fetchBranchAccess();
+  initValues["branches"].main = initValues["branches"].dump = branches;
+  loading.value = false;
+  return;
+};
+
+const filterFn = (val, update, abort, type) => {
+  update(() => {
+    const needle = val.toLocaleLowerCase();
+
+    initValues[type].main = initValues[type].dump.filter(
+      (v) =>
+        v.label.toString().toLocaleLowerCase().indexOf(needle) > -1 ||
+        v.value.toString().toLocaleLowerCase().indexOf(needle) > -1
+    );
+  });
+};
+
+const getBranchUtils = async (BrCode) => {
+  if (!BrCode) return;
+
+  try {
+    const response = await ORStore.getORNumber(BrCode);
+    details.value.OrNumber = response.data?.last_number || "";
+
+    const coa = await ORStore.getCOA(BrCode);
+    initValues["coa"].main = initValues["coa"].dump = coa;
+  } catch (error) {
+    warning("Failed to fetch OR series, please re-select branch to try again.");
+  }
+};
 
 const accountDetails = reactive({
   accountcode: "",
   accountname: "",
   vatable: false,
-  debit: 0,
-  credit: 0,
+  debit: "",
+  credit: "",
 });
 
 const addAccount = () => {
@@ -43,8 +94,11 @@ const addAccount = () => {
     return;
   }
 
-  if (accountDetails.debit <= 0 || accountDetails.credit <= 0) {
-    warning("Debit and Credit values cannot be negative.");
+  if (
+    (accountDetails.debit <= 0 && accountDetails.credit == 0) ||
+    (accountDetails.debit == 0 && accountDetails.credit <= 0)
+  ) {
+    warning("Please enter a valid debit or credit amount.");
     return;
   }
 
@@ -57,6 +111,78 @@ const removeAccount = (account) => {
     details.value.Accounts.splice(index, 1);
   }
 };
+
+watch(
+  () => details.value.BrCode,
+  (newVal) => {
+    if (!newVal) {
+      details.value.OrNumber = "";
+      details.value.Accounts = [];
+      details.value.RefDoc = "";
+
+      return;
+    }
+
+    getBranchUtils(newVal);
+    //get or series
+  }
+);
+
+//get acctname after selecring account code
+watch(
+  () => accountDetails.accountcode,
+  (newVal) => {
+    const account = initValues.coa.main.find((acc) => acc.value === newVal);
+    if (account) {
+      accountDetails.accountname = account.label;
+      return;
+    }
+
+    accountDetails.accountname = "";
+    return;
+  }
+);
+
+const fetchReference = async () => {
+  loading.value = true;
+
+  const formData = {
+    type: details.value.RefDoc,
+    referenceNumber: details.value.RefNumber,
+    brCode: details.value.BrCode,
+  };
+
+  try {
+    const response = await ORStore.getReferenceDetails(formData);
+
+    details.value.RecFromName = response.data?.payee || "";
+  } catch (error) {
+    details.value.RecFromName = "";
+    warning(
+      `${
+        error?.response?.data?.message ||
+        "Failed to fetch OR series, please re-select branch to try again."
+      }`
+    );
+  }
+
+  loading.value = false;
+  return;
+};
+
+//check if refnumber is input
+watch(
+  () => details.value.RefNumber,
+  (newVal) => {
+    if (newVal && details.value.RefDoc != "" && details.value.BrCode != "") {
+      fetchReference();
+    }
+  }
+);
+
+onMounted(() => {
+  getDetails();
+});
 </script>
 <template>
   <CardContainer>
@@ -66,13 +192,26 @@ const removeAccount = (account) => {
           class="col-xs-12 col-md-4 q-pa-sm"
           label="Select Branch"
           outlined
-          :options="['Branch 1', 'Branch 2', 'Branch 3']"
+          :clearable="true"
+          :use-input="true"
+          :input-debounce="300"
+          @filter="
+            (val, update, abort) => filterFn(val, update, abort, 'branches')
+          "
+          option-value="value"
+          option-label="label"
+          emit-value
+          map-options
+          hide-selected
+          fill-input
+          :options="initValues.branches.main"
           v-model="details.BrCode"
         />
         <q-input
           class="col-xs-12 col-md-4 q-pa-sm"
           label="OR Number"
           outlined
+          readonly
           v-model="details.OrNumber"
         />
         <q-input
@@ -89,19 +228,28 @@ const removeAccount = (account) => {
           class="col-xs-12 col-md-4 q-pa-sm"
           label="Select Reference Doc"
           outlined
-          :options="['OTHERS', 'CONTRACT']"
-          v-model="details.BrCode"
+          emit-value
+          map-options
+          fill-input
+          :options="[
+            { label: 'OTHERS', value: 7 },
+            { label: 'CONTRACT', value: 4 },
+          ]"
+          v-model="details.RefDoc"
         />
         <q-input
           class="col-xs-12 col-md-4 q-pa-sm"
           label="Reference Number"
+          debounce="800"
           outlined
+          v-model="details.RefNumber"
         />
 
         <q-input
           class="col-xs-12 col-md-4 q-pa-sm"
           label="Client Name"
           outlined
+          v-model="details.RecFromName"
         />
       </div>
 
@@ -129,16 +277,49 @@ const removeAccount = (account) => {
           label="Check Date"
           outlined
           readonly
+        >
+          <template v-slot:append>
+            <q-icon name="event" class="cursor-pointer">
+              <q-popup-proxy
+                cover
+                transition-show="scale"
+                transition-hide="scale"
+              >
+                <q-date mask="YYYY-MM-DD">
+                  <div class="row items-center justify-end">
+                    <q-btn v-close-popup label="Close" color="primary" flat />
+                  </div>
+                </q-date>
+              </q-popup-proxy>
+            </q-icon>
+          </template>
+        </q-input>
+        <q-input
+          class="col-xs-12 col-md-1 q-pa-sm"
+          label="VAT"
+          outlined
+          step="0.01"
+          v-model="details.VAT"
+          type="number"
         />
-        <q-input class="col-xs-12 col-md-1 q-pa-sm" label="VAT" outlined />
       </div>
 
       <div class="row">
         <q-select
           class="col-xs-12 col-md-4 q-pa-sm"
-          label="Code"
+          label="Account Code"
           outlined
-          :options="['OTHERS', 'CONTRACT']"
+          :clearable="true"
+          :use-input="true"
+          :input-debounce="300"
+          @filter="(val, update, abort) => filterFn(val, update, abort, 'coa')"
+          option-value="value"
+          option-label="label"
+          emit-value
+          map-options
+          hide-selected
+          fill-input
+          :options="initValues.coa.main"
           v-model="accountDetails.accountcode"
         />
         <q-input
@@ -153,6 +334,8 @@ const removeAccount = (account) => {
           label="Debit"
           type="number"
           outlined
+          :readonly="accountDetails.credit > 0"
+          step="0.01"
           v-model="accountDetails.debit"
         />
         <q-input
@@ -161,6 +344,8 @@ const removeAccount = (account) => {
           type="number"
           outlined
           v-model="accountDetails.credit"
+          :readonly="accountDetails.debit > 0"
+          step="0.01"
         />
         <q-btn
           class="col-xs-12 col-md-1 q-pa-sm"
@@ -233,4 +418,6 @@ const removeAccount = (account) => {
       </div>
     </q-form>
   </CardContainer>
+
+  <LoadingComponent :isSubmitting="loading" />
 </template>

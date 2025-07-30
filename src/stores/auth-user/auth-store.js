@@ -35,11 +35,31 @@ export const useAuthStore = defineStore(storeName, () => {
     return SessionStorage.getItem(storeName) ? true : false;
   };
 
+  const fetchBranchAccess = async () => {
+    const EmpId = getSessionStorage()?.EmpId;
+
+    const response = await api.get(`/user/branch-access/${EmpId}`);
+
+    const { data } = response;
+
+    if (data?.length > 0) {
+      const result = data.map((branch) => ({
+        value: branch.branch_code,
+        label: branch.branch_location,
+      }));
+
+      return result;
+    }
+
+    return [];
+  };
+
   return {
     getUser,
     getUserMenu,
     getSessionStorage,
     isAuthenticated,
+    fetchBranchAccess,
   };
 });
 

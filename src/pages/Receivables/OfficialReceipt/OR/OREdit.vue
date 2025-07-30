@@ -3,18 +3,24 @@ import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import { redirect } from "./constants/route-names";
 import ORForm from "./ORForm.vue";
-import { reactive } from "vue";
-import moment from "moment";
+import { reactive, ref } from "vue";
+import { useRoute } from "vue-router";
 
+const iconColor = ref("red");
+
+const route = useRoute();
 const { dashboard_page } = redirect();
+const UniqueId = route.params.UniqueId;
 
 const details = reactive({
   BrCode: "",
   OrNumber: "",
-  OrDate: moment().format("YYYY-MM-DD"),
+  OrDate: "",
   CheckNumber: "",
   CheckDate: "",
   BankName: "",
+  RefDoc: "",
+  VAT: 0.12,
   Accounts: [],
 });
 </script>
@@ -34,29 +40,45 @@ const details = reactive({
         <PageTitle />
       </div>
       <div class="flex items-center">
-        <p class="q-gutter-md q-pa-md flex items-center">
+        <div class="icon-wrapper">
           <q-icon
-            class="q-px-md q-mb-md"
+            class="breathing-icon"
             size="48px"
-            color="red"
-            name="signal_wifi_bad"
+            :color="iconColor"
+            name="circle"
           />
-          <q-icon
-            class="q-px-md q-mb-md"
-            size="48px"
-            color="amber"
-            name="signal_wifi_4_bar"
-          />
-          <q-icon
-            class="q-px-md q-mb-md"
-            size="48px"
-            color="green"
-            name="signal_wifi_4_bar"
-          />
-        </p>
+        </div>
       </div>
     </div>
 
     <ORForm :details="details" />
   </PageWrapper>
 </template>
+
+<style scoped>
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.4);
+  }
+}
+
+.icon-wrapper {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid black;
+  border-radius: 50%;
+  width: fit-content;
+  height: fit-content;
+}
+
+.breathing-icon {
+  animation: breathe 3s ease-in-out infinite;
+  display: inline-block;
+}
+</style>
