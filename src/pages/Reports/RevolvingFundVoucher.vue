@@ -1,10 +1,56 @@
 <script setup lang="ts">
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
+import { useReportStore } from "src/stores/reports-store/reports-store";
+import { useAuthStore } from "src/stores/auth-user/auth-store";
+import { useQuasar } from "quasar";
+const $q = useQuasar();
+const authStore = useAuthStore();
 const brCode = ref("");
-const brName = ref("");
 const rfvNumber = ref("");
+const reportStore = useReportStore();
+const branches = ref([]);
+const brSelect = ref();
+const brCodeError = ref(false);
+
+const getBranches = async () => {
+  const current_user = await authStore.getSessionStorage();
+  const response = await reportStore.getBranches(current_user.EmpId);
+  branches.value = response;
+  return response;
+};
+
+onMounted(async () => {
+  await getBranches();
+  console.log(branches.value);
+});
+
+const handleClick = (nextAction) => {
+  if (!brCode.value) {
+    brCodeError.value = true;
+    brSelect.value && brSelect.value.focus();
+    $q.notify({
+      message: "Please select a branch",
+      type: "negative",
+    });
+    return;
+  }
+  if (rfvNumber.value == "") {
+    $q.notify({
+      message: "Please enter valid RFV number",
+      type: "negative",
+    });
+  }
+  brCodeError.value = false;
+  if (nextAction == "newRFV" && rfvNumber.value != "") {
+    newRFV();
+  }
+};
+
+const newRFV = async () => {
+  console.log(rfvNumber.value);
+};
 </script>
 
 <template>
@@ -17,23 +63,39 @@ const rfvNumber = ref("");
           <q-select
             dense
             outlined
+            clearable
             label="Branch"
-            v-model="brName"
+            v-model="brCode"
+            :options="branches"
+            ref="brSelect"
+            :error="brCodeError"
+            option-value="branch_code"
+            option-label="branch_location"
+            emit-value
+            map-options
             style="min-width: 400px; font-size: 13px"
+            @update:model-value="
+              (val) => {
+                const selected = branches.find((b) => b.branch_code === val);
+                brCode = selected?.branch_code || '';
+              }
+            "
           />
         </div>
 
         <div class="col-auto">
           <q-input
+            readonly
             dense
             outlined
             v-model="brCode"
-            label="Branch Code"
-            style="width: 80px; font-size: 13px"
+            label="BrCode"
+            style="width: 100px; font-size: 13px"
           />
         </div>
       </div>
 
+      <!-- RFV-->
       <div class="row items-center q-gutter-sm q-mt-sm">
         <div class="col-auto">
           <q-input
@@ -44,33 +106,80 @@ const rfvNumber = ref("");
             style="width: 300px; font-size: 13px"
           />
         </div>
+        <div class="row q-gutter-sm q-mt-md">
+          <div class="col-auto">
+            <q-btn
+              label="NEW RFV"
+              color="primary"
+              dense
+              @click="() => handleClick('newRFV')"
+            />
+          </div>
+          <div class="col-auto">
+            <q-btn label="EDIT RFV" color="primary" dense />
+          </div>
+          <div class="col-auto">
+            <q-btn label="EDIT AL" color="primary" dense />
+          </div>
+        </div>
       </div>
 
-      <!-- Button row -->
+      <!-- CEHCK -->
       <div class="row q-gutter-sm q-mt-md">
         <div class="col-auto">
-          <q-btn label="EDIT RFV" color="primary" dense />
+          <q-btn label="CANCEL CHECH" color="primary" dense />
+        </div>
+        <div class="col-auto">
+          <q-btn label="PRINT CHECK" color="primary" dense />
+        </div>
+        <div class="col-auto">
+          <q-btn label="RELEASE CHECK" color="primary" dense />
+        </div>
+        <div class="col-auto">
+          <q-btn label="NEW CHECK" color="primary" dense />
+        </div>
+      </div>
+
+      <!-- AL-->
+      <div class="row q-gutter-sm q-mt-md">
+        <div class="col-auto">
+          <q-input
+            dense
+            outlined
+            v-model="rfvNumber"
+            label="RFV/AL Number"
+            style="width: 300px; font-size: 13px"
+          />
+        </div>
+        <div class="col-auto">
+          <q-btn label="NEW AL" color="primary" dense />
         </div>
         <div class="col-auto">
           <q-btn label="EDIT AL" color="primary" dense />
         </div>
         <div class="col-auto">
-          <q-btn label="PRINT RFV" color="primary" dense />
+          <q-btn label="CANCEL AL" color="primary" dense />
+        </div>
+      </div>
+      <!-- RRF-->
+      <div class="row q-gutter-sm q-mt-md">
+        <div class="col-auto">
+          <q-input
+            dense
+            outlined
+            v-model="rfvNumber"
+            label="RFV/RRF/AL Number"
+            style="width: 300px; font-size: 13px"
+          />
         </div>
         <div class="col-auto">
-          <q-btn label="PRINT AL" color="primary" dense />
+          <q-btn label="RE-PRINT RFV" color="primary" dense />
         </div>
         <div class="col-auto">
-          <q-btn label="PRINT RRF" color="primary" dense />
+          <q-btn label="RE-PRINT RRF" color="primary" dense />
         </div>
         <div class="col-auto">
-          <q-btn label="UNPOST PCV" color="primary" dense />
-        </div>
-        <div class="col-auto">
-          <q-btn label="UNPOST RFV" color="primary" dense />
-        </div>
-        <div class="col-auto">
-          <q-btn label="UNPOST AL" color="primary" dense />
+          <q-btn label="RE-PRINT AL" color="primary" dense />
         </div>
       </div>
     </q-card>
