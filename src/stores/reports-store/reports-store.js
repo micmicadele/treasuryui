@@ -12,5 +12,23 @@ export const useReportStore = defineStore(storeName, () => {
       return [];
     }
   };
-  return { getBranches };
+  const newRfv = async (brCode) => {
+    try {
+      console.log("brCode");
+
+      const response = await api.post(`/treasury/newrfv/${brCode}`);
+      return response.data;
+    } catch (error) {
+      return [];
+    }
+  };
+  const printRfv = async (rfvNum, brCode) => {
+    try {
+      const response = await api.post(`/treasury/printrfv/${rfvNum}/${brCode}`);
+      return response.data;
+    } catch (error) {
+      return [];
+    }
+  };
+  return { getBranches, newRfv, printRfv };
 });

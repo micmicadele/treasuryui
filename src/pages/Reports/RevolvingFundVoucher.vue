@@ -9,6 +9,8 @@ const $q = useQuasar();
 const authStore = useAuthStore();
 const brCode = ref("");
 const rfvNumber = ref("");
+const alNumber = ref("");
+const rrfNumber = ref("");
 const reportStore = useReportStore();
 const branches = ref([]);
 const brSelect = ref();
@@ -20,7 +22,14 @@ const getBranches = async () => {
   branches.value = response;
   return response;
 };
-
+const newRFV = async () => {
+  const response = await reportStore.newRfv(brCode.value);
+  return response;
+};
+const printRfv = async () => {
+  const response = await reportStore.printRfv(rrfNumber.value, brCode.value);
+  return response;
+};
 onMounted(async () => {
   await getBranches();
   console.log(branches.value);
@@ -46,10 +55,6 @@ const handleClick = (nextAction) => {
   if (nextAction == "newRFV" && rfvNumber.value != "") {
     newRFV();
   }
-};
-
-const newRFV = async () => {
-  console.log(rfvNumber.value);
 };
 </script>
 
@@ -90,13 +95,13 @@ const newRFV = async () => {
             outlined
             v-model="brCode"
             label="BrCode"
-            style="width: 100px; font-size: 13px"
+            style="width: 100px; height: 60px; font-size: 13px"
           />
         </div>
       </div>
 
       <!-- RFV-->
-      <div class="row items-center q-gutter-sm q-mt-sm">
+      <!-- <div class="row items-center q-gutter-sm q-mt-sm">
         <div class="col-auto">
           <q-input
             dense
@@ -122,10 +127,10 @@ const newRFV = async () => {
             <q-btn label="EDIT AL" color="primary" dense />
           </div>
         </div>
-      </div>
+      </div> -->
 
       <!-- CEHCK -->
-      <div class="row q-gutter-sm q-mt-md">
+      <!-- <div class="row q-gutter-sm q-mt-md">
         <div class="col-auto">
           <q-btn label="CANCEL CHECH" color="primary" dense />
         </div>
@@ -138,15 +143,15 @@ const newRFV = async () => {
         <div class="col-auto">
           <q-btn label="NEW CHECK" color="primary" dense />
         </div>
-      </div>
+      </div> -->
 
       <!-- AL-->
-      <div class="row q-gutter-sm q-mt-md">
+      <!-- <div class="row q-gutter-sm q-mt-md">
         <div class="col-auto">
           <q-input
             dense
             outlined
-            v-model="rfvNumber"
+            v-model="alNumber"
             label="RFV/AL Number"
             style="width: 300px; font-size: 13px"
           />
@@ -160,26 +165,26 @@ const newRFV = async () => {
         <div class="col-auto">
           <q-btn label="CANCEL AL" color="primary" dense />
         </div>
-      </div>
+      </div> -->
       <!-- RRF-->
       <div class="row q-gutter-sm q-mt-md">
         <div class="col-auto">
           <q-input
             dense
             outlined
-            v-model="rfvNumber"
+            v-model="rrfNumber"
             label="RFV/RRF/AL Number"
             style="width: 300px; font-size: 13px"
           />
         </div>
         <div class="col-auto">
-          <q-btn label="RE-PRINT RFV" color="primary" dense />
+          <q-btn label="PRINT RFV" color="primary" dense @click="printRfv" />
         </div>
         <div class="col-auto">
-          <q-btn label="RE-PRINT RRF" color="primary" dense />
+          <q-btn label="PRINT RRF" color="primary" dense />
         </div>
         <div class="col-auto">
-          <q-btn label="RE-PRINT AL" color="primary" dense />
+          <q-btn label="PRINT AL" color="primary" dense />
         </div>
       </div>
     </q-card>
