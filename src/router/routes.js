@@ -1,3 +1,5 @@
+import { other_routes } from "./other-routes";
+
 const routes = [
   {
     path: "/",
@@ -170,6 +172,8 @@ const routes = [
         },
         component: () => import("pages/Reports/RevolvingFundVoucher.vue"),
       },
+
+      ...(other_routes ?? []),
     ],
   },
 
