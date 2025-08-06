@@ -24,11 +24,17 @@ export const useReportStore = defineStore(storeName, () => {
   };
   const printRfv = async (rfvNum, brCode) => {
     try {
-      const response = await api.post(`/treasury/printrfv/${rfvNum}/${brCode}`);
-      return response.data;
+      const response = await api.post(
+        `/treasury/printrfv/${rfvNum}/${brCode}`,
+        {},
+        { responseType: "blob" }
+      );
+
+      return new Blob([response.data], { type: "application/pdf" });
     } catch (error) {
-      return [];
+      console.error("Print error:", error);
     }
   };
+
   return { getBranches, newRfv, printRfv };
 });

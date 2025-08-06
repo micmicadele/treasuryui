@@ -27,8 +27,9 @@ const newRFV = async () => {
   return response;
 };
 const printRfv = async () => {
-  const response = await reportStore.printRfv(rrfNumber.value, brCode.value);
-  return response;
+  const blob = await reportStore.printRfv(rrfNumber.value, brCode.value);
+  const fileURL = URL.createObjectURL(blob);
+  window.open(fileURL, "_blank");
 };
 onMounted(async () => {
   await getBranches();
@@ -45,7 +46,7 @@ const handleClick = (nextAction) => {
     });
     return;
   }
-  if (rfvNumber.value == "") {
+  if (rrfNumber.value == "") {
     $q.notify({
       message: "Please enter valid RFV number",
       type: "negative",
@@ -54,6 +55,8 @@ const handleClick = (nextAction) => {
   brCodeError.value = false;
   if (nextAction == "newRFV" && rfvNumber.value != "") {
     newRFV();
+  } else if (nextAction == "printRfv") {
+    printRfv();
   }
 };
 </script>
@@ -178,7 +181,12 @@ const handleClick = (nextAction) => {
           />
         </div>
         <div class="col-auto">
-          <q-btn label="PRINT RFV" color="primary" dense @click="printRfv" />
+          <q-btn
+            label="PRINT RFV"
+            color="primary"
+            dense
+            @click="handleClick('printRfv')"
+          />
         </div>
         <div class="col-auto">
           <q-btn label="PRINT RRF" color="primary" dense />
