@@ -1,10 +1,10 @@
-import { useQuasar } from 'quasar';
+import { useQuasar } from "quasar";
 
 export const useNotify = () => {
   const $q = useQuasar();
 
   const showNotify = (type, message, time) => {
-    time = time == null || time == undefined || time == '' ? 2000 : time;
+    time = time == null || time == undefined || time == "" ? 2000 : time;
     $q.notify({
       type: type,
       message: message,
@@ -16,26 +16,26 @@ export const useNotify = () => {
   const success = (message) => {
     $q.notify({
       message: message,
-      type: 'positive',
+      type: "positive",
     });
   };
   const danger = (message) => {
     $q.notify({
       message: message,
-      type: 'negative',
+      type: "negative",
     });
   };
   const warning = (message) => {
     $q.notify({
       message: message,
-      type: 'warning',
+      type: "warning",
     });
   };
 
-  const pageLoading = (isloading, message = '') => {
+  const pageLoading = (isloading, message = "") => {
     isloading
       ? $q.loading.show({
-          message: message ? message : 'Loading please wait ...',
+          message: message ? message : "Loading please wait ...",
         })
       : $q.loading.hide();
   };

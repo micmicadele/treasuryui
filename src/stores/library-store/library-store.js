@@ -1,11 +1,14 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
-import { SessionStorage } from "quasar";
+import { checkData } from "src/hooks/useDateManipulation";
 
-const storeName = "library-store";
+export const useLibraryStore = defineStore("library-store", () => {
+  const baseUrl = "utilities/libraries";
 
-export const useLibraryStore = defineStore(storeName, () => {
-  return {};
+  const getEmployees = async () => {
+    const response = await api.get(`${baseUrl}/all-employees`);
+    return response.data;
+  };
+
+  return { getEmployees };
 });
-
-export default useLibraryStore;

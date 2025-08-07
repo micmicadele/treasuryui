@@ -1,3 +1,5 @@
+import { other_routes } from "./other-routes";
+
 import { receivables } from "./Receivables/receivables.routes";
 import { payables } from "./Payables/payables.routes";
 const routes = [
@@ -160,6 +162,25 @@ const routes = [
         },
         component: () => import("pages/Developer/SwitchUser.vue"),
       },
+      {
+        path: "report",
+        name: "treasury-route-report",
+
+        meta: {
+          // requiresAuth: true,
+          role: "reports",
+          groupName: "Reports",
+          show: true,
+          linkLabel: "Revolving Fund Voucher",
+
+          icon: "print",
+          title: "Revolving Fund Voucher",
+          NavCode: "001-01",
+        },
+        component: () => import("pages/Reports/RevolvingFundVoucher.vue"),
+      },
+
+      ...(other_routes ?? []),
     ],
   },
 
