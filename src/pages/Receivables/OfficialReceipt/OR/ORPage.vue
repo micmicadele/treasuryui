@@ -1,32 +1,31 @@
-<script lang="ts" setup>
-import PageTitle from 'src/components/PageTitle.vue';
-import PageWrapper from 'src/components/PageWrapper.vue';
-import { redirect } from './constants/route-names';
-import { bal_columns } from './constants/columns';
-import { reactive } from 'vue';
-import { onMounted } from 'vue';
-import useOfficialReceiptStore from 'src/stores/gardens/AccountsReceivable/OR/official-receipt';
-import moment from 'moment';
-import { useNotify } from 'src/hooks/useNotify';
-import { useQuasar } from 'quasar';
-import useAuthStore from 'src/stores/auth-user/auth-user';
-import { ICurrentUser } from 'src/hooks/models';
+<script setup>
+import moment from "moment";
+import { useQuasar } from "quasar";
+import PageTitle from "src/components/PageTitle.vue";
+import PageWrapper from "src/components/PageWrapper.vue";
+import { bal_columns } from "./constants/columns";
+import { onMounted, reactive } from "vue";
+import useOfficialReceiptStore from "src/stores/or-store/official-receipt";
+import { useNotify } from "src/hooks/useNotify";
+import useAuthStore from "src/stores/auth-user/auth-store";
+import { redirect } from "./constants/route-names.js";
 
-const { add_page } = redirect();
+const routeTo = redirect();
 const { success, danger } = useNotify();
 const authStore = useAuthStore();
-const currentUser = <ICurrentUser>authStore.getSessionStorage();
-const { getORDetails, cancelOfficialReceipt } = useOfficialReceiptStore();
+const currentUser = authStore.getSessionStorage();
+const { getORDetails, cancelOfficialReceipt, printOfficialReceipt } =
+  useOfficialReceiptStore();
 const $q = useQuasar();
 
 const utility = reactive({
-  filter: '',
+  filter: "",
   loading: false,
 });
 
 const data = reactive({
   rows: [],
-  row_val: { OrNumber: '', BrCode: '', UniqueId: '' },
+  row_val: { OrNumber: "", BrCode: "", UniqueId: "" },
 });
 
 const getOR = async () => {
@@ -46,6 +45,33 @@ const getOR = async () => {
   utility.loading = false;
 };
 
+const printOR = async () => {
+  utility.loading = true;
+
+  const formData = {
+    OrNumber: data.row_val?.OrNumber,
+    BrCode: data.row_val?.BrCode,
+    UniqueId: data.row_val?.UniqueId,
+  };
+
+  try {
+    const response = await printOfficialReceipt(formData);
+
+    const { responseURL } = response?.request;
+
+    window.open(
+      responseURL,
+      `OR-#${formData.OrNumber}`,
+      "width=800,height=600"
+    );
+  } catch (error) {
+    danger(`${error?.response?.data?.message || "Failed to print OR"}`);
+  }
+
+  utility.loading = false;
+  return;
+};
+
 const cancelOR = async () => {
   utility.loading = true;
 
@@ -53,53 +79,46 @@ const cancelOR = async () => {
     OrNumber: data.row_val?.OrNumber,
     BrCode: data.row_val?.BrCode,
     UniqueId: data.row_val?.UniqueId,
-    UserID: currentUser.user.EmpId,
+    UserID: currentUser.EmpId,
   };
 
   try {
     const response = await cancelOfficialReceipt(formData);
 
-    success(response?.data?.message || 'OR cancelled successfully.');
+    success(response?.data?.message || "OR cancelled successfully.");
     getOR();
   } catch (error) {
-    console.log(error);
-    danger('Failed to cancel OR');
+    danger("Failed to cancel OR");
   }
 
   utility.loading = false;
 };
 
-const confirmAction = (
-  action: string,
-  rowValue: {
-    BrCode: string;
-    OrNumber: string;
-    UniqueId: string;
-  }
-) => {
-  (Object.keys(data.row_val) as Array<keyof typeof data.row_val>).forEach(
-    (key) => {
-      data.row_val[key] = rowValue[key] || '';
-    }
-  );
+const confirmAction = (action, rowValue) => {
+  Object.keys(data.row_val).forEach((key) => {
+    data.row_val[key] = rowValue[key] || "";
+  });
 
   $q.dialog({
-    title: 'Confirm Action',
+    title: "Confirm Action",
     message: `Are you sure you want to ${action} this Official Receipt?`,
     cancel: true,
     persistent: true,
     ok: {
       push: true,
-      label: 'Yes',
-      color: 'green',
+      label: "Yes",
+      color: "green",
     },
   }).onOk(() => {
     switch (action) {
-      case 'cancel':
+      case "cancel":
         cancelOR();
         break;
-      case 'edit':
-        console.log(rowValue);
+      case "edit":
+        routeTo.edit_page(data.row_val?.UniqueId);
+        break;
+      case "print":
+        printOR();
         break;
     }
   });
@@ -136,7 +155,7 @@ onMounted(() => {
           icon="add"
           label="New OR"
           color="green"
-          @click="add_page()"
+          @click="routeTo.add_page()"
         >
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             New Official Receipt
@@ -159,7 +178,7 @@ onMounted(() => {
 
       <template v-slot:body-cell-OrDate="props">
         <q-td :props="props">
-          {{ props.row.OrDate ? moment(props.row.OrDate).format('ll') : 'N/A' }}
+          {{ props.row.OrDate ? moment(props.row.OrDate).format("ll") : "N/A" }}
         </q-td>
       </template>
 
@@ -177,6 +196,17 @@ onMounted(() => {
             </q-tooltip>
           </q-btn>
           <q-btn
+            color="primary"
+            icon="edit"
+            dense
+            flat
+            @click="confirmAction('edit', props.row)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Edit Official Receipt
+            </q-tooltip>
+          </q-btn>
+          <q-btn
             color="black"
             icon="print"
             dense
@@ -185,17 +215,6 @@ onMounted(() => {
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Print Official Receipt
-            </q-tooltip>
-          </q-btn>
-          <q-btn
-            color="green"
-            icon="edit"
-            dense
-            flat
-            @click="confirmAction('edit', props.row)"
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Edit Official Receipt
             </q-tooltip>
           </q-btn>
         </q-td>
