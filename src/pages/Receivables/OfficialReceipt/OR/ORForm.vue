@@ -69,7 +69,6 @@ const getBranchUtils = async (BrCode) => {
 const accountDetails = reactive({
   accountcode: "",
   accountname: "",
-  vatable: false,
   debit: "",
   credit: "",
 });
@@ -316,9 +315,6 @@ onMounted(() => {
           option-value="value"
           option-label="label"
           emit-value
-          map-options
-          hide-selected
-          fill-input
           :options="initValues.coa.main"
           v-model="accountDetails.accountcode"
         />
@@ -390,12 +386,6 @@ onMounted(() => {
           </q-td>
         </template>
 
-        <template v-slot:body-cell-vatable="props">
-          <q-td :props="props" align="center">
-            <q-checkbox v-model="props.row.vatable" color="primary" />
-          </q-td>
-        </template>
-
         <template v-slot:body-cell-action="props">
           <q-td :props="props" align="center">
             <q-btn
@@ -411,10 +401,60 @@ onMounted(() => {
             </q-btn>
           </q-td>
         </template>
+
+        <template v-slot:bottom-row>
+          <q-tr>
+            <q-td key="action"> &nbsp; </q-td>
+            <q-td align="left" key="total">
+              <strong>Total</strong>
+            </q-td>
+            <q-td key="debit" align="right">
+              {{
+                details.Accounts.reduce(
+                  (sum, acc) => sum + (acc.debit ? parseFloat(acc.debit) : 0),
+                  0
+                ).toFixed(2) > 0
+                  ? details.Accounts.reduce(
+                      (sum, acc) =>
+                        sum + (acc.debit ? parseFloat(acc.debit) : 0),
+                      0
+                    ).toFixed(2)
+                  : "-"
+              }}
+            </q-td>
+            <q-td key="credit" align="right">
+              {{
+                details.Accounts.reduce(
+                  (sum, acc) => sum + (acc.credit ? parseFloat(acc.credit) : 0),
+                  0
+                ).toFixed(2) > 0
+                  ? details.Accounts.reduce(
+                      (sum, acc) =>
+                        sum + (acc.credit ? parseFloat(acc.credit) : 0),
+                      0
+                    ).toFixed(2)
+                  : "-"
+              }}
+            </q-td>
+            <q-td key="action"> &nbsp; </q-td>
+          </q-tr>
+        </template>
       </q-table>
 
       <div align="right">
-        <q-btn class="q-pa-sm" type="submit" color="primary" label="Save" />
+        <q-btn
+          :disable="details.BrCode === ''"
+          class="q-pa-sm"
+          type="submit"
+          color="primary"
+          label="Save"
+        >
+          <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+            {{
+              details.BrCode === "" ? "Please select a branch first" : "Save OR"
+            }}
+          </q-tooltip>
+        </q-btn>
       </div>
     </q-form>
   </CardContainer>

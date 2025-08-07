@@ -41,7 +41,7 @@ const details = reactive({
         <div class="icon-wrapper">
           <q-icon
             class="breathing-icon"
-            size="48px"
+            size="24px"
             :color="iconColor"
             name="circle"
           />

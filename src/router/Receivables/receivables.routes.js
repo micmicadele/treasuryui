@@ -9,7 +9,7 @@ export const receivables = {
         groupName: "Accounts Receivable",
         show: true,
         linkLabel: "Sales Invoice",
-        icon: "add_card",
+        icon: "account_balance_wallet",
         title: "Sales Invoice",
         NavCode: "002-01",
       },

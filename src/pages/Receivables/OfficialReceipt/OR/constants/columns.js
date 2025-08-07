@@ -68,14 +68,7 @@ export const form_columns = [
     sortable: false,
     format: (val) => ` ${val ?? "-"}`,
   },
-  {
-    name: "vatable",
-    required: true,
-    label: "VAT",
-    align: "center",
-    field: "vatable",
-    sortable: false,
-  },
+
   {
     name: "action",
     required: true,
