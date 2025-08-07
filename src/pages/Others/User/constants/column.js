@@ -1,0 +1,43 @@
+export const user_column = [
+  {
+    name: "No",
+    required: true,
+    label: "No",
+    align: "left",
+    field: "No",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "Name",
+    required: true,
+    label: "Name",
+    align: "left",
+    field: "Name",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "Role",
+    required: true,
+    label: "Role",
+    align: "left",
+    field: "Role",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "status",
+    required: true,
+    label: "Status",
+    align: "left",
+    field: "status",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "action",
+    label: "View",
+    align: "left",
+  },
+];
