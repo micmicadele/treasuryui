@@ -1,3 +1,7 @@
+import { other_routes } from "./other-routes";
+
+import { receivables } from "./Receivables/receivables.routes";
+import { payables } from "./Payables/payables.routes";
 const routes = [
   {
     path: "/",
@@ -5,7 +9,7 @@ const routes = [
     component: () => import("layouts/MainLayout.vue"),
     children: [
       {
-        path: "dashboard",
+        path: "",
         name: "treasury-route-dashboard-page",
 
         meta: {
@@ -143,6 +147,11 @@ const routes = [
           import("pages/Transactions/BranchDeposit/DepositEdit.vue"),
       },
 
+      // payables
+      ...(payables.routes ?? []),
+      // Receivables
+      ...(receivables.routes ?? []),
+      // USER
       {
         path: "user/:id",
         name: "treasury-route-switch-user",
@@ -170,6 +179,8 @@ const routes = [
         },
         component: () => import("pages/Reports/RevolvingFundVoucher.vue"),
       },
+
+      ...(other_routes ?? []),
     ],
   },
 

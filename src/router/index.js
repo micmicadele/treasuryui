@@ -50,6 +50,8 @@ export default route(function (/* { store, ssrContext } */) {
 
       try {
         await authStore.getUser(EmpId.value);
+
+        next({ name: "treasury-route-dashboard-page" });
       } catch (error) {
         console.log(error);
       }

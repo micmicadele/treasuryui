@@ -5,6 +5,8 @@ import { onMounted, ref } from "vue";
 import { useReportStore } from "src/stores/reports-store/reports-store";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
 import { useQuasar } from "quasar";
+import { columns } from "../Reports/constants/columns";
+
 const $q = useQuasar();
 const authStore = useAuthStore();
 const brCode = ref("");
@@ -15,6 +17,10 @@ const reportStore = useReportStore();
 const branches = ref([]);
 const brSelect = ref();
 const brCodeError = ref(false);
+const loading = ref(true);
+const rows = ref([]);
+const allData = ref([]);
+const filter = ref("");
 
 const getBranches = async () => {
   const current_user = await authStore.getSessionStorage();
@@ -33,7 +39,9 @@ const printRfv = async () => {
 };
 onMounted(async () => {
   await getBranches();
-  console.log(branches.value);
+  rows.value = allData.value = await useReportStore().fetchAllData();
+  loading.value = false;
+  console.log(allData.value);
 });
 
 const handleClick = (nextAction) => {
@@ -64,7 +72,18 @@ const handleClick = (nextAction) => {
 <template>
   <PageWrapper>
     <PageTitle />
-
+    <q-table
+      class="my-sticky-header-column-table"
+      style="height: 550px"
+      :dense="$q.screen.lt.md"
+      :rows="rows"
+      :columns="columns"
+      row-key="name"
+      :filter="filter"
+      :loading="loading"
+      :rows-per-page-options="[20, 30, 40, 50]"
+      no-data-label="No Records Available."
+    ></q-table>
     <q-card flat bordered class="q-pa-md q-mb-md">
       <div class="row items-center q-gutter-sm">
         <div class="col-auto">

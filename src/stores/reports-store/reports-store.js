@@ -12,6 +12,23 @@ export const useReportStore = defineStore(storeName, () => {
       return [];
     }
   };
+
+  const fetchAllData = async () => {
+    try {
+      const response = await api.post(`/treasury/alldata/`);
+      if (response.data.length > 0) {
+        const reuslt = response.data.map((bank, index) => ({
+          No: ++index,
+          ...bank,
+        }));
+
+        return reuslt;
+      }
+    } catch (error) {
+      return [];
+    }
+  };
+
   const newRfv = async (brCode) => {
     try {
       console.log("brCode");
@@ -36,5 +53,5 @@ export const useReportStore = defineStore(storeName, () => {
     }
   };
 
-  return { getBranches, newRfv, printRfv };
+  return { getBranches, newRfv, printRfv, fetchAllData };
 });
