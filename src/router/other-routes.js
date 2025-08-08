@@ -1,6 +1,6 @@
 export const other_routes = [
   {
-    path: "user",
+    path: "user-creator",
     name: "user-creator",
 
     meta: {
@@ -16,7 +16,7 @@ export const other_routes = [
     component: () => import("src/pages/Others/User/UserDashboard.vue"),
   },
   {
-    path: "user",
+    path: "user-creator",
     name: "menu-creator",
 
     meta: {
@@ -27,7 +27,7 @@ export const other_routes = [
     component: () => import("src/pages/Others/User/UserAdd.vue"),
   },
   {
-    path: "user/:empid",
+    path: "user-creator/:empid",
     name: "menu-creator-edit",
 
     meta: {

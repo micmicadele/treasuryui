@@ -3,8 +3,7 @@ import { useQuasar } from "quasar";
 export const useNotify = () => {
   const $q = useQuasar();
 
-  const showNotify = (type, message, time) => {
-    time = time == null || time == undefined || time == "" ? 2000 : time;
+  const showNotify = (type, message, time = 2000) => {
     $q.notify({
       type: type,
       message: message,

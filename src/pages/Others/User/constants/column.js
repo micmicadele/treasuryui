@@ -41,3 +41,33 @@ export const user_column = [
     align: "left",
   },
 ];
+
+export const menu_column = [
+  {
+    name: "No",
+    required: true,
+    label: "No",
+    align: "left",
+    field: "No",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "ParentName",
+    required: true,
+    label: "Category",
+    align: "left",
+    field: "ParentName",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "ChildName",
+    required: true,
+    label: "Menu Name",
+    align: "left",
+    field: "ChildName",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+];
