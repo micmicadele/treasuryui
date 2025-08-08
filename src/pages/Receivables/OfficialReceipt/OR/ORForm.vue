@@ -7,6 +7,7 @@ import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import useOfficialReceiptStore from "src/stores/or-store/official-receipt";
 import LoadingComponent from "src/components/LoadingComponent.vue";
+import { useQuasar } from "quasar";
 
 const { warning } = useNotify();
 const props = defineProps({
@@ -14,10 +15,16 @@ const props = defineProps({
     type: Object,
     required: true,
   },
+  action: {
+    type: Function,
+    required: true,
+  },
 });
 
 const { details } = toRefs(props);
+const $q = useQuasar();
 const loading = ref(false);
+const iconColor = ref("red");
 const authStore = useAuthStore();
 const ORStore = useOfficialReceiptStore();
 
@@ -101,7 +108,11 @@ const addAccount = () => {
     return;
   }
 
-  details.value.Accounts.push(accountDetails);
+  details.value.Accounts.push({ ...accountDetails });
+  accountDetails.accountcode = "";
+  accountDetails.accountname = "";
+  accountDetails.debit = "";
+  accountDetails.credit = "";
 };
 
 const removeAccount = (account) => {
@@ -182,10 +193,47 @@ watch(
 onMounted(() => {
   getDetails();
 });
+
+const confirmSubmission = () => {
+  if (details.value.Accounts.length === 0) {
+    warning("Please add at least one accounting entry before saving.");
+    return;
+  }
+
+  $q.dialog({
+    title: "Confirm Action",
+    message: `Are you sure you want to save this Official Receipt?`,
+    cancel: true,
+    persistent: true,
+    ok: {
+      push: true,
+      label: "Yes",
+      color: "green",
+    },
+  }).onOk(() => {
+    props.action();
+  });
+};
 </script>
 <template>
   <CardContainer>
     <q-form class="q-gutter-md" @submit.prevent>
+      <div class="flex justify-between items-center">
+        <div class="flex items-center">
+          <p class="text-subtitle1 text-bold">Official Receipt Form</p>
+        </div>
+        <div class="flex items-center">
+          <div class="icon-wrapper">
+            <q-icon
+              class="breathing-icon"
+              size="24px"
+              :color="iconColor"
+              name="circle"
+            />
+          </div>
+        </div>
+      </div>
+
       <div class="row">
         <q-select
           class="col-xs-12 col-md-4 q-pa-sm"
@@ -257,16 +305,21 @@ onMounted(() => {
           class="col-xs-12 col-md-4 q-pa-sm"
           label="Check Number"
           outlined
+          v-model="details.CheckNumber"
         />
         <q-input
           class="col-xs-12 col-md-3 q-pa-sm"
           label="Bank Name"
+          v-model="details.BankName"
           outlined
         />
 
         <q-input
           class="col-xs-12 col-md-2 q-pa-sm"
           label="Check Amount"
+          type="number"
+          step="0.01"
+          v-model="details.ChkAmount"
           outlined
         />
 
@@ -275,6 +328,7 @@ onMounted(() => {
           type="date"
           label="Check Date"
           outlined
+          v-model="details.CheckDate"
           readonly
         >
           <template v-slot:append>
@@ -284,7 +338,7 @@ onMounted(() => {
                 transition-show="scale"
                 transition-hide="scale"
               >
-                <q-date mask="YYYY-MM-DD">
+                <q-date mask="YYYY-MM-DD" v-model="details.CheckDate">
                   <div class="row items-center justify-end">
                     <q-btn v-close-popup label="Close" color="primary" flat />
                   </div>
@@ -448,6 +502,8 @@ onMounted(() => {
           type="submit"
           color="primary"
           label="Save"
+          @click="confirmSubmission()"
+          :loading="loading"
         >
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             {{
@@ -461,3 +517,30 @@ onMounted(() => {
 
   <LoadingComponent :isSubmitting="loading" />
 </template>
+<style scoped>
+@keyframes breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.4);
+  }
+}
+
+.icon-wrapper {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid black;
+  border-radius: 50%;
+  width: fit-content;
+  height: fit-content;
+}
+
+.breathing-icon {
+  animation: breathe 3s ease-in-out infinite;
+  display: inline-block;
+}
+</style>

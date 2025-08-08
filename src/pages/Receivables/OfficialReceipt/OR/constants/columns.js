@@ -8,11 +8,11 @@ export const bal_columns = [
     sortable: false,
   },
   {
-    name: "BrCode",
+    name: "BrLoc",
     required: true,
-    label: "Branch Code",
+    label: "Branch",
     align: "left",
-    field: "BrCode",
+    field: "BrLoc",
     sortable: false,
   },
   {

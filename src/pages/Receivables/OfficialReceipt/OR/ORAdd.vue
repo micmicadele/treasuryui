@@ -5,10 +5,14 @@ import { redirect } from "./constants/route-names";
 import ORForm from "./ORForm.vue";
 import moment from "moment";
 import { reactive, ref } from "vue";
-
-const iconColor = ref("red");
+import useOfficialReceiptStore from "src/stores/or-store/official-receipt";
+import LoadingComponent from "src/components/LoadingComponent.vue";
+import { useNotify } from "src/hooks/useNotify";
 
 const { dashboard_page } = redirect();
+const ORStore = useOfficialReceiptStore();
+const { danger, success } = useNotify();
+const loading = ref(false);
 
 const details = reactive({
   BrCode: "",
@@ -16,11 +20,31 @@ const details = reactive({
   OrDate: moment().format("YYYY-MM-DD"),
   CheckNumber: "",
   CheckDate: "",
+  ChckAmount: 0,
+  Amount: 0,
+
   BankName: "",
   RefDoc: "",
   VAT: 0.12,
   Accounts: [],
 });
+
+const saveOR = async () => {
+  console.log(details);
+  return;
+  loading.value = true;
+  try {
+    const response = await ORStore.createOfficialReceipt(details);
+
+    success(response?.data?.message || "Official receipt saved successfully.");
+  } catch (error) {
+    danger(error?.response?.data?.message || "Error saving official receipt:");
+  } finally {
+    loading.value = false;
+  }
+
+  return;
+};
 </script>
 <template>
   <PageWrapper>
@@ -37,46 +61,10 @@ const details = reactive({
         />
         <PageTitle />
       </div>
-      <div class="flex items-center">
-        <div class="icon-wrapper">
-          <q-icon
-            class="breathing-icon"
-            size="24px"
-            :color="iconColor"
-            name="circle"
-          />
-        </div>
-      </div>
     </div>
 
-    <ORForm :details="details" />
+    <ORForm :details="details" :action="saveOR" />
+
+    <LoadingComponent :isSubmitting="loading" />
   </PageWrapper>
 </template>
-
-<style scoped>
-@keyframes breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.4);
-  }
-}
-
-.icon-wrapper {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  padding: 4px;
-  border: 1px solid black;
-  border-radius: 50%;
-  width: fit-content;
-  height: fit-content;
-}
-
-.breathing-icon {
-  animation: breathe 3s ease-in-out infinite;
-  display: inline-block;
-}
-</style>
