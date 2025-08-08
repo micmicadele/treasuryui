@@ -39,6 +39,7 @@ const useOfficialReceiptStore = defineStore(storeName, () => {
 
     return response;
   };
+
   const getORDetails = async (formData) => {
     const response = await api.post(
       "/accounts-receivable/official-receipt/transactions/get-details",
@@ -72,6 +73,38 @@ const useOfficialReceiptStore = defineStore(storeName, () => {
     return response;
   };
 
+  const getORSeriesOfBranches = async () => {
+    const response = await api.get(
+      "/accounts-receivable/official-receipt/utilities/get-all-series"
+    );
+
+    const { data } = response;
+
+    if (data?.length > 0) {
+      return data;
+    }
+
+    return [];
+  };
+
+  const saveNewORSeries = async (formData) => {
+    const response = await api.post(
+      "/accounts-receivable/official-receipt/utilities/save-or-series",
+      formData
+    );
+
+    return response;
+  };
+
+  const saveOfficialReceipt = async (formData) => {
+    const response = await api.post(
+      "/accounts-receivable/official-receipt/transactions/save-details",
+      formData
+    );
+
+    return response;
+  };
+
   return {
     getORDetails,
     cancelOfficialReceipt,
@@ -79,6 +112,9 @@ const useOfficialReceiptStore = defineStore(storeName, () => {
     getORNumber,
     getReferenceDetails,
     getCOA,
+    getORSeriesOfBranches,
+    saveNewORSeries,
+    saveOfficialReceipt,
   };
 });
 

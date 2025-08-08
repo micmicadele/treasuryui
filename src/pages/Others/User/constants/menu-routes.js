@@ -1,7 +1,8 @@
-import { useRouter } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 
 export const redirect = () => {
   const router = useRouter();
+  const route = useRoute();
 
   const dashboard_page = () => {
     return router.push({ name: "user-creator" });
@@ -20,5 +21,7 @@ export const redirect = () => {
     });
   };
 
-  return { dashboard_page, add_page, edit_page };
+  const empid = route?.params?.empid;
+
+  return { dashboard_page, add_page, edit_page, empid };
 };

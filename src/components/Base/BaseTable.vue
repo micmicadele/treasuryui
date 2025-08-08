@@ -27,7 +27,6 @@ const filter = ref("");
     :dense="$q.screen.lt.md"
     :rows="rows"
     :columns="columns"
-    row-key="name"
     :filter="filter"
     :loading="loading"
     :rows-per-page-options="[10, 20, 30, 40, 50]"

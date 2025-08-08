@@ -8,11 +8,11 @@ export const bal_columns = [
     sortable: false,
   },
   {
-    name: "BrCode",
+    name: "BrLoc",
     required: true,
-    label: "Branch Code",
+    label: "Branch",
     align: "left",
-    field: "BrCode",
+    field: "BrLoc",
     sortable: false,
   },
   {
@@ -68,14 +68,7 @@ export const form_columns = [
     sortable: false,
     format: (val) => ` ${val ?? "-"}`,
   },
-  {
-    name: "vatable",
-    required: true,
-    label: "VAT",
-    align: "center",
-    field: "vatable",
-    sortable: false,
-  },
+
   {
     name: "action",
     required: true,

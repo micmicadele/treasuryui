@@ -25,6 +25,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  readonly: {
+    type: Boolean,
+    default: false,
+  },
 });
 const { label, options, optionClone, optionLabel, optionValue, model, key } =
   toRefs(props.optionProps);
@@ -65,7 +69,7 @@ const setModel = (val) => {
     @input-value="setModel"
     lazy-rules
     :loading="loading"
-    :readonly="loading"
+    :readonly="loading || readonly"
     :rules="[
       (val) =>
         (val !== null && val !== undefined && val !== '') ||
