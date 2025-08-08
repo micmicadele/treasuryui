@@ -7,7 +7,11 @@ import { onMounted, reactive, ref, toRefs } from "vue";
 import { menu_column } from "./constants/column";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 
-const props = defineProps({ formdata: Object, menus: Array });
+const props = defineProps({
+  formdata: Object,
+  menus: Array,
+  readonly: { type: Boolean, default: false },
+});
 const emits = defineEmits(["save"]);
 const { formdata, menus } = toRefs(props);
 const Employee = ref([]);
@@ -58,6 +62,7 @@ onMounted(async () => {
         design="col-xs-12 col-md-5 q-px-sm"
         :optionProps="option"
         icon="people"
+        :readonly="readonly"
       />
       <BaseButton
         design="col q-mb-md"
@@ -71,7 +76,7 @@ onMounted(async () => {
   </CardContainer>
   <BaseTable
     v-model:selected="formdata.menus"
-    row-key="child_code"
+    row-key="ChildCode"
     selection="multiple"
     :rows="menus"
     :columns="menu_column"

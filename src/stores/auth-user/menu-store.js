@@ -37,10 +37,15 @@ export const useMenuStore = defineStore("menu-store", () => {
     }
   };
 
+  const getMenuAccess = async (EmpId) => {
+    const { data } = await api.get(`user/menu-access/${EmpId}/treasury`);
+    return data;
+  };
+
   const saveMenu = async (formdata) => {
     const { data } = await api.post(`user/menu`, formdata);
     return data;
   };
 
-  return { getDashboard, getMenu, saveMenu };
+  return { getDashboard, getMenu, getMenuAccess, saveMenu };
 });
