@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
-import { onMounted, ref } from "vue";
+import { computed, onMounted, ref, watch } from "vue";
 import { useReportStore } from "src/stores/reports-store/reports-store";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
 import { useQuasar } from "quasar";
 import { columns } from "../Reports/constants/columns";
+import LoadingComponent from "src/components/LoadingComponent.vue";
 
 const $q = useQuasar();
 const authStore = useAuthStore();
-const brCode = ref("");
+const brCode = ref(null);
 const rfvNumber = ref("");
 const alNumber = ref("");
 const rrfNumber = ref("");
@@ -19,8 +20,11 @@ const brSelect = ref();
 const brCodeError = ref(false);
 const loading = ref(true);
 const rows = ref([]);
-const allData = ref([]);
 const filter = ref("");
+const loadingPrint = ref(false);
+const dateTo = ref("");
+const dateFrom = ref("");
+let initialRows = [];
 
 const getBranches = async () => {
   const current_user = await authStore.getSessionStorage();
@@ -28,45 +32,78 @@ const getBranches = async () => {
   branches.value = response;
   return response;
 };
+
 const newRFV = async () => {
   const response = await reportStore.newRfv(brCode.value);
   return response;
 };
-const printRfv = async () => {
-  const blob = await reportStore.printRfv(rrfNumber.value, brCode.value);
-  const fileURL = URL.createObjectURL(blob);
-  window.open(fileURL, "_blank");
+
+const filteredRows = computed(() => {
+  if (!filter.value) return rows.value;
+  return rows.value.filter((row) =>
+    String(row.rfvnum).toLowerCase().includes(filter.value.toLowerCase())
+  );
+});
+const printRfv = async (row) => {
+  $q.dialog({
+    title: "Confirm Action",
+    message: `Are you sure you want to print this Official Receipt?`,
+    cancel: true,
+    persistent: true,
+    ok: {
+      push: true,
+      label: "Yes",
+      color: "green",
+    },
+  }).onOk(async () => {
+    try {
+      loadingPrint.value = true; // start loading
+
+      const blob = await reportStore.printRfv(row.rfvnum, row.brcode);
+      const fileURL = URL.createObjectURL(blob);
+      window.open(fileURL, "_blank");
+    } catch (error) {
+      console.error("Error printing RFV:", error);
+      $q.notify({
+        type: "negative",
+        message: "Failed to print RFV",
+      });
+    } finally {
+      loadingPrint.value = false; // stop loading AFTER print
+    }
+  });
 };
+watch(
+  [brCode, dateFrom, dateTo],
+  async ([newBrCode, newDateFrom, newDateTo]) => {
+    if (!newBrCode && !newDateFrom && !newDateTo) {
+      rows.value = [...initialRows];
+      return;
+    }
+
+    loading.value = true;
+    try {
+      console.log(newDateFrom, newDateTo);
+
+      rows.value = await reportStore.fetchAllData(
+        newBrCode,
+        newDateFrom,
+        newDateTo
+      );
+    } catch (err) {
+      console.error("Error fetching filtered data:", err);
+      rows.value = [];
+    } finally {
+      loading.value = false;
+    }
+  }
+);
 onMounted(async () => {
   await getBranches();
-  rows.value = allData.value = await useReportStore().fetchAllData();
+  initialRows = await reportStore.fetchAllData();
+  rows.value = [...initialRows];
   loading.value = false;
-  console.log(allData.value);
 });
-
-const handleClick = (nextAction) => {
-  if (!brCode.value) {
-    brCodeError.value = true;
-    brSelect.value && brSelect.value.focus();
-    $q.notify({
-      message: "Please select a branch",
-      type: "negative",
-    });
-    return;
-  }
-  if (rrfNumber.value == "") {
-    $q.notify({
-      message: "Please enter valid RFV number",
-      type: "negative",
-    });
-  }
-  brCodeError.value = false;
-  if (nextAction == "newRFV" && rfvNumber.value != "") {
-    newRFV();
-  } else if (nextAction == "printRfv") {
-    printRfv();
-  }
-};
 </script>
 
 <template>
@@ -76,144 +113,142 @@ const handleClick = (nextAction) => {
       class="my-sticky-header-column-table"
       style="height: 550px"
       :dense="$q.screen.lt.md"
-      :rows="rows"
+      :rows="filteredRows"
       :columns="columns"
-      row-key="name"
+      row-key="id"
       :filter="filter"
       :loading="loading"
       :rows-per-page-options="[20, 30, 40, 50]"
       no-data-label="No Records Available."
-    ></q-table>
-    <q-card flat bordered class="q-pa-md q-mb-md">
-      <div class="row items-center q-gutter-sm">
-        <div class="col-auto">
+    >
+      <template v-slot:top>
+        <div class="row items-center q-gutter-md">
+          <!-- Search RFV Number -->
+          <q-input
+            dense
+            debounce="300"
+            placeholder="Search RFV Number"
+            outlined
+            v-model="filter"
+          >
+            <template v-slot:append>
+              <q-icon name="search" />
+            </template>
+          </q-input>
+
+          <!-- Branch Code Select -->
           <q-select
             dense
             outlined
             clearable
-            label="Branch"
             v-model="brCode"
             :options="branches"
-            ref="brSelect"
-            :error="brCodeError"
             option-value="branch_code"
             option-label="branch_location"
             emit-value
             map-options
-            style="min-width: 400px; font-size: 13px"
-            @update:model-value="
-              (val) => {
-                const selected = branches.find((b) => b.branch_code === val);
-                brCode = selected?.branch_code || '';
-              }
-            "
+            label="Select Branch"
+            :null-value="null"
+            style="min-width: 200px"
           />
-        </div>
 
-        <div class="col-auto">
+          <!-- Date From -->
           <q-input
-            readonly
+            clearable
             dense
             outlined
-            v-model="brCode"
-            label="BrCode"
-            style="width: 100px; height: 60px; font-size: 13px"
-          />
-        </div>
-      </div>
+            v-model="dateFrom"
+            mask="####-##-##"
+            placeholder="Date From"
+          >
+            <template v-slot:append>
+              <q-icon name="event" class="cursor-pointer">
+                <q-popup-proxy transition-show="scale" transition-hide="scale">
+                  <q-date v-model="dateFrom" mask="YYYY-MM-DD" />
+                </q-popup-proxy>
+              </q-icon>
+            </template>
+          </q-input>
 
-      <!-- RFV-->
-      <!-- <div class="row items-center q-gutter-sm q-mt-sm">
-        <div class="col-auto">
+          <!-- Date To -->
           <q-input
+            clearable
             dense
             outlined
-            v-model="rfvNumber"
-            label="RFV Number"
-            style="width: 300px; font-size: 13px"
-          />
+            v-model="dateTo"
+            mask="####-##-##"
+            placeholder="Date To"
+          >
+            <template v-slot:append>
+              <q-icon name="event" class="cursor-pointer">
+                <q-popup-proxy transition-show="scale" transition-hide="scale">
+                  <q-date v-model="dateTo" mask="YYYY-MM-DD" />
+                </q-popup-proxy>
+              </q-icon>
+            </template>
+          </q-input>
         </div>
-        <div class="row q-gutter-sm q-mt-md">
-          <div class="col-auto">
-            <q-btn
-              label="NEW RFV"
-              color="primary"
-              dense
-              @click="() => handleClick('newRFV')"
-            />
-          </div>
-          <div class="col-auto">
-            <q-btn label="EDIT RFV" color="primary" dense />
-          </div>
-          <div class="col-auto">
-            <q-btn label="EDIT AL" color="primary" dense />
-          </div>
-        </div>
-      </div> -->
+      </template>
 
-      <!-- CEHCK -->
-      <!-- <div class="row q-gutter-sm q-mt-md">
-        <div class="col-auto">
-          <q-btn label="CANCEL CHECH" color="primary" dense />
-        </div>
-        <div class="col-auto">
-          <q-btn label="PRINT CHECK" color="primary" dense />
-        </div>
-        <div class="col-auto">
-          <q-btn label="RELEASE CHECK" color="primary" dense />
-        </div>
-        <div class="col-auto">
-          <q-btn label="NEW CHECK" color="primary" dense />
-        </div>
-      </div> -->
-
-      <!-- AL-->
-      <!-- <div class="row q-gutter-sm q-mt-md">
-        <div class="col-auto">
-          <q-input
-            dense
-            outlined
-            v-model="alNumber"
-            label="RFV/AL Number"
-            style="width: 300px; font-size: 13px"
-          />
-        </div>
-        <div class="col-auto">
-          <q-btn label="NEW AL" color="primary" dense />
-        </div>
-        <div class="col-auto">
-          <q-btn label="EDIT AL" color="primary" dense />
-        </div>
-        <div class="col-auto">
-          <q-btn label="CANCEL AL" color="primary" dense />
-        </div>
-      </div> -->
-      <!-- RRF-->
-      <div class="row q-gutter-sm q-mt-md">
-        <div class="col-auto">
-          <q-input
-            dense
-            outlined
-            v-model="rrfNumber"
-            label="RFV/RRF/AL Number"
-            style="width: 300px; font-size: 13px"
-          />
-        </div>
-        <div class="col-auto">
+      <template v-slot:body-cell-actions="props">
+        <q-td align="left">
           <q-btn
-            label="PRINT RFV"
-            color="primary"
+            color="black"
+            icon="print"
             dense
-            @click="handleClick('printRfv')"
-          />
-        </div>
-        <div class="col-auto">
-          <q-btn label="PRINT RRF" color="primary" dense />
-        </div>
-        <div class="col-auto">
-          <q-btn label="PRINT AL" color="primary" dense />
-        </div>
-      </div>
-    </q-card>
+            flat
+            no-data-label="No Records Available."
+            @click="printRfv(props.row)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Print RFV
+            </q-tooltip>
+          </q-btn>
+        </q-td>
+      </template>
+    </q-table>
+    <LoadingComponent :isSubmitting="loadingPrint" />
   </PageWrapper>
 </template>
+<style lang="sass">
+.my-sticky-header-column-table
+  /* height or max-height is important */
+  height: 600px
+
+  /* specifying max-width so the example can
+    highlight the sticky column on any browser window */
+  max-width: 100%
+
+  tr th
+    position: sticky
+    /* higher than z-index for td below */
+    z-index: 2
+    /* bg color is important; just specify one */
+    background: white
+
+
+  /* this will be the loading indicator */
+  thead tr:last-child th
+    /* height of all previous header rows */
+    top: 48px
+    /* highest z-index */
+    z-index: 3
+  thead tr:first-child th
+    top: 0
+    z-index: 1
+  tr:first-child th:first-child
+    /* highest z-index */
+    z-index: 3
+
+  td:first-child
+    z-index: 1
+
+  td:first-child, th:first-child
+    position: sticky
+    left: 0
+
+  /* prevent scrolling behind sticky top row on focus */
+  tbody
+    /* height of all previous header rows */
+    scroll-margin-top: 48px
+</style>

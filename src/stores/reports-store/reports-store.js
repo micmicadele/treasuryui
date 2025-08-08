@@ -13,18 +13,25 @@ export const useReportStore = defineStore(storeName, () => {
     }
   };
 
-  const fetchAllData = async () => {
+  const fetchAllData = async (brCode, dateFrom, dateTo) => {
+    console.log(brCode, dateFrom, dateTo);
+
     try {
-      const response = await api.post(`/treasury/alldata/`);
+      const response = await api.post(`/treasury/alldata/`, {
+        brCode: brCode || null,
+        dateFrom: dateFrom || null,
+        dateTo: dateTo || null,
+      });
+
       if (response.data.length > 0) {
-        const reuslt = response.data.map((bank, index) => ({
+        return response.data.map((bank, index) => ({
           No: ++index,
           ...bank,
         }));
-
-        return reuslt;
       }
+      return [];
     } catch (error) {
+      console.error("Error fetching data:", error);
       return [];
     }
   };
