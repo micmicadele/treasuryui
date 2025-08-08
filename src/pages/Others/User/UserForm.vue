@@ -1,13 +1,15 @@
 <script setup>
 import CardContainer from "src/components/CardContainer.vue";
 import BaseButton from "src/components/Base/BaseButton.vue";
+import BaseTable from "src/components/Base/BaseTable.vue";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import { onMounted, reactive, ref, toRefs } from "vue";
+import { menu_column } from "./constants/column";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 
-const props = defineProps({ formdata: Object });
+const props = defineProps({ formdata: Object, menus: Array });
 const emits = defineEmits(["save"]);
-const { formdata } = toRefs(props);
+const { formdata, menus } = toRefs(props);
 const Employee = ref([]);
 const Roles = ref([]);
 
@@ -27,7 +29,7 @@ const optionRoleProps = reactive({
   optionClone: Roles,
   optionLabel: "role",
   optionValue: "role",
-  key: "Role",
+  key: "System",
   model: formdata.value,
 });
 
@@ -67,4 +69,12 @@ onMounted(async () => {
       />
     </div>
   </CardContainer>
+  <BaseTable
+    v-model:selected="formdata.menus"
+    row-key="child_code"
+    selection="multiple"
+    :rows="menus"
+    :columns="menu_column"
+    :hideBottom="true"
+  />
 </template>

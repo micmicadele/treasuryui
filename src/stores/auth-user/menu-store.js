@@ -18,5 +18,29 @@ export const useMenuStore = defineStore("menu-store", () => {
     });
   };
 
-  return { getDashboard };
+  const getMenu = async () => {
+    try {
+      const { data } = await api.get(`user/menu/treasury`);
+      if (data.length <= 0) return [];
+
+      return data.map((info, index) => {
+        return {
+          No: ++index,
+          ParentName: checkData(info.parent_name),
+          ChildName: checkData(info.child_name),
+          ChildCode: info.child_code,
+        };
+      });
+    } catch (e) {
+      console.log(e);
+      return [];
+    }
+  };
+
+  const saveMenu = async (formdata) => {
+    const { data } = await api.post(`user/menu`, formdata);
+    return data;
+  };
+
+  return { getDashboard, getMenu, saveMenu };
 });
