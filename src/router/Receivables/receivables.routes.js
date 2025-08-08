@@ -8,9 +8,9 @@ export const receivables = {
         role: "treasury",
         groupName: "Accounts Receivable",
         show: true,
-        linkLabel: "Sales Invoice",
-        icon: "add_card",
-        title: "Sales Invoice",
+        linkLabel: "Official Receipt",
+        icon: "account_balance_wallet",
+        title: "Official Receipt",
         NavCode: "002-01",
       },
       component: () =>
@@ -22,7 +22,7 @@ export const receivables = {
       meta: {
         // requiresAuth: true,
         role: "treasury",
-        title: "New Sales Invoice",
+        title: "New Official Receipt",
         NavCode: "002-01",
       },
       component: () =>
@@ -35,11 +35,53 @@ export const receivables = {
         // requiresAuth: true,
         role: "treasury",
         show: false,
-        title: "Edit Sales Invoice",
+        title: "Edit Official Receipt",
         NavCode: "002-01",
       },
       component: () =>
         import("src/pages/Receivables/OfficialReceipt/OR/OREdit.vue"),
+    },
+    // series
+    {
+      path: "official-receipt-series",
+      name: "treasury-route-official-receipt-series-dashboard",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        groupName: "Accounts Receivable",
+        show: true,
+        linkLabel: "Official Receipt",
+        icon: "account_balance_wallet",
+        title: "Official Receipt",
+        NavCode: "002-02",
+      },
+      component: () =>
+        import("src/pages/Receivables/OfficialReceipt/Series/ORSeriesPage.vue"),
+    },
+    {
+      path: "official-receipt-series-add",
+      name: "treasury-route-official-receipt-series-add",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        title: "New Official Receipt",
+        NavCode: "002-02",
+      },
+      component: () =>
+        import("src/pages/Receivables/OfficialReceipt/Series/ORSeriesAdd.vue"),
+    },
+    {
+      path: "official-receipt-series-edit/:BrCode",
+      name: "treasury-route-official-receipt-series-edit",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        title: "Edit Official Receipt Series",
+        NavCode: "002-02",
+      },
+      component: () =>
+        import("src/pages/Receivables/OfficialReceipt/Series/ORSeriesEdit.vue"),
     },
   ],
 };
