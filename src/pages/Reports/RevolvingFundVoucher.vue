@@ -24,6 +24,7 @@ const filter = ref("");
 const loadingPrint = ref(false);
 const dateTo = ref("");
 const dateFrom = ref("");
+const vatable = ref(false);
 let initialRows = [];
 
 const getBranches = async () => {
@@ -37,7 +38,10 @@ const newRFV = async () => {
   const response = await reportStore.newRfv(brCode.value);
   return response;
 };
-
+const updateVat = async (rfvNumber, vatable) => {
+  const response = await reportStore.updateVat(rfvNumber, vatable);
+  return response;
+};
 const filteredRows = computed(() => {
   if (!filter.value) return rows.value;
   return rows.value.filter((row) =>
@@ -122,82 +126,122 @@ onMounted(async () => {
       no-data-label="No Records Available."
     >
       <template v-slot:top>
-        <div class="row items-center q-gutter-md">
-          <!-- Search RFV Number -->
-          <q-input
-            dense
-            debounce="300"
-            placeholder="Search RFV Number"
-            outlined
-            v-model="filter"
-          >
-            <template v-slot:append>
-              <q-icon name="search" />
-            </template>
-          </q-input>
+        <div class="row items-center justify-between full-width">
+          <!-- Left: New Button -->
+          <q-btn dense flat icon="add" label="New RFV" color="green">
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              New Revolving Fund Voucher
+            </q-tooltip>
+          </q-btn>
 
-          <!-- Branch Code Select -->
-          <q-select
-            dense
-            outlined
-            clearable
-            v-model="brCode"
-            :options="branches"
-            option-value="branch_code"
-            option-label="branch_location"
-            emit-value
-            map-options
-            label="Select Branch"
-            :null-value="null"
-            style="min-width: 200px"
-          />
+          <!-- Right: Search + Filter -->
+          <div class="row items-center q-gutter-sm">
+            <!-- Search -->
+            <q-input
+              dense
+              debounce="300"
+              placeholder="Search RFV Number"
+              outlined
+              v-model="filter"
+              style="max-width: 250px"
+            >
+              <template v-slot:append>
+                <q-icon name="search" />
+              </template>
+            </q-input>
 
-          <!-- Date From -->
-          <q-input
-            clearable
-            dense
-            outlined
-            v-model="dateFrom"
-            mask="####-##-##"
-            placeholder="Date From"
-          >
-            <template v-slot:append>
-              <q-icon name="event" class="cursor-pointer">
-                <q-popup-proxy transition-show="scale" transition-hide="scale">
-                  <q-date v-model="dateFrom" mask="YYYY-MM-DD" />
-                </q-popup-proxy>
-              </q-icon>
-            </template>
-          </q-input>
+            <!-- Filter Button -->
+            <q-btn round dense flat icon="filter_list" color="primary">
+              <q-menu anchor="bottom right" self="top right">
+                <q-card style="min-width: 250px">
+                  <q-card-section class="q-gutter-sm">
+                    <!-- Branch Code -->
+                    <q-select
+                      dense
+                      outlined
+                      clearable
+                      v-model="brCode"
+                      :options="branches"
+                      option-value="branch_code"
+                      option-label="branch_location"
+                      emit-value
+                      map-options
+                      label="Select Branch"
+                      :null-value="null"
+                    />
 
-          <!-- Date To -->
-          <q-input
-            clearable
-            dense
-            outlined
-            v-model="dateTo"
-            mask="####-##-##"
-            placeholder="Date To"
-          >
-            <template v-slot:append>
-              <q-icon name="event" class="cursor-pointer">
-                <q-popup-proxy transition-show="scale" transition-hide="scale">
-                  <q-date v-model="dateTo" mask="YYYY-MM-DD" />
-                </q-popup-proxy>
-              </q-icon>
-            </template>
-          </q-input>
+                    <!-- Date From -->
+                    <q-input
+                      clearable
+                      dense
+                      outlined
+                      v-model="dateFrom"
+                      mask="####-##-##"
+                      placeholder="Date From"
+                    >
+                      <template v-slot:append>
+                        <q-icon name="event" class="cursor-pointer">
+                          <q-popup-proxy
+                            transition-show="scale"
+                            transition-hide="scale"
+                          >
+                            <q-date v-model="dateFrom" mask="YYYY-MM-DD" />
+                          </q-popup-proxy>
+                        </q-icon>
+                      </template>
+                    </q-input>
+
+                    <!-- Date To -->
+                    <q-input
+                      clearable
+                      dense
+                      outlined
+                      v-model="dateTo"
+                      mask="####-##-##"
+                      placeholder="Date To"
+                    >
+                      <template v-slot:append>
+                        <q-icon name="event" class="cursor-pointer">
+                          <q-popup-proxy
+                            transition-show="scale"
+                            transition-hide="scale"
+                          >
+                            <q-date v-model="dateTo" mask="YYYY-MM-DD" />
+                          </q-popup-proxy>
+                        </q-icon>
+                      </template>
+                    </q-input>
+                  </q-card-section>
+                  <q-separator />
+                </q-card>
+              </q-menu>
+            </q-btn>
+          </div>
         </div>
       </template>
 
       <template v-slot:body-cell-actions="props">
         <q-td align="left">
+          <q-toggle
+            color="pink"
+            :model-value="!!Number(props.row.vatable)"
+            @update:model-value="
+              (val) => {
+                props.row.vatable = val ? 1 : 0;
+                updateVat(props.row.rfvnum, props.row.vatable);
+              }
+            "
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Vatable
+            </q-tooltip>
+          </q-toggle>
+
           <q-btn
             color="black"
             icon="print"
             dense
             flat
-            no-data-label="No Records Available."
             @click="printRfv(props.row)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
@@ -210,45 +254,3 @@ onMounted(async () => {
     <LoadingComponent :isSubmitting="loadingPrint" />
   </PageWrapper>
 </template>
-<style lang="sass">
-.my-sticky-header-column-table
-  /* height or max-height is important */
-  height: 600px
-
-  /* specifying max-width so the example can
-    highlight the sticky column on any browser window */
-  max-width: 100%
-
-  tr th
-    position: sticky
-    /* higher than z-index for td below */
-    z-index: 2
-    /* bg color is important; just specify one */
-    background: white
-
-
-  /* this will be the loading indicator */
-  thead tr:last-child th
-    /* height of all previous header rows */
-    top: 48px
-    /* highest z-index */
-    z-index: 3
-  thead tr:first-child th
-    top: 0
-    z-index: 1
-  tr:first-child th:first-child
-    /* highest z-index */
-    z-index: 3
-
-  td:first-child
-    z-index: 1
-
-  td:first-child, th:first-child
-    position: sticky
-    left: 0
-
-  /* prevent scrolling behind sticky top row on focus */
-  tbody
-    /* height of all previous header rows */
-    scroll-margin-top: 48px
-</style>
