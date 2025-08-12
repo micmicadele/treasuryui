@@ -1,0 +1,46 @@
+export const columns = [
+  {
+    name: "No",
+    required: true,
+    label: "No",
+    align: /** @type {"left"} */ ("left"),
+    field: "No",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+
+  {
+    name: "rfvnum",
+    required: true,
+    label: "RFV Number",
+    field: "rfvnum",
+    align: /** @type {"left"} */ ("left"),
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "brcode",
+    required: true,
+    label: "Branch Code",
+    field: "brcode",
+    align: /** @type {"left"} */ ("left"),
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "rfvdate",
+    required: true,
+    label: "RFVDate",
+    field: "rfvdate",
+    align: /** @type {"left"} */ ("left"),
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "actions",
+    required: true,
+    label: "Actions",
+    align: /** @type {"left"} */ ("left"),
+    field: "actions",
+  },
+];
