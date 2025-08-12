@@ -29,8 +29,21 @@ export const payables = {
         title: "Revolving Fund Voucher",
         NavCode: "002-01",
       },
-      component: () => import("pages/Reports/RevolvingFundVoucher.vue"),
+      component: () => import("src/pages/Payable/RFV/RevolvingFundVoucher.vue"),
     },
+    {
+      path: "Revolving Fund Voucher",
+      name: "treasury-route-revolving-fund-voucher-add",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        title: "New Revolving Fund Voucher",
+        NavCode: "002-01",
+      },
+      component: () => import("pages/Payable/RFV/RFVAdd.vue"),
+    },
+
     {
       path: "petty-cash-voucher-add",
       name: "treasury-route-petty-cash-voucher-add",

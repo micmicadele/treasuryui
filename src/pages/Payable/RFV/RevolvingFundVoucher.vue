@@ -5,8 +5,9 @@ import { computed, onMounted, ref, watch } from "vue";
 import { useReportStore } from "src/stores/reports-store/reports-store";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
 import { useQuasar } from "quasar";
-import { columns } from "../Reports/constants/columns";
+import { columns } from "./constants/columns";
 import LoadingComponent from "src/components/LoadingComponent.vue";
+import { redirect } from "./constants/route-name";
 
 const $q = useQuasar();
 const authStore = useAuthStore();
@@ -26,6 +27,7 @@ const dateTo = ref("");
 const dateFrom = ref("");
 const vatable = ref(false);
 let initialRows = [];
+const routeTo = redirect();
 
 const getBranches = async () => {
   const current_user = await authStore.getSessionStorage();
@@ -128,7 +130,14 @@ onMounted(async () => {
       <template v-slot:top>
         <div class="row items-center justify-between full-width">
           <!-- Left: New Button -->
-          <q-btn dense flat icon="add" label="New RFV" color="green">
+          <q-btn
+            dense
+            flat
+            icon="add"
+            label="New RFV"
+            color="green"
+            @click="routeTo.add_page()"
+          >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               New Revolving Fund Voucher
             </q-tooltip>

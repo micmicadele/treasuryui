@@ -70,5 +70,20 @@ export const useReportStore = defineStore(storeName, () => {
       console.log("Error updating VAT:", error);
     }
   };
-  return { getBranches, newRfv, printRfv, fetchAllData, updateVat };
+  const getSignatories = async (brCode) => {
+    try {
+      const response = await api.post(`/treasury/getSignatories/${brCode}`);
+      return response;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  return {
+    getBranches,
+    newRfv,
+    printRfv,
+    fetchAllData,
+    updateVat,
+    getSignatories,
+  };
 });
