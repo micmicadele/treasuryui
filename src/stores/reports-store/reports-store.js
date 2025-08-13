@@ -78,6 +78,35 @@ export const useReportStore = defineStore(storeName, () => {
       console.log(error);
     }
   };
+  const getBankDetails = async (brCode) => {
+    try {
+      const response = await api.post(`/treasury/getBankDetails/${brCode}`);
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  const getPayTo = async () => {
+    try {
+      const response = await api.post(`/treasury/getPayTo`);
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  const getCheckNumber = async (bankName, brcode) => {
+    try {
+      console.log(bankName);
+
+      const response = await api.post(`/treasury/getCheckNumber`, {
+        bankName: bankName,
+        brCode: brcode,
+      });
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  };
   return {
     getBranches,
     newRfv,
@@ -85,5 +114,8 @@ export const useReportStore = defineStore(storeName, () => {
     fetchAllData,
     updateVat,
     getSignatories,
+    getBankDetails,
+    getPayTo,
+    getCheckNumber,
   };
 });

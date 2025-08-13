@@ -23,6 +23,9 @@ const { details } = toRefs(props);
 const $q = useQuasar();
 const loading = ref(false);
 const authStore = useAuthStore();
+const bankDetails = ref([]);
+const payToList = ref([]);
+const filteredPayTo = ref([]);
 const initValues = reactive({
   branches: {
     main: [],
@@ -43,17 +46,54 @@ const getDetails = async () => {
 
 const getSignatories = async () => {
   const signatories = await reportStore.getSignatories(details.value.BrCode);
-  console.log(signatories);
-
   details.value.preparedby = signatories.data.preparedby || "";
   details.value.checkedby = signatories.data.checkedby || "";
   details.value.auditedby = signatories.data.auditedby || "";
   details.value.approvedby = signatories.data.approvedby || "";
-
-  console.log(details.value.preparedby);
-
   return signatories;
 };
+const getBankDetails = async () => {
+  const response = await reportStore.getBankDetails(details.value.BrCode);
+  bankDetails.value = response;
+};
+const getPayTo = async () => {
+  const response = await reportStore.getPayTo();
+  payToList.value = response;
+  filteredPayTo.value = response;
+  return response;
+};
+const getCheckNumber = async (BankName, brcode) => {
+  const response = await reportStore.getCheckNumber(BankName, brcode);
+  return response;
+};
+const filterPayTo = (val, update) => {
+  if (val === "") {
+    update(() => {
+      filteredPayTo.value = payToList.value;
+    });
+    return;
+  }
+  update(() => {
+    const needle = val.toLowerCase();
+    filteredPayTo.value = payToList.value.filter(
+      (option) =>
+        option.RegName.toLowerCase().includes(needle) ||
+        option.TIN1.toLowerCase().includes(needle)
+    );
+  });
+};
+
+watch(
+  () => details.value.PayTo,
+  (newVal) => {
+    const selected = payToList.value.find((p) => p.TIN === newVal);
+    if (selected) {
+      details.value.TIN = selected.TIN;
+    } else {
+      details.value.TIN = "";
+    }
+  }
+);
 
 const filterFn = (val, update, abort, type) => {
   update(() => {
@@ -73,14 +113,16 @@ watch(
     if (!newVal) {
       details.value.Accounts = [];
       details.value.RefDoc = "";
-
+      details.value.BankName = null;
+      bankDetails.value = [];
       return;
     }
+
     getSignatories(details.value.BrCode);
-    // getBranchUtils(newVal);
-    //get or series
+    getBankDetails(details.value.BrCode);
   }
 );
+
 watch(
   () => details.value.ChkBookName,
   (newVal) => {
@@ -99,9 +141,16 @@ watch(
     }
   }
 );
-
+watch(
+  () => details.value.BankName,
+  (newVal) => {
+    getCheckNumber(newVal, details.value.BrCode);
+    console.log(newVal);
+  }
+);
 onMounted(async () => {
   getDetails();
+  getPayTo();
   const today = new Date();
   details.value.Date = today.toISOString().split("T")[0];
 });
@@ -183,9 +232,16 @@ onMounted(async () => {
           class="col-xs-4 col-md-4 q-pa-sm"
           label="Pay To"
           outlined
-          :clearable="true"
-          :use-input="true"
-          :input-debounce="300"
+          clearable
+          use-input
+          input-debounce="0"
+          option-label="RegName"
+          option-value="TIN"
+          emit-value
+          map-options
+          :options="filteredPayTo"
+          @filter="filterPayTo"
+          v-model="details.PayTo"
         />
       </div>
       <div class="row">
@@ -193,6 +249,7 @@ onMounted(async () => {
           class="col-xs-4 col-sm-2 q-pa-sm"
           label="TIN"
           outlined
+          readonly
           v-model="details.TIN"
         />
         <q-select
@@ -202,51 +259,55 @@ onMounted(async () => {
           :clearable="true"
           :use-input="true"
           :input-debounce="300"
-          @filter="
-            (val, update, abort) => filterFn(val, update, abort, 'branches')
-          "
           options-value="value"
           options-label="label"
           emit-value
           map-options
           hide-selected
+          :rules="[
+            (val) => !!details.BrCode || 'Please select a branch first',
+            (val) => !!val || 'Bank selection is required',
+          ]"
           fill-input
-          :options="initValues.branches.main"
+          :options="bankDetails"
           v-model="details.BankName"
         />
         <q-input
-          class="col-xs-4 col-md-4 q-pa-sm"
+          class="col-xs-4 col-md-2 q-pa-sm"
           label="CV Number"
+          placeholder="###-######"
           outlined
           v-model="details.CvNumber"
         />
+
         <q-input
-          class="col-xs-4 col-sm-2 q-pa-sm"
+          class="col-xs-4 col-sm- q-pa-sm"
           label="CheckNumber"
           outlined
+          readonly
           v-model="details.CheckNumber"
         />
       </div>
       <div class="row">
         <q-input
-          class="col-xs-12 col-md-4 q-pa-sm"
+          class="col-xs-6 col-md-4 q-pa-sm"
           type="date"
           label="Check Date"
           outlined
           v-model="details.Date"
-          readonly
         />
         <q-input
           class="col-xs-4 col-sm-4 q-pa-sm"
           label="Description"
           outlined
-          v-model="details.CheckNumber"
+          v-model="details.description"
         />
         <q-input
           class="col-xs-4 col-sm-2 q-pa-sm"
           label="Total"
           outlined
-          v-model="details.CheckNumber"
+          readonly
+          v-model="details.total"
         />
         <q-toggle
           class="col-xs-4 col-sm-2 q-pa-sm"

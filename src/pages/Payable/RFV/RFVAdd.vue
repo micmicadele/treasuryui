@@ -16,6 +16,7 @@ const details = reactive({
   ChckAmount: 0,
   Amount: 0,
   ChkBookCode: "",
+  ChkBookName: "",
   BankName: "",
   CvNumber: "",
   RefDoc: "",
@@ -27,6 +28,8 @@ const details = reactive({
   checkedBy: "",
   approvedBy: "",
   auditedBy: "",
+  total: "",
+  description: "",
   Accounts: [],
 });
 </script>
