@@ -12,6 +12,30 @@ export const useReportStore = defineStore(storeName, () => {
       return [];
     }
   };
+
+  const fetchAllData = async (brCode, dateFrom, dateTo) => {
+    console.log(brCode, dateFrom, dateTo);
+
+    try {
+      const response = await api.post(`/treasury/alldata/`, {
+        brCode: brCode || null,
+        dateFrom: dateFrom || null,
+        dateTo: dateTo || null,
+      });
+
+      if (response.data.length > 0) {
+        return response.data.map((bank, index) => ({
+          No: ++index,
+          ...bank,
+        }));
+      }
+      return [];
+    } catch (error) {
+      console.error("Error fetching data:", error);
+      return [];
+    }
+  };
+
   const newRfv = async (brCode) => {
     try {
       console.log("brCode");
@@ -24,11 +48,42 @@ export const useReportStore = defineStore(storeName, () => {
   };
   const printRfv = async (rfvNum, brCode) => {
     try {
-      const response = await api.post(`/treasury/printrfv/${rfvNum}/${brCode}`);
-      return response.data;
+      const response = await api.post(
+        `/treasury/printrfv/${rfvNum}/${brCode}`,
+        {},
+        { responseType: "blob" }
+      );
+
+      return new Blob([response.data], { type: "application/pdf" });
     } catch (error) {
-      return [];
+      console.error("Print error:", error);
     }
   };
-  return { getBranches, newRfv, printRfv };
+  const updateVat = async (rfvNumber, vatVal) => {
+    try {
+      const response = await api.post(`/treasury/updateVat`, {
+        rfvnum: rfvNumber,
+        vatable: vatVal,
+      });
+      return response.data;
+    } catch (error) {
+      console.log("Error updating VAT:", error);
+    }
+  };
+  const getSignatories = async (brCode) => {
+    try {
+      const response = await api.post(`/treasury/getSignatories/${brCode}`);
+      return response;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  return {
+    getBranches,
+    newRfv,
+    printRfv,
+    fetchAllData,
+    updateVat,
+    getSignatories,
+  };
 });

@@ -17,6 +17,34 @@ export const payables = {
         import("pages/Transactions/PettyCashVoucher/PCVPage.vue"),
     },
     {
+      path: "Revolving Fund Voucher",
+      name: "treasury-route-rfv",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "Revolving Fund Voucher",
+        icon: "print",
+        title: "Revolving Fund Voucher",
+        NavCode: "002-01",
+      },
+      component: () => import("src/pages/Payable/RFV/RevolvingFundVoucher.vue"),
+    },
+    {
+      path: "Revolving Fund Voucher",
+      name: "treasury-route-revolving-fund-voucher-add",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        title: "New Revolving Fund Voucher",
+        NavCode: "002-01",
+      },
+      component: () => import("pages/Payable/RFV/RFVAdd.vue"),
+    },
+
+    {
       path: "petty-cash-voucher-add",
       name: "treasury-route-petty-cash-voucher-add",
       meta: {
