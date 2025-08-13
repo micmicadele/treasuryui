@@ -1,12 +1,10 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
-import { onMounted, ref } from "vue";
 import { checkData } from "src/hooks/useDataManipulation";
 import moment from "moment/moment";
 
 export const useCheckDVStore = defineStore("check-dv-store", () => {
   const baseUrl = "check/prep";
-
   const status = ["pending", "released", "cleared", "cancelled", "cancelled"];
 
   const getDashboard = async (formdata) => {
@@ -36,7 +34,6 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
   const getCheckData = async (formdata) => {
     try {
       const { data } = await api.get(`${baseUrl}/data`, { params: formdata });
-      if (data && status == 200) return data;
       return data;
     } catch (e) {
       console.log(e);
@@ -44,5 +41,55 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
     }
   };
 
-  return { getDashboard, getCheckData };
+  const getPrintData = async (formdata) => {
+    try {
+      const { data } = await api.get(`${baseUrl}/print-data`, {
+        params: formdata,
+      });
+      return data;
+    } catch (e) {
+      console.log(e);
+      return [];
+    }
+  };
+
+  const printCheck = async (formdata) => {
+    const { data } = await api.post(
+      `${baseUrl}/print`,
+      { data: formdata },
+      {
+        responseType: "blob",
+        headers: {
+          Accept: "application/pdf",
+        },
+      }
+    );
+
+    const blob = new Blob([data], { type: "application/pdf" });
+    const url = window.URL.createObjectURL(blob);
+    window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
+  };
+
+  const printForRelease = async () => {
+    const { request } = await api.get(`${baseUrl}/for-release`);
+
+    let { responseURL: formurl } = request;
+    if (formurl) {
+      window.open(formurl, "_blank", "width=1250,height=500,top=100,left=150");
+    }
+  };
+
+  const releaseCheck = async (formdata) => {
+    const { data } = await api.put(`${baseUrl}/release`, formdata);
+    return data;
+  };
+
+  return {
+    getDashboard,
+    getCheckData,
+    getPrintData,
+    printCheck,
+    printForRelease,
+    releaseCheck,
+  };
 });

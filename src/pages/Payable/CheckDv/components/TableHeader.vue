@@ -1,6 +1,8 @@
 <script setup>
+import BaseButton from "src/components/Base/BaseButton.vue";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import { reactive, ref, toRefs } from "vue";
+import { useAction } from "../composables/useAction";
 
 const props = defineProps({
   formdata: Object,
@@ -31,17 +33,27 @@ const optionBranchesProps = reactive({
 });
 
 const selectProps = ref([optionBranchesProps, optionYearsProps]);
+
+const { handleForRelease } = useAction();
 </script>
 
 <template>
-  <div class="row">
-    <SelectFilter
-      v-for="(select, index) in selectProps"
-      :key="index"
-      dense
-      icon=""
-      design="col-6 q-px-sm"
-      :optionProps="select"
-    />
-  </div>
+  <SelectFilter
+    v-for="(select, index) in selectProps"
+    :key="index"
+    dense
+    fontSize="text-h6"
+    icon=""
+    design="q-px-sm"
+    :optionProps="select"
+  />
+  <BaseButton
+    :flat="false"
+    :round="false"
+    :dense="false"
+    style="width: 100%"
+    icon="article"
+    label="Print For Release"
+    @click="handleForRelease"
+  />
 </template>

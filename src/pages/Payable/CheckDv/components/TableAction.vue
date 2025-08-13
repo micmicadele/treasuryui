@@ -11,12 +11,11 @@ const props = defineProps({
 const { row } = toRefs(props);
 
 const emits = defineEmits(["action"]);
-const { handlePrint, handleRelease, handleForRelease } = useAction();
+const { handlePrint, handleRelease } = useAction(row.value);
 
 const handleAction = async (index) => {
-  if (index === 0) return await handlePrint(row.value);
-  if (index === 1) return await handleRelease(row.value);
-  if (index === 2) return await handleForRelease(row.value);
+  if (index === 0) return await handlePrint();
+  if (index === 1) return await handleRelease();
 };
 </script>
 

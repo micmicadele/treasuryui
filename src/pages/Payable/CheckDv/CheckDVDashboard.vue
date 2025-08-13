@@ -1,9 +1,9 @@
 <script setup>
 import BaseButton from "src/components/Base/BaseButton.vue";
 import BaseTable from "src/components/Base/BaseTable.vue";
+import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import TableAction from "./components/TableAction.vue";
-import TableHeader from "./components/TableHeader.vue";
 import moment from "moment/moment";
 import { onMounted, watchEffect } from "vue";
 import { useCheckDVStore } from "src/stores/check-store/check-dv-store";
@@ -13,6 +13,7 @@ import { dashboard_column } from "./constants/columns";
 import { getYears } from "src/hooks/useDateFormat";
 import { redirect } from "./constants/route-names";
 import { useInitialData } from "./composables/useInitilData";
+import TableHeader from "./components/TableHeader.vue";
 
 const { branch, rows, select, year } = useInitialData();
 
@@ -55,8 +56,11 @@ watchEffect(async () => {
     <BaseTable :rows="rows" :columns="dashboard_column">
       <template #top>
         <BaseButton icon="add" @click="handleRedirect" />
-        <q-space />
-        <TableHeader :formdata="select" :years="year" :branches="branch" />
+      </template>
+      <template #filter>
+        <BaseTableFilter>
+          <TableHeader :formdata="select" :years="year" :branches="branch" />
+        </BaseTableFilter>
       </template>
       <template #action="{ row }">
         <TableAction :row="row" />
