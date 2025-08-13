@@ -1,5 +1,6 @@
 export const payables = {
   routes: [
+    // PCV
     {
       path: "petty-cash-voucher",
       name: "treasury-route-petty-cash-voucher-dashboard",
@@ -13,9 +14,32 @@ export const payables = {
         title: "Petty Cash Voucher",
         NavCode: "002-01",
       },
-      component: () =>
-        import("pages/Transactions/PettyCashVoucher/PCVPage.vue"),
+      component: () => import("pages/Payable/PCV/PCVPage.vue"),
     },
+    {
+      path: "petty-cash-voucher-add",
+      name: "treasury-route-petty-cash-voucher-add",
+      meta: {
+        // requiresAuth: true,
+        title: "Petty Cash Voucher",
+        role: "treasury",
+        NavCode: "002-01",
+      },
+      component: () => import("pages/Payable/PCV/PCVAdd.vue"),
+    },
+    {
+      path: "petty-cash-voucher-edit/pcv-:id",
+      name: "treasury-route-petty-cash-voucher-edit",
+      meta: {
+        // requiresAuth: true,
+        title: "Petty Cash Voucher",
+        role: "treasury",
+        NavCode: "002-01",
+      },
+      component: () => import("pages/Payable/PCV/PCVEdit.vue"),
+    },
+
+    // RFV
     {
       path: "Revolving Fund Voucher",
       name: "treasury-route-rfv",
@@ -42,31 +66,6 @@ export const payables = {
         NavCode: "002-01",
       },
       component: () => import("pages/Payable/RFV/RFVAdd.vue"),
-    },
-
-    {
-      path: "petty-cash-voucher-add",
-      name: "treasury-route-petty-cash-voucher-add",
-      meta: {
-        // requiresAuth: true,
-        role: "treasury",
-        title: "New Petty Cash Voucher",
-        NavCode: "002-01",
-      },
-      component: () => import("pages/Transactions/PettyCashVoucher/PCVAdd.vue"),
-    },
-    {
-      path: "petty-cash-voucher-edit/:UniqueId",
-      name: "treasury-route-petty-cash-voucher-edit",
-      meta: {
-        // requiresAuth: true,
-        role: "treasury",
-        show: false,
-        title: "Edit Petty Cash Voucher",
-        NavCode: "002-01",
-      },
-      component: () =>
-        import("pages/Transactions/PettyCashVoucher/PCVEdit.vue"),
     },
   ],
 };
