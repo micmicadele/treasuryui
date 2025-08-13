@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import PageTitle from "src/components/PageTitle.vue";
-import PageWrapper from "src/components/PageWrapper.vue";
+import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
+import PageContainer from "src/components/PageContainer.vue";
 import { computed, onMounted, ref, watch } from "vue";
 import { useReportStore } from "src/stores/reports-store/reports-store";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
@@ -113,8 +113,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <PageWrapper>
-    <PageTitle />
+  <PageContainer>
     <q-table
       class="my-sticky-header-column-table"
       style="height: 550px"
@@ -160,71 +159,69 @@ onMounted(async () => {
             </q-input>
 
             <!-- Filter Button -->
-            <q-btn round dense flat icon="filter_list" color="primary">
-              <q-menu anchor="bottom right" self="top right">
-                <q-card style="min-width: 250px">
-                  <q-card-section class="q-gutter-sm">
-                    <!-- Branch Code -->
-                    <q-select
-                      dense
-                      outlined
-                      clearable
-                      v-model="brCode"
-                      :options="branches"
-                      option-value="branch_code"
-                      option-label="branch_location"
-                      emit-value
-                      map-options
-                      label="Select Branch"
-                      :null-value="null"
-                    />
+            <BaseTableFilter>
+              <q-card style="min-width: 250px">
+                <q-card-section class="q-gutter-sm">
+                  <!-- Branch Code -->
+                  <q-select
+                    dense
+                    outlined
+                    clearable
+                    v-model="brCode"
+                    :options="branches"
+                    option-value="branch_code"
+                    option-label="branch_location"
+                    emit-value
+                    map-options
+                    label="Select Branch"
+                    :null-value="null"
+                  />
 
-                    <!-- Date From -->
-                    <q-input
-                      clearable
-                      dense
-                      outlined
-                      v-model="dateFrom"
-                      mask="####-##-##"
-                      placeholder="Date From"
-                    >
-                      <template v-slot:append>
-                        <q-icon name="event" class="cursor-pointer">
-                          <q-popup-proxy
-                            transition-show="scale"
-                            transition-hide="scale"
-                          >
-                            <q-date v-model="dateFrom" mask="YYYY-MM-DD" />
-                          </q-popup-proxy>
-                        </q-icon>
-                      </template>
-                    </q-input>
+                  <!-- Date From -->
+                  <q-input
+                    clearable
+                    dense
+                    outlined
+                    v-model="dateFrom"
+                    mask="####-##-##"
+                    placeholder="Date From"
+                  >
+                    <template v-slot:append>
+                      <q-icon name="event" class="cursor-pointer">
+                        <q-popup-proxy
+                          transition-show="scale"
+                          transition-hide="scale"
+                        >
+                          <q-date v-model="dateFrom" mask="YYYY-MM-DD" />
+                        </q-popup-proxy>
+                      </q-icon>
+                    </template>
+                  </q-input>
 
-                    <!-- Date To -->
-                    <q-input
-                      clearable
-                      dense
-                      outlined
-                      v-model="dateTo"
-                      mask="####-##-##"
-                      placeholder="Date To"
-                    >
-                      <template v-slot:append>
-                        <q-icon name="event" class="cursor-pointer">
-                          <q-popup-proxy
-                            transition-show="scale"
-                            transition-hide="scale"
-                          >
-                            <q-date v-model="dateTo" mask="YYYY-MM-DD" />
-                          </q-popup-proxy>
-                        </q-icon>
-                      </template>
-                    </q-input>
-                  </q-card-section>
-                  <q-separator />
-                </q-card>
-              </q-menu>
-            </q-btn>
+                  <!-- Date To -->
+                  <q-input
+                    clearable
+                    dense
+                    outlined
+                    v-model="dateTo"
+                    mask="####-##-##"
+                    placeholder="Date To"
+                  >
+                    <template v-slot:append>
+                      <q-icon name="event" class="cursor-pointer">
+                        <q-popup-proxy
+                          transition-show="scale"
+                          transition-hide="scale"
+                        >
+                          <q-date v-model="dateTo" mask="YYYY-MM-DD" />
+                        </q-popup-proxy>
+                      </q-icon>
+                    </template>
+                  </q-input>
+                </q-card-section>
+                <q-separator />
+              </q-card>
+            </BaseTableFilter>
           </div>
         </div>
       </template>
@@ -261,5 +258,5 @@ onMounted(async () => {
       </template>
     </q-table>
     <LoadingComponent :isSubmitting="loadingPrint" />
-  </PageWrapper>
+  </PageContainer>
 </template>
