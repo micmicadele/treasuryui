@@ -29,6 +29,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  fontSize: {
+    type: String,
+    default: "text-h5",
+  },
 });
 const { label, options, optionClone, optionLabel, optionValue, model, key } =
   toRefs(props.optionProps);
@@ -55,8 +59,8 @@ const setModel = (val) => {
     :label="label"
     use-input
     hide-selected
-    input-class="text-h5"
-    popup-content-class="text-h5"
+    :input-class="fontSize"
+    :popup-content-class="fontSize"
     fill-input
     input-debounce="0"
     v-model="model[key]"

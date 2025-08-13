@@ -41,7 +41,7 @@ const filter = ref("");
   >
     <template v-slot:top>
       <slot name="top" />
-      <!-- <q-space /> -->
+      <q-space />
       <q-input
         borderless
         dense
@@ -53,6 +53,7 @@ const filter = ref("");
           <q-icon name="search" />
         </template>
       </q-input>
+      <slot name="filter" />
     </template>
     <template v-slot:body-cell-status="props">
       <q-td>
