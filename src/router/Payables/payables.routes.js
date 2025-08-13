@@ -40,5 +40,31 @@ export const payables = {
       component: () =>
         import("pages/Transactions/PettyCashVoucher/PCVEdit.vue"),
     },
+
+    // Check Dv
+    {
+      path: "check-dv",
+      name: "treasury-route-check-dv",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "Check Preparation",
+        icon: "add_card",
+        title: "Check Preparation",
+        NavCode: "004-01",
+      },
+      component: () => import("pages/Payable/CheckDv/CheckDVDashboard.vue"),
+    },
+    {
+      path: "check-dv/new/:brcode",
+      name: "treasury-route-check-dv-add",
+      meta: {
+        role: "treasury",
+        title: "New Check Preparation",
+        NavCode: "004-01",
+      },
+      component: () => import("pages/Payable/CheckDv/CheckDvAdd.vue"),
+    },
   ],
 };

@@ -17,6 +17,11 @@ const statusMap = {
   0: { label: "Pending", color: "orange" },
   1: { label: "Done", color: "green" },
   2: { label: "Cancelled", color: "red" },
+
+  released: { label: "Released", color: "green-6" },
+  cleared: { label: "Cleared", color: "green-3" },
+  cancelled: { label: "Cancelled", color: "red" },
+  pending: { label: "Pending", color: "orange-6" },
 };
 
 const filter = ref("");
@@ -36,7 +41,7 @@ const filter = ref("");
   >
     <template v-slot:top>
       <slot name="top" />
-      <q-space />
+      <!-- <q-space /> -->
       <q-input
         borderless
         dense

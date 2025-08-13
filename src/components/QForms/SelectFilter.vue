@@ -76,7 +76,7 @@ const setModel = (val) => {
         `${label} is Required`,
     ]"
   >
-    <template v-slot:prepend>
+    <template v-if="icon != ''" v-slot:prepend>
       <q-icon :name="icon" />
     </template>
 
