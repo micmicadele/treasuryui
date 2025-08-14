@@ -1,5 +1,8 @@
 <script setup>
-import { ref } from "vue";
+import { useSlots, ref } from "vue";
+
+const slots = useSlots();
+const hasBodySlot = !!slots.body;
 
 defineProps({
   rows: { type: Array, required: true },
@@ -54,6 +57,12 @@ const filter = ref("");
         </template>
       </q-input>
       <slot name="filter" />
+    </template>
+    <template v-slot:body-cell="props">
+      <slot v-if="hasBodySlot" name="body" :cell="props" />
+      <q-td v-else :props="props">
+        {{ props.value }}
+      </q-td>
     </template>
     <template v-slot:body-cell-status="props">
       <q-td>
