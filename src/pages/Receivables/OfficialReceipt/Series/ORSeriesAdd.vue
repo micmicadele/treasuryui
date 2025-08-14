@@ -33,6 +33,7 @@ const saveNewORSeries = async () => {
   } finally {
     loading.value = false;
   }
+  dashboard_page();
   return;
 };
 </script>

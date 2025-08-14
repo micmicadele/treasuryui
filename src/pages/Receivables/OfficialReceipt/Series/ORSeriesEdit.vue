@@ -36,6 +36,8 @@ const saveNewORSeries = async () => {
   } finally {
     loading.value = false;
   }
+
+  dashboard_page();
   return;
 };
 
@@ -43,6 +45,7 @@ const fetchORSeries = async () => {
   loading.value = true;
   try {
     const response = await ORStore.getORNumber(BrCode);
+    details.BrCode = BrCode;
     details.LastNumber = response.data?.last_number || "";
   } catch (error) {
     danger(

@@ -1,21 +1,16 @@
 <script setup>
-import moment from "moment";
 import { useQuasar } from "quasar";
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import { bal_columns } from "./constants/columns";
 import { onMounted, reactive } from "vue";
 import useOfficialReceiptStore from "src/stores/or-store/official-receipt";
-import { useNotify } from "src/hooks/useNotify";
-import useAuthStore from "src/stores/auth-user/auth-store";
 import { redirect } from "./constants/route-names.js";
+import useAuthStore from "src/stores/auth-user/auth-store";
 
 const routeTo = redirect();
-const { success, danger } = useNotify();
 const authStore = useAuthStore();
-const currentUser = authStore.getSessionStorage();
-const { getORDetails, cancelOfficialReceipt, printOfficialReceipt } =
-  useOfficialReceiptStore();
+const { getORSeriesOfBranches } = useOfficialReceiptStore();
 const $q = useQuasar();
 
 const utility = reactive({
@@ -25,70 +20,20 @@ const utility = reactive({
 
 const data = reactive({
   rows: [],
-  row_val: { OrNumber: "", BrCode: "", UniqueId: "" },
+  row_val: { BrCode: "" },
 });
 
 const getOR = async () => {
   utility.loading = true;
 
-  const formData = {
-    BrCode: null,
-    DatePeriods: null,
-  };
+  const user = authStore.getSessionStorage();
 
   try {
-    const response = await getORDetails(formData);
+    const response = await getORSeriesOfBranches(user?.EmpId);
 
     data.rows = response;
-  } catch (error) {}
-
-  utility.loading = false;
-};
-
-const printOR = async () => {
-  utility.loading = true;
-
-  const formData = {
-    OrNumber: data.row_val?.OrNumber,
-    BrCode: data.row_val?.BrCode,
-    UniqueId: data.row_val?.UniqueId,
-  };
-
-  try {
-    const response = await printOfficialReceipt(formData);
-
-    const { responseURL } = response?.request;
-
-    window.open(
-      responseURL,
-      `OR-#${formData.OrNumber}`,
-      "width=800,height=600"
-    );
   } catch (error) {
-    danger(`${error?.response?.data?.message || "Failed to print OR"}`);
-  }
-
-  utility.loading = false;
-  return;
-};
-
-const cancelOR = async () => {
-  utility.loading = true;
-
-  const formData = {
-    OrNumber: data.row_val?.OrNumber,
-    BrCode: data.row_val?.BrCode,
-    UniqueId: data.row_val?.UniqueId,
-    UserID: currentUser.EmpId,
-  };
-
-  try {
-    const response = await cancelOfficialReceipt(formData);
-
-    success(response?.data?.message || "OR cancelled successfully.");
-    getOR();
-  } catch (error) {
-    danger("Failed to cancel OR");
+    console.log(error);
   }
 
   utility.loading = false;
@@ -101,7 +46,7 @@ const confirmAction = (action, rowValue) => {
 
   $q.dialog({
     title: "Confirm Action",
-    message: `Are you sure you want to ${action} this Official Receipt?`,
+    message: `Are you sure you want to ${action} this OR Series?`,
     cancel: true,
     persistent: true,
     ok: {
@@ -111,14 +56,8 @@ const confirmAction = (action, rowValue) => {
     },
   }).onOk(() => {
     switch (action) {
-      case "cancel":
-        cancelOR();
-        break;
       case "edit":
-        routeTo.edit_page(data.row_val?.UniqueId);
-        break;
-      case "print":
-        printOR();
+        routeTo.edit_page(data.row_val?.BrCode);
         break;
     }
   });
@@ -153,12 +92,12 @@ onMounted(() => {
           dense
           flat
           icon="add"
-          label="New OR"
+          label="New OR Series"
           color="green"
           @click="routeTo.add_page()"
         >
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-            New Official Receipt
+            New Official Receipt Series
           </q-tooltip>
         </q-btn>
         <q-space />
@@ -176,25 +115,8 @@ onMounted(() => {
         </q-input>
       </template>
 
-      <template v-slot:body-cell-OrDate="props">
-        <q-td :props="props">
-          {{ props.row.OrDate ? moment(props.row.OrDate).format("ll") : "N/A" }}
-        </q-td>
-      </template>
-
       <template v-slot:body-cell-action="props">
         <q-td align="center">
-          <q-btn
-            color="red"
-            icon="cancel"
-            dense
-            flat
-            @click="confirmAction('cancel', props.row)"
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Cancel Official Receipt
-            </q-tooltip>
-          </q-btn>
           <q-btn
             color="primary"
             icon="edit"
@@ -203,18 +125,7 @@ onMounted(() => {
             @click="confirmAction('edit', props.row)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Edit Official Receipt
-            </q-tooltip>
-          </q-btn>
-          <q-btn
-            color="black"
-            icon="print"
-            dense
-            flat
-            @click="confirmAction('print', props.row)"
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Print Official Receipt
+              Edit Series
             </q-tooltip>
           </q-btn>
         </q-td>

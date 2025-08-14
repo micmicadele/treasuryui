@@ -73,9 +73,9 @@ const useOfficialReceiptStore = defineStore(storeName, () => {
     return response;
   };
 
-  const getORSeriesOfBranches = async () => {
+  const getORSeriesOfBranches = async (EmpId) => {
     const response = await api.get(
-      "/accounts-receivable/official-receipt/utilities/get-all-series"
+      `/accounts-receivable/official-receipt/utilities/get-all-series/${EmpId}`
     );
 
     const { data } = response;
