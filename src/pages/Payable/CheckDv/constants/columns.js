@@ -78,3 +78,57 @@ export const dashboard_column = [
     align: "left",
   },
 ];
+
+export const form_column = [
+  {
+    name: "No",
+    required: true,
+    label: (row) => (row.dvnumber ? "Dv Number" : "Check Number"),
+    align: "left",
+    field: (row) => (row.dvnumber ? "dvnumber" : "chknumber"),
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "Payee",
+    required: true,
+    label: "Payee",
+    align: "left",
+    field: "payee",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "DvAmount",
+    required: true,
+    label: "Dv Amount",
+    align: "left",
+    field: "dvamount",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "CheckAmount",
+    required: true,
+    label: "Check Amount",
+    align: "left",
+    field: "chckamount",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "PaidAmount",
+    required: true,
+    label: "Paid Amount",
+    align: "left",
+    field: "paidamount",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "delete",
+    required: true,
+    label: "Delete",
+    align: "left",
+  },
+];

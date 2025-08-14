@@ -1,7 +1,33 @@
 <script setup>
-import CardContainer from "src/components/CardContainer.vue";
+import BaseButton from "src/components/Base/BaseButton.vue";
+import FormBody from "./components/FormBody.vue";
+import FormHeader from "./components/FormHeader.vue";
+import FormTable from "./components/FormTable.vue";
 import { toRefs } from "vue";
 
 const props = defineProps({ formdata: Object });
 const { formdata } = toRefs(props);
+
+const emits = defineEmits(["add", "delete", "save"]);
+
+const handleAdd = (select) => {
+  emits("add", select);
+};
+
+const handleDelete = (row) => {
+  emits("delete", row);
+};
+
+const handleSave = async () => {
+  await emits("save");
+};
 </script>
+
+<template>
+  <FormHeader :formdata="formdata" />
+  <FormBody :formdata="formdata" @add="handleAdd" />
+  <FormTable :formdata="formdata" @delete="handleDelete" />
+  <div align="right">
+    <BaseButton icon="save" label="Save" @click="handleSave" />
+  </div>
+</template>
