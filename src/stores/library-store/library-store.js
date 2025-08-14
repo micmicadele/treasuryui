@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
-import { checkData } from "src/hooks/useDateManipulation";
+import { checkData } from "src/hooks/useDataManipulation";
 
 export const useLibraryStore = defineStore("library-store", () => {
   const baseUrl = "utilities/libraries";
@@ -10,5 +10,13 @@ export const useLibraryStore = defineStore("library-store", () => {
     return response.data;
   };
 
-  return { getEmployees };
+  const getBranches = async () => {
+    const response = await api.get(`${baseUrl}/all-branch`);
+    if (response.status === 200) {
+      return response.data;
+    }
+    return [];
+  };
+
+  return { getEmployees, getBranches };
 });
