@@ -1,10 +1,14 @@
 <script setup>
 import CardContainer from "src/components/CardContainer.vue";
 import { useQuasar } from "quasar";
-import { toRefs } from "vue";
+import { onMounted, reactive, ref, toRefs } from "vue";
 import { useNotify } from "src/hooks/useNotify";
+import useAuthStore from "src/stores/auth-user/auth-store";
+import LoadingComponent from "src/components/LoadingComponent.vue";
 
 const { warning } = useNotify();
+const authStore = useAuthStore();
+const loading = ref(false);
 
 const props = defineProps({
   details: {
@@ -19,6 +23,38 @@ const props = defineProps({
 
 const { details } = toRefs(props);
 const $q = useQuasar();
+
+const initValues = reactive({
+  branches: {
+    main: [],
+    dump: [],
+  },
+});
+
+const getDetails = async () => {
+  loading.value = true;
+  const branches = await authStore.fetchBranchAccess();
+  initValues["branches"].main = initValues["branches"].dump = branches;
+  loading.value = false;
+  return;
+};
+
+const filterFn = (val, update, abort, type) => {
+  update(() => {
+    const needle = val.toLocaleLowerCase();
+
+    initValues[type].main = initValues[type].dump.filter(
+      (v) =>
+        v.label.toString().toLocaleLowerCase().indexOf(needle) > -1 ||
+        v.value.toString().toLocaleLowerCase().indexOf(needle) > -1
+    );
+  });
+};
+
+onMounted(() => {
+  getDetails();
+});
+
 const confirmSubmission = () => {
   if (details.value.LastNumber == "" || details.value.LastNumber == null) {
     warning("Please indicate OR Series Number before saving.");
@@ -50,10 +86,23 @@ const confirmSubmission = () => {
       </div>
 
       <div class="row">
-        <q-input
+        <q-select
           class="col-xs-12 col-md-6 q-pa-sm"
-          label="Branch Code"
+          label="Select Branch"
           outlined
+          :clearable="true"
+          :use-input="true"
+          :input-debounce="300"
+          @filter="
+            (val, update, abort) => filterFn(val, update, abort, 'branches')
+          "
+          option-value="value"
+          option-label="label"
+          emit-value
+          map-options
+          hide-selected
+          fill-input
+          :options="initValues.branches.main"
           v-model="details.BrCode"
         />
         <q-input
@@ -86,5 +135,7 @@ const confirmSubmission = () => {
         </q-btn>
       </div>
     </q-form>
+
+    <LoadingComponent :isSubmitting="loading" />
   </CardContainer>
 </template>

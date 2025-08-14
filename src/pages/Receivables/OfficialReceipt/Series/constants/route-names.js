@@ -5,17 +5,17 @@ export const redirect = () => {
 
   const dashboard_page = () => {
     return router.push({
-      name: "treasury-route-official-receipt-series-dashboard",
+      name: "treasury-route-or-series-dashboard",
     });
   };
 
   const add_page = () => {
-    return router.push({ name: "treasury-route-official-receipt-series-add" });
+    return router.push({ name: "treasury-route-or-series-add" });
   };
 
   const edit_page = (id) => {
     return router.push({
-      name: "treasury-route-official-receipt-series-edit",
+      name: "treasury-route-or-series-edit",
       params: { BrCode: id },
     });
   };
