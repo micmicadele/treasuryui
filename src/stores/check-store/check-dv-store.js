@@ -23,8 +23,19 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
           CheckDate: moment(info.CheckDate).format("MMMM DD, YYYY"),
           CheckAmount: checkData(parseFloat(info.CheckAmount)),
           status: status[parseInt(info.CheckStatus)],
+          CheckStatus: parseInt(info.CheckStatus),
         };
       });
+    } catch (e) {
+      console.log(e);
+      return [];
+    }
+  };
+
+  const getBank = async (brcode) => {
+    try {
+      const { data } = await api.get(`${baseUrl}/banks/${brcode}`);
+      return data;
     } catch (e) {
       console.log(e);
       return [];
@@ -46,6 +57,16 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
       const { data } = await api.get(`${baseUrl}/print-data`, {
         params: formdata,
       });
+      return data;
+    } catch (e) {
+      console.log(e);
+      return [];
+    }
+  };
+
+  const getTransmital = async () => {
+    try {
+      const { data } = await api.get(`${baseUrl}/transmit`);
       return data;
     } catch (e) {
       console.log(e);
@@ -84,12 +105,20 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
     return data;
   };
 
+  const saveTransmit = async (formdata) => {
+    const { data } = await api.post(`${baseUrl}/transmit`, formdata);
+    return data;
+  };
+
   return {
     getDashboard,
+    getBank,
     getCheckData,
     getPrintData,
+    getTransmital,
     printCheck,
     printForRelease,
     releaseCheck,
+    saveTransmit,
   };
 });

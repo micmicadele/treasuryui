@@ -15,19 +15,12 @@ import { redirect } from "./constants/route-names";
 import { useInitialData } from "./composables/useInitilData";
 import TableHeader from "./components/TableHeader.vue";
 
-const { branch, rows, select, year } = useInitialData();
+const { branch, rows, select, year, tablerow } = useInitialData();
 
 const { getDashboard } = useCheckDVStore();
 const { getBranches } = useLibraryStore();
-const { pageLoading, showNotify } = useNotify();
+const { pageLoading } = useNotify();
 const { add_page } = redirect();
-
-const handleRedirect = () => {
-  if (select.brcode === "1234")
-    return showNotify("warning", "Please select branch first!");
-
-  return add_page(select.brcode);
-};
 
 onMounted(async () => {
   pageLoading(true);
@@ -43,9 +36,12 @@ onMounted(async () => {
 });
 
 watchEffect(async () => {
-  if (select.year && select.brcode) {
+  if (select.year && select.brcode && typeof select.status == "number") {
     pageLoading(true);
     rows.value = await getDashboard(select);
+    tablerow.value = rows.value.filter(
+      (row) => row.CheckStatus == select.status
+    );
     pageLoading(false);
   }
 });
@@ -53,9 +49,9 @@ watchEffect(async () => {
 
 <template>
   <PageContainer>
-    <BaseTable :rows="rows" :columns="dashboard_column">
+    <BaseTable :rows="tablerow" :columns="dashboard_column">
       <template #top>
-        <BaseButton icon="add" @click="handleRedirect" />
+        <BaseButton icon="add" @click="add_page" />
       </template>
       <template #filter>
         <BaseTableFilter>
