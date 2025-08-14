@@ -49,7 +49,7 @@ export const payables = {
         groupName: "Accounts Payable",
         show: true,
         linkLabel: "Revolving Fund Voucher",
-        icon: "print",
+        icon: "add_card",
         title: "Revolving Fund Voucher",
         NavCode: "002-01",
       },

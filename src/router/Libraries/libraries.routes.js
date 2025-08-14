@@ -90,7 +90,7 @@ export const libraries = {
         groupName: "Library",
         show: true,
         linkLabel: "OR Series",
-        icon: "add_card",
+        icon: "library_books",
         title: "OR Series",
         NavCode: "002-01",
       },
