@@ -7,8 +7,11 @@ export const redirect = () => {
     return router.push({ name: "treasury-route-petty-cash-voucher-dashboard" });
   };
 
-  const add_page = () => {
-    return router.push({ name: "treasury-route-petty-cash-voucher-add" });
+  const add_page = (branch) => {
+    return router.push({
+      name: "treasury-route-petty-cash-voucher-add",
+      params: { branch: branch },
+    });
   };
 
   const edit_page = (id) => {

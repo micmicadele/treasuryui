@@ -10,5 +10,10 @@ export const useLibraryStore = defineStore("library-store", () => {
     return response.data;
   };
 
-  return { getEmployees };
+  const getCOA = async () => {
+    const response = await api.get(`${baseUrl}/all-coa`);
+    return response.data;
+  };
+
+  return { getEmployees, getCOA };
 });

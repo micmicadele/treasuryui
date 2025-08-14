@@ -6,7 +6,14 @@ import { onMounted, ref, reactive } from "vue";
 import { pcv_columns } from "./constants/columns";
 import { redirect } from "./constants/route-names.js";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
+import SelectDialog from "src/components/SelectDialog.vue";
+import { useLibraryStore } from "src/stores/library-store/library-store";
+import useAuthStore from "src/stores/auth-user/auth-store";
+import { useNotify } from "src/hooks/useNotify";
 
+const notify = useNotify();
+const libStore = useLibraryStore();
+const authStore = useAuthStore();
 const dump_rows = ref([]);
 const rows = ref([]);
 const $q = useQuasar();
@@ -14,10 +21,41 @@ const loading = ref(true);
 const filter = ref("");
 const pcvStore = usePCVStore();
 const link = redirect();
+const branches = ref([]);
+const today = new Date();
+const current_month = String(today.getMonth() + 1).padStart(2, "0"); // "08"
+const current_year = String(today.getFullYear());
+
+const dialog = reactive({
+  show: false,
+  title: "Select Branch",
+  action: null,
+  selected: null,
+});
+
+const handleOnSelectBranchDialog = () => {
+  dialog.show = true;
+  dialog.action = () => addNew();
+};
+
+const addNew = () => {
+  console.log(dialog.selected);
+  if (
+    dialog.selected == null ||
+    dialog.selected.value == null ||
+    dialog.selected.value == undefined ||
+    dialog.selected.value == ""
+  ) {
+    notify.showNotify("warning", "Please select branch.");
+    return;
+  }
+  link.add_page(dialog.selected.value);
+};
 
 onMounted(async () => {
-  dump_rows.value = await pcvStore.getAllPCV("01", "2025");
+  dump_rows.value = await pcvStore.getAllPCV(current_month, current_year);
   rows.value = dump_rows.value;
+  branches.value = await authStore.fetchBranchAccess();
   loading.value = false;
 });
 </script>
@@ -42,7 +80,7 @@ onMounted(async () => {
           icon="add"
           label="New"
           color="primary"
-          @click="link.add_page()"
+          @click="handleOnSelectBranchDialog"
         />
 
         <q-space />
@@ -77,4 +115,6 @@ onMounted(async () => {
       </template>
     </q-table>
   </PageWrapper>
+
+  <SelectDialog :dialog="dialog" :options="branches" />
 </template>
