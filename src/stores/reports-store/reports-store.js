@@ -107,7 +107,25 @@ export const useReportStore = defineStore(storeName, () => {
       console.log(error);
     }
   };
+  const getAccountDetials = async () => {
+    try {
+      const response = await api.get(`/treasury/getAccountCode`);
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  const save = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/save`, formData);
+      return response;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
   return {
+    getAccountDetials,
     getBranches,
     newRfv,
     printRfv,
@@ -117,5 +135,6 @@ export const useReportStore = defineStore(storeName, () => {
     getBankDetails,
     getPayTo,
     getCheckNumber,
+    save,
   };
 });

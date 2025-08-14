@@ -231,21 +231,6 @@ onMounted(async () => {
 
       <template v-slot:body-cell-actions="props">
         <q-td align="left">
-          <q-toggle
-            color="pink"
-            :model-value="!!Number(props.row.vatable)"
-            @update:model-value="
-              (val) => {
-                props.row.vatable = val ? 1 : 0;
-                updateVat(props.row.rfvnum, props.row.vatable);
-              }
-            "
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Vatable
-            </q-tooltip>
-          </q-toggle>
-
           <q-btn
             color="black"
             icon="print"
