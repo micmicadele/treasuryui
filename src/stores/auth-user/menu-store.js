@@ -1,6 +1,6 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
-import { checkData } from "src/hooks/useDateManipulation";
+import { checkData } from "src/hooks/useDataManipulation";
 
 export const useMenuStore = defineStore("menu-store", () => {
   const getDashboard = async () => {
