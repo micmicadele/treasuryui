@@ -12,7 +12,16 @@ export const useLibraryStore = defineStore("library-store", () => {
 
   const getCOA = async () => {
     const response = await api.get(`${baseUrl}/all-coa`);
-    return response.data;
+    const { data } = response;
+
+    if (data) {
+      const result = data.map((coa) => ({
+        AccountName: coa.acctcode + "|" + coa.acctname,
+        ...coa,
+      }));
+      return result;
+    }
+    return [];
   };
 
   const getBranches = async () => {
@@ -23,6 +32,5 @@ export const useLibraryStore = defineStore("library-store", () => {
     return [];
   };
 
-  return { getEmployees, getBranches,getCOA };
-
+  return { getEmployees, getBranches, getCOA };
 });

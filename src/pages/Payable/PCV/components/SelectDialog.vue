@@ -1,7 +1,7 @@
 <script setup>
-import CardContainer from "./CardContainer.vue";
 import { toRefs, reactive } from "vue";
-import SelectFilter from "./QForms/SelectFilter.vue";
+import CardContainer from "src/components/CardContainer.vue";
+import SelectFilter from "src/components/QForms/SelectFilter.vue";
 
 const props = defineProps({
   dialog: Object,
@@ -9,13 +9,12 @@ const props = defineProps({
 });
 
 const { dialog, options } = toRefs(props);
-console.log(options);
 const selectOptions = reactive({
-  label: "Bank Name",
+  label: "Branch",
   options: options,
   optionClone: options,
-  optionLabel: "label",
-  optionValue: "value",
+  optionLabel: "BrLoc",
+  optionValue: "BrCode",
   key: "selected",
   model: dialog,
 });
@@ -31,13 +30,12 @@ const selectOptions = reactive({
       </q-card-section>
       <div class="row">
         <SelectFilter
-          design="col-xs-12 col-md-3 q-px-sm text-h1 q-py-md"
+          design="col-xs-12 col-md-12 q-px-sm text-h1 q-py-md"
           :optionProps="selectOptions"
           icon="inventory_2"
           :single="false"
           :required="false"
         />
-
         <q-card-actions class="col-12" align="right">
           <q-btn
             dense

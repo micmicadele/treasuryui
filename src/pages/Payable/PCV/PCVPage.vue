@@ -1,15 +1,16 @@
 <script setup>
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
+import useAuthStore from "src/stores/auth-user/auth-store";
+import SelectDialog from "./components/SelectDialog.vue";
 import { useQuasar } from "quasar";
 import { onMounted, ref, reactive } from "vue";
 import { pcv_columns } from "./constants/columns";
 import { redirect } from "./constants/route-names.js";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
-import SelectDialog from "src/components/SelectDialog.vue";
 import { useLibraryStore } from "src/stores/library-store/library-store";
-import useAuthStore from "src/stores/auth-user/auth-store";
 import { useNotify } from "src/hooks/useNotify";
+import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 
 const notify = useNotify();
 const libStore = useLibraryStore();
@@ -39,23 +40,23 @@ const handleOnSelectBranchDialog = () => {
 };
 
 const addNew = () => {
-  console.log(dialog.selected);
+  const brcode = dialog.selected.BrCode;
   if (
     dialog.selected == null ||
-    dialog.selected.value == null ||
-    dialog.selected.value == undefined ||
-    dialog.selected.value == ""
+    brcode == undefined ||
+    brcode == null ||
+    brcode == ""
   ) {
     notify.showNotify("warning", "Please select branch.");
     return;
   }
-  link.add_page(dialog.selected.value);
+  link.add_page(brcode);
 };
 
 onMounted(async () => {
-  dump_rows.value = await pcvStore.getAllPCV(current_month, current_year);
-  rows.value = dump_rows.value;
-  branches.value = await authStore.fetchBranchAccess();
+  dump_rows.value = await pcvStore.getAllPCV("01", current_year);
+  rows.value = [...dump_rows.value];
+  branches.value = await libStore.getBranches();
   loading.value = false;
 });
 </script>
@@ -95,6 +96,70 @@ onMounted(async () => {
             <q-icon name="search" />
           </template>
         </q-input>
+
+        <BaseTableFilter>
+          <q-card style="min-width: 250px">
+            <q-card-section class="q-gutter-sm">
+              <!-- Branch Code -->
+              <q-select
+                dense
+                outlined
+                clearable
+                v-model="brCode"
+                :options="branches"
+                option-value="branch_code"
+                option-label="branch_location"
+                emit-value
+                map-options
+                label="Select Branch"
+                :null-value="null"
+              />
+
+              <!-- Date From -->
+              <q-input
+                clearable
+                dense
+                outlined
+                v-model="dateFrom"
+                mask="####-##-##"
+                placeholder="Date From"
+              >
+                <template v-slot:append>
+                  <q-icon name="event" class="cursor-pointer">
+                    <q-popup-proxy
+                      transition-show="scale"
+                      transition-hide="scale"
+                    >
+                      <q-date v-model="dateFrom" mask="YYYY-MM-DD" />
+                    </q-popup-proxy>
+                  </q-icon>
+                </template>
+              </q-input>
+
+              <!-- Date To -->
+              <q-input
+                clearable
+                dense
+                outlined
+                v-model="dateTo"
+                mask="####-##-##"
+                placeholder="Date To"
+              >
+                <template v-slot:append>
+                  <q-icon name="event" class="cursor-pointer">
+                    <q-popup-proxy
+                      transition-show="scale"
+                      transition-hide="scale"
+                    >
+                      <q-date v-model="dateTo" mask="YYYY-MM-DD" />
+                    </q-popup-proxy>
+                  </q-icon>
+                </template>
+              </q-input>
+            </q-card-section>
+            <q-separator />
+          </q-card>
+        </BaseTableFilter>
       </template>
 
       <template v-slot:body-cell-action="props">

@@ -13,6 +13,10 @@ const props = defineProps({
     type: String,
     default: "col-xs-12 col-md-12 q-px-sm",
   },
+  required: {
+    type: Boolean,
+    default: true,
+  },
   icon: {
     type: String,
     default: "checklist",
@@ -52,6 +56,7 @@ const setModel = (val) => {
 </script>
 <template>
   <q-select
+    v-if="required"
     filled
     bg-color="green-1"
     :class="design"
@@ -79,6 +84,42 @@ const setModel = (val) => {
         (val !== null && val !== undefined && val !== '') ||
         `${label} is Required`,
     ]"
+  >
+    <template v-if="icon != ''" v-slot:prepend>
+      <q-icon :name="icon" />
+    </template>
+
+    <template v-slot:no-option>
+      <q-item>
+        <q-item-section class="text-grey"> No results </q-item-section>
+      </q-item>
+    </template>
+  </q-select>
+
+  <q-select
+    v-else
+    filled
+    bg-color="green-1"
+    :class="design"
+    :options="options"
+    :label="label"
+    use-input
+    hide-selected
+    :input-class="fontSize"
+    :popup-content-class="fontSize"
+    fill-input
+    input-debounce="0"
+    v-model="model[key]"
+    :option-label="optionLabel"
+    :option-value="optionValue"
+    :emit-value="single"
+    :map-options="single"
+    @update:model-value="action"
+    @filter="filterFn"
+    @input-value="setModel"
+    lazy-rules
+    :loading="loading"
+    :readonly="loading || readonly"
   >
     <template v-if="icon != ''" v-slot:prepend>
       <q-icon :name="icon" />

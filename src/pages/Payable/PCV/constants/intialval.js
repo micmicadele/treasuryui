@@ -1,7 +1,3 @@
-import useAuthStore from "src/stores/auth-user/auth-store";
-const { getSessionStorage } = useAuthStore();
-const user_details = getSessionStorage();
-
 export const initval = {
   no: null,
   pcvnum: null,
@@ -17,7 +13,8 @@ export const initval = {
   cfpnum: null,
   payee: null,
   paytin: null,
-  preparedby: user_details.wname,
+  preparedby: null,
+  preparedpos: null,
   auditedby: null,
   checkedby: null,
   approvedby: null,
@@ -45,4 +42,9 @@ export const required_fields = {
   cfpnum: null,
   payee: null,
   paytin: null,
+};
+
+export const tax_data = {
+  tax_payer: null,
+  tin: null,
 };

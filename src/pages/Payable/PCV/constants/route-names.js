@@ -7,22 +7,25 @@ export const redirect = () => {
     return router.push({ name: "treasury-route-petty-cash-voucher-dashboard" });
   };
 
-  const add_page = (branch) => {
+  const add_page = (brcode) => {
     return router.push({
       name: "treasury-route-petty-cash-voucher-add",
-      params: { branch: branch },
+      params: { brcode: brcode },
     });
   };
 
-  const edit_page = (id) => {
+  const edit_page = (id, brcode) => {
     return router.push({
       name: "treasury-route-petty-cash-voucher-edit",
-      params: { id: id },
+      params: { id: id, brcode: brcode },
     });
   };
 
   const get_params = () => {
-    return router.currentRoute.value.params.id;
+    return {
+      id: router.currentRoute.value.params.id,
+      brcode: router.currentRoute.value.params.brcode,
+    };
   };
 
   return { dashboard_page, add_page, edit_page, get_params };

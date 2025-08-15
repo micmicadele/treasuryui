@@ -6,17 +6,27 @@ import InputForm from "src/components/QForms/InputForm.vue";
 import DialogForm from "src/components/QForms/DialogForm.vue";
 import CardContainer from "src/components/CardContainer.vue";
 import DatePicker from "src/components/QForms/DatePicker.vue";
+import TaxPayers from "./components/TaxPayers.vue";
 import { ptype } from "./constants/options";
 import { acct_columns, pcv_columns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
-import { tempval } from "./constants/intialval";
+import { tempval, tax_data } from "./constants/intialval";
+import { redirect } from "./constants/route-names";
+import { usePCVStore } from "src/stores/Payables/pcv-store";
 
+const { get_params } = redirect();
+const brcode = get_params().brcode;
 const libStore = useLibraryStore();
+const pcvStore = usePCVStore();
 const emps = ref([]);
 const rows = ref([]);
 const acctcodes = ref([]);
 const dump_acctcodes = ref([]);
 const loading = ref(false);
+const taxpayers = ref([]);
+const branches = ref([]);
+const tin_options = ref([]);
+const payers_option = ref([]);
 
 const props = defineProps({
   data: Object,
@@ -26,6 +36,10 @@ const { data, action } = toRefs(props);
 
 const showConfirmation = () => (confirmationData.show = true);
 
+const dialog = reactive({
+  show: false,
+});
+
 const confirmationData = reactive({
   show: false,
   action: action,
@@ -33,12 +47,22 @@ const confirmationData = reactive({
   title: "Save new bank?",
 });
 
+const optionAcctCode = reactive({
+  label: "Account Code",
+  options: acctcodes,
+  optionClone: acctcodes,
+  optionLabel: "AccountName",
+  optionValue: "AccountName",
+  key: "acctcode",
+  model: tempval,
+});
+
 const optionTaxPayers = reactive({
   label: "Supplier / Other",
-  options: [],
-  optionClone: [],
-  optionLabel: "regname",
-  optionValue: "tin",
+  options: taxpayers,
+  optionClone: taxpayers,
+  optionLabel: "RegName",
+  optionValue: "TIN",
   key: "paidto",
   model: data,
 });
@@ -51,16 +75,6 @@ const optionPurchaseType = reactive({
   optionValue: "value",
   key: "ptype",
   model: data,
-});
-
-const optionAcctCode = reactive({
-  label: "Account Code",
-  options: acctcodes,
-  optionClone: acctcodes,
-  optionLabel: "acctcode",
-  optionValue: "acctcode",
-  key: "acctcode",
-  model: tempval,
 });
 
 // signatories
@@ -104,16 +118,60 @@ const optionApp = reactive({
   model: data,
 });
 
-const handleAcctCodeOnChange = () => {};
+const handleAcctCodeOnChange = (e) => {
+  const account_details = e.AccountName.split("|");
+  data.value.acctcode = account_details[0];
+  data.value.acctname = account_details[1];
+};
 
-const handleBranchOnChange = () => {};
+const handleTaxList = () => {
+  dialog.show = true;
+  dialog.title = "Tax Payer";
+  dialog.action = null;
+};
 
-const handleTaxList = () => {};
+// get signs
+const getPreviousSignatories = async () => {
+  const signs = await pcvStore.getPreviousSignatory(get_params().brcode);
+
+  const {
+    preparedby,
+    preparedpos,
+    checkedby,
+    auditedby,
+    approvedby,
+    checkedpos,
+    auditedpos,
+    approvedpos,
+  } = signs;
+
+  // data.value.preparedby = preparedby;
+  // data.value.preparedpos = preparedpos;
+  data.value.checkedby = checkedby;
+  data.value.auditedby = auditedby;
+  data.value.approvedby = approvedby;
+  data.value.checkedpos = checkedpos;
+  data.value.auditedpos = auditedpos;
+  data.value.approvedpos = approvedpos;
+};
+
+// get account codes
+const getAccountCodes = async () => {
+  dump_acctcodes.value = await libStore.getCOA();
+  branches.value = await libStore.getBranches();
+
+  const brach_details = branches.value.find((item) => item.BrCode == brcode);
+  if (brach_details.Company == "EGMPC") {
+    acctcodes.value = dump_acctcodes.value.filter((item) => item.status == 1);
+  }
+};
 
 onMounted(async () => {
   emps.value = await libStore.getEmployees();
-  dump_acctcodes.value = await libStore.getCOA();
-  acctcodes.value = dump_acctcodes.value;
+  taxpayers.value = await pcvStore.getTaxPayers();
+
+  await getAccountCodes();
+  await getPreviousSignatories();
 });
 </script>
 <template>
@@ -126,6 +184,7 @@ onMounted(async () => {
         id="pcvnumber"
         :required="true"
         icon="tag"
+        readonly
       />
       <InputForm
         design="col-xs-12 col-md-6 q-px-sm"
@@ -142,6 +201,7 @@ onMounted(async () => {
         id="brcode"
         :required="true"
         icon="location_on"
+        readonly
       />
 
       <DatePicker
@@ -163,6 +223,7 @@ onMounted(async () => {
         id="payto"
         :required="false"
         icon="person"
+        readonly
       />
       <InputForm
         design="col-xs-12 col-md-4 q-pa-sm "
@@ -171,6 +232,7 @@ onMounted(async () => {
         id="paytin"
         :required="false"
         icon="badge"
+        readonly
       />
 
       <div class="col-xs-12 col-md-2 q-pa-sm" align="center">
@@ -207,15 +269,7 @@ onMounted(async () => {
   </CardContainer>
 
   <CardContainer>
-    <div class="row">
-      <InputForm
-        design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
-        label="Account Code"
-        :model="data"
-        id="acctcode"
-        :required="false"
-        icon="data_object"
-      />
+    <div class="row justify-center">
       <SelectFilter
         design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
         :optionProps="optionAcctCode"
@@ -226,9 +280,8 @@ onMounted(async () => {
         :loading="loading"
       />
       <SelectFilter
-        design="col-xs-12 col-md-3 q-px-sm text-h1 q-py-md"
+        design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
         :optionProps="optionTaxPayers"
-        :action="handleBranchOnChange"
         icon="inventory_2"
         :single="false"
         :required="false"
@@ -238,16 +291,17 @@ onMounted(async () => {
         design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
         label="Account Name"
         :model="data"
-        id="acctcode"
+        id="acctname"
         :required="false"
         icon="account_circle"
+        readonly
       />
       <SelectFilter
-        design="col-xs-12 col-md-3 q-px-sm text-h1 q-pt-md q-py-md"
+        design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
         :optionProps="optionPurchaseType"
-        :action="handleBranchOnChange"
-        icon="border_all"
+        icon="inventory_2"
         :single="false"
+        :required="false"
         :loading="loading"
       />
       <InputForm
@@ -255,33 +309,46 @@ onMounted(async () => {
         label="Tax"
         :model="data"
         id="tax_desc"
+        placeholder="0"
         :required="false"
         icon="receipt"
       />
       <InputForm
         design="col-xs-12 col-md-3 q-px-sm text-h1 q-pt-md q-py-md"
         label="Gross"
+        placeholder="0"
         :model="data"
         id="gross"
         :required="false"
         icon="local_atm"
       />
       <InputForm
-        design="col-xs-12 col-md-3 q-px-sm text-h1 q-pt-md q-py-md"
+        design="col-xs-12 col-md-2 q-px-sm text-h1 q-pt-md q-py-md"
         label="Debit"
+        placeholder="0"
         :model="data"
         id="debit"
         :required="false"
         icon="local_atm"
       />
       <InputForm
-        design="col-xs-12 col-md-3 q-px-sm text-h1 q-pt-md q-py-md"
+        design="col-xs-12 col-md-2 q-px-sm text-h1 q-pt-md q-py-md"
         label="Credit"
+        placeholder="0"
         :model="data"
         id="credit"
         :required="false"
         icon="local_atm"
       />
+      <div class="col-1 q-mt-sm q-pa-sm" align="center">
+        <q-btn
+          align="right"
+          class="q-pa-md"
+          color="accent"
+          icon="add"
+          @click="handleTaxList"
+        />
+      </div>
     </div>
 
     <q-table
@@ -301,8 +368,8 @@ onMounted(async () => {
       <SelectFilter
         design="col-xs-12 col-md-3 q-px-sm text-h1 q-py-md"
         :optionProps="optionPrep"
-        :action="handleBranchOnChange"
         icon="person_pin"
+        :hint="data.preparedpos"
         :single="false"
         :required="false"
         :readonly="true"
@@ -312,7 +379,7 @@ onMounted(async () => {
       <SelectFilter
         design="col-xs-12 col-md-3 q-px-sm text-h1 q-py-md"
         :optionProps="optionChk"
-        :action="handleBranchOnChange"
+        :hint="data.checkedpos"
         icon="person_pin"
         :single="false"
         :required="false"
@@ -322,7 +389,7 @@ onMounted(async () => {
       <SelectFilter
         design="col-xs-12 col-md-3 q-px-sm text-h1 q-py-md"
         :optionProps="optionAud"
-        :action="handleBranchOnChange"
+        :hint="data.auditedpos"
         icon="person_pin"
         :single="false"
         :required="false"
@@ -332,8 +399,8 @@ onMounted(async () => {
       <SelectFilter
         design="col-xs-12 col-md-3 q-px-sm text-h1 q-py-md"
         :optionProps="optionApp"
-        :action="handleBranchOnChange"
         icon="person_pin"
+        :hint="data.approvedpos"
         :single="false"
         :required="false"
         :loading="loading"
@@ -350,5 +417,6 @@ onMounted(async () => {
     </div>
   </CardContainer>
 
+  <TaxPayers :dialog="dialog" :data="tax_data" :options="taxpayers" />
   <DialogForm :dialogData="confirmationData" />
 </template>
