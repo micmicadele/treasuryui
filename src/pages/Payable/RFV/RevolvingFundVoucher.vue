@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import PageContainer from "src/components/PageContainer.vue";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, ref, watch, reactive } from "vue";
 import { useReportStore } from "src/stores/reports-store/reports-store";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
 import { useQuasar } from "quasar";
@@ -50,10 +50,10 @@ const filteredRows = computed(() => {
     String(row.rfvnum).toLowerCase().includes(filter.value.toLowerCase())
   );
 });
-const printRfv = async (row) => {
+const confirmAction = async (action, row) => {
   $q.dialog({
     title: "Confirm Action",
-    message: `Are you sure you want to print this Official Receipt?`,
+    message: `Are you sure you want to ${action} this Official Receipt?`,
     cancel: true,
     persistent: true,
     ok: {
@@ -62,20 +62,19 @@ const printRfv = async (row) => {
       color: "green",
     },
   }).onOk(async () => {
-    try {
-      loadingPrint.value = true; // start loading
+    switch (action) {
+      case "edit":
+        loadingPrint.value = true; // start loading
+        routeTo.edit_page(row);
 
-      const blob = await reportStore.printRfv(row.rfvnum, row.brcode);
-      const fileURL = URL.createObjectURL(blob);
-      window.open(fileURL, "_blank");
-    } catch (error) {
-      console.error("Error printing RFV:", error);
-      $q.notify({
-        type: "negative",
-        message: "Failed to print RFV",
-      });
-    } finally {
-      loadingPrint.value = false; // stop loading AFTER print
+        loadingPrint.value = false;
+        break;
+      case "print":
+        loadingPrint.value = true; // start loading
+
+        await reportStore.printRfv(row.rfvnum, row.brcode);
+        loadingPrint.value = false;
+        break;
     }
   });
 };
@@ -115,7 +114,6 @@ onMounted(async () => {
 <template>
   <PageContainer>
     <q-table
-      class="my-sticky-header-column-table"
       style="height: 550px"
       :dense="$q.screen.lt.md"
       :rows="filteredRows"
@@ -233,10 +231,21 @@ onMounted(async () => {
             icon="print"
             dense
             flat
-            @click="printRfv(props.row)"
+            @click="confirmAction('print', props.row)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Print RFV
+            </q-tooltip>
+          </q-btn>
+          <q-btn
+            color="black"
+            icon="edit"
+            dense
+            flat
+            @click="confirmAction('edit', props.row)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Edit RFV
             </q-tooltip>
           </q-btn>
         </q-td>

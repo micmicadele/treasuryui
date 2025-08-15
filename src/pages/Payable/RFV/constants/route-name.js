@@ -9,6 +9,11 @@ export const redirect = () => {
   const dashboard_page = () => {
     return router.push({ name: "treasury-route-rfv" });
   };
-
-  return { add_page, dashboard_page };
+  const edit_page = (row) => {
+    return router.push({
+      name: "treasury-route-revolving-fund-voucher-edit",
+      query: row,
+    });
+  };
+  return { add_page, dashboard_page, edit_page };
 };

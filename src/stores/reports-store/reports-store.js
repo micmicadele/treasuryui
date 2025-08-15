@@ -54,11 +54,26 @@ export const useReportStore = defineStore(storeName, () => {
         { responseType: "blob" }
       );
 
-      return new Blob([response.data], { type: "application/pdf" });
+      const blob = new Blob([response.data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const filename = `RFV_${brCode}_${rfvNum}.pdf`;
+
+      const newTab = window.open(url, "_blank");
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      setTimeout(() => window.URL.revokeObjectURL(url), 10000);
     } catch (error) {
       console.error("Print error:", error);
     }
   };
+
   const updateVat = async (rfvNumber, vatVal) => {
     try {
       const response = await api.post(`/treasury/updateVat`, {
@@ -118,7 +133,7 @@ export const useReportStore = defineStore(storeName, () => {
   const save = async (formData) => {
     try {
       const response = await api.post(`/treasury/save`, formData);
-      return response;
+      return response.data;
     } catch (error) {
       console.log(error);
     }

@@ -28,6 +28,15 @@ export const columns = [
     sortable: true,
   },
   {
+    name: "recipient",
+    required: true,
+    label: "Recipient",
+    field: "recipient",
+    align: /** @type {"left"} */ ("left"),
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
     name: "rfvdate",
     required: true,
     label: "RFVDate",

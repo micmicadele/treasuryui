@@ -167,18 +167,23 @@ const validateDetailsBeforeSave = () => {
 };
 
 const SaveDetails = async () => {
-  // if (!validateDetailsBeforeSave()) return;
+  loading.value = true;
 
-  // loading.value = true;
   try {
-    await reportStore.save(details.value);
-    $q.notify({ type: "positive", message: "RFV saved successfully!" });
-
-    // Reset form after save
-    resetForm();
+    const response = await reportStore.save(details.value);
+    if (response?.message === "RFV saved successfully!") {
+      $q.notify({ type: "positive", message: response.message });
+      resetForm();
+    } else {
+      $q.notify({
+        type: "negative",
+        message: response?.message || "An error occurred.",
+      });
+    }
   } catch (error) {
-    console.error(error);
-    $q.notify({ type: "negative", message: "Failed to save RFV" });
+    const msg =
+      error.response?.data?.message || "An error occurred while saving.";
+    $q.notify({ type: "negative", message: msg });
   } finally {
     loading.value = false;
   }
@@ -220,6 +225,10 @@ const getSignatories = async () => {
   details.value.checkedby = signatories.data.checkedby || "";
   details.value.auditedby = signatories.data.auditedby || "";
   details.value.approvedby = signatories.data.approvedby || "";
+  details.value.preparedbyPos = signatories.data.preparedpos || "";
+  details.value.checkedbyPos = signatories.data.checkedpos || "";
+  details.value.auditedbyPos = signatories.data.auditedpos || "";
+  details.value.approvedbyPos = signatories.data.approvedpos || "";
   return signatories;
 };
 const getBankDetails = async () => {
@@ -272,8 +281,11 @@ const filterPaidTo = (val, update) => {
 watch(
   () => details.value.PayTo,
   (newVal) => {
-    const selected = payToList.value.find((p) => p.TIN === newVal);
+    const selected = payToList.value.find((p) => p.RegName === newVal);
     if (selected) {
+      console.log(selected.TIN);
+      console.log(selected.RegName);
+
       details.value.TIN = selected.TIN;
     } else {
       details.value.TIN = "";
@@ -466,7 +478,7 @@ onMounted(async () => {
           use-input
           input-debounce="0"
           option-label="RegName"
-          option-value="TIN"
+          option-value="RegName"
           emit-value
           map-options
           :options="filteredPayTo"
