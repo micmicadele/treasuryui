@@ -21,35 +21,41 @@ const handleAdd = () => {
         :model="select"
         :id="formdata.various ? select.chcknumber : select.dvnumber"
         :label="formdata.various ? 'Check Number' : 'Dv Number'"
-        design="col-xs-12 col-md-6 q-px-sm"
+        design="col-xs-12 col-md-6 q-px-sm q-my-xs"
       />
       <InputForm
         :model="select"
         id="payee"
         label="Payee"
-        design="col-xs-12 col-md-6 q-px-sm"
+        design="col-xs-12 col-md-6 q-px-sm q-my-xs"
       />
       <InputForm
         :model="select"
         id="dvamount"
         label="Dv Amount"
-        design="col-xs-12 col-md-4 q-px-sm"
+        design="col-xs-12 col-md-4 q-px-sm q-my-xs"
       />
       <InputForm
         :model="select"
         id="checkamount"
         label="Check Amount"
-        design="col-xs-12 col-md-4 q-px-sm"
+        design="col-xs-12 col-md-4 q-px-sm q-my-xs"
       />
       <InputForm
         :model="select"
         id="paidamount"
         label="Paid Amount"
-        design="col-xs-12 col-md-4 q-px-sm"
+        design="col-xs-12 col-md-4 q-px-sm q-my-xs"
       />
     </div>
     <div align="right">
-      <BaseButton :flat="false" icon="Add" label="Add" @click="handleAdd" />
+      <BaseButton
+        design="q-px-sm q-py-xs q-mx-sm"
+        :flat="false"
+        icon="add"
+        label="Add"
+        @click="handleAdd"
+      />
     </div>
   </CardContainer>
 </template>

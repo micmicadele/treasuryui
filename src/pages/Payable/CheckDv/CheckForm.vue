@@ -28,6 +28,12 @@ const handleSave = async () => {
   <FormBody :formdata="formdata" @add="handleAdd" />
   <FormTable :formdata="formdata" @delete="handleDelete" />
   <div align="right">
-    <BaseButton icon="save" label="Save" @click="handleSave" />
+    <BaseButton
+      design="q-px-md q-py-xs q-my-sm"
+      :flat="false"
+      icon="save"
+      label="Save"
+      @click="handleSave"
+    />
   </div>
 </template>
