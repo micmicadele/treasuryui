@@ -24,6 +24,7 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
           CheckAmount: checkData(parseFloat(info.CheckAmount)),
           status: status[parseInt(info.CheckStatus)],
           CheckStatus: parseInt(info.CheckStatus),
+          Payee: checkData(info.Payee),
         };
       });
     } catch (e) {

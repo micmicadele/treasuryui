@@ -45,6 +45,15 @@ export const dashboard_column = [
     sortable: true,
   },
   {
+    name: "Payee",
+    required: true,
+    label: "Payee",
+    align: "left",
+    field: "Payee",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
     name: "CheckDate",
     required: true,
     label: "Check Date",
