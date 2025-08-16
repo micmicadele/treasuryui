@@ -1,39 +1,31 @@
 <script setup>
-import { toRefs, reactive, onMounted } from "vue";
-import SelectFilter from "src/components/QForms/SelectFilter.vue";
+import { toRefs, reactive, onMounted, ref } from "vue";
+import FilterTaxPayer from "./FilterTaxPayer.vue";
 import InputForm from "src/components/QForms/InputForm.vue";
 import CardContainer from "src/components/CardContainer.vue";
 
 const props = defineProps({
   dialog: Object,
   data: Object,
-  options: Object,
 });
-const { dialog, data, options } = toRefs(props);
-
-const temp = reactive({
-  Tin: null,
-  RegName: null,
-});
+const { dialog, data } = toRefs(props);
 
 const optionTin = reactive({
   label: "Tin Number",
-  options: options,
-  optionClone: options,
-  optionLabel: "RegName",
-  optionValue: "RegName",
-  key: "Tin",
-  model: temp,
+  filter_by: "tin",
+  optionLabel: "TIN",
+  optionValue: "TIN",
+  key: "TIN",
+  model: data,
 });
 
 const optionTaxPayers = reactive({
   label: "Tax Payer Name",
-  options: options,
-  optionClone: options,
+  filter_by: "name",
   optionLabel: "RegName",
   optionValue: "RegName",
   key: "RegName",
-  model: temp,
+  model: data,
 });
 </script>
 <template>
@@ -46,14 +38,14 @@ const optionTaxPayers = reactive({
 
       <div class="row">
         <p class="text-bold col-sm-12 col-md-12">Find by:</p>
-        <SelectFilter
+        <FilterTaxPayer
           design="col-xs-12 col-md-6 q-px-sm q-pt-md q-py-md"
           :optionProps="optionTin"
           icon="tag"
           :single="false"
           :required="false"
         />
-        <SelectFilter
+        <FilterTaxPayer
           design="col-xs-12 col-md-6 q-px-sm q-pt-md q-py-md"
           :optionProps="optionTaxPayers"
           icon="account_circle"

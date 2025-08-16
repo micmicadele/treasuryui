@@ -1,12 +1,13 @@
 <script setup>
-import { onMounted, ref, reactive, toRefs } from "vue";
+import { onMounted, ref, reactive, toRefs, watch } from "vue";
 
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import InputForm from "src/components/QForms/InputForm.vue";
 import DialogForm from "src/components/QForms/DialogForm.vue";
 import CardContainer from "src/components/CardContainer.vue";
 import DatePicker from "src/components/QForms/DatePicker.vue";
-import TaxPayers from "./components/TaxPayers.vue";
+import TaxPayersDialog from "./components/TaxPayersDialog.vue";
+import FilterTaxPayer from "./components/FilterTaxPayer.vue";
 import { ptype } from "./constants/options";
 import { acct_columns, pcv_columns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
@@ -14,11 +15,14 @@ import { tempval, tax_data } from "./constants/intialval";
 import { redirect } from "./constants/route-names";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
 
+const temp_val = reactive({ ...tempval });
+const tax_value = reactive({ ...tax_data });
 const { get_params } = redirect();
 const brcode = get_params().brcode;
 const libStore = useLibraryStore();
 const pcvStore = usePCVStore();
 const emps = ref([]);
+const dump_taxpayers = ref([]);
 const rows = ref([]);
 const acctcodes = ref([]);
 const dump_acctcodes = ref([]);
@@ -54,13 +58,12 @@ const optionAcctCode = reactive({
   optionLabel: "AccountName",
   optionValue: "AccountName",
   key: "acctcode",
-  model: tempval,
+  model: temp_val,
 });
 
 const optionTaxPayers = reactive({
   label: "Supplier / Other",
-  options: taxpayers,
-  optionClone: taxpayers,
+  filter_by: "name",
   optionLabel: "RegName",
   optionValue: "TIN",
   key: "paidto",
@@ -168,7 +171,8 @@ const getAccountCodes = async () => {
 
 onMounted(async () => {
   emps.value = await libStore.getEmployees();
-  taxpayers.value = await pcvStore.getTaxPayers();
+  dump_taxpayers.value = await pcvStore.getTaxPayers();
+  taxpayers.value = dump_taxpayers.value;
 
   await getAccountCodes();
   await getPreviousSignatories();
@@ -279,13 +283,12 @@ onMounted(async () => {
         :required="false"
         :loading="loading"
       />
-      <SelectFilter
+      <FilterTaxPayer
         design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
         :optionProps="optionTaxPayers"
         icon="inventory_2"
         :single="false"
         :required="false"
-        :loading="loading"
       />
       <InputForm
         design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
@@ -417,6 +420,6 @@ onMounted(async () => {
     </div>
   </CardContainer>
 
-  <TaxPayers :dialog="dialog" :data="tax_data" :options="taxpayers" />
+  <TaxPayersDialog :dialog="dialog" :data="tax_value" />
   <DialogForm :dialogData="confirmationData" />
 </template>

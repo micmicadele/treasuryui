@@ -45,6 +45,6 @@ export const required_fields = {
 };
 
 export const tax_data = {
-  tax_payer: null,
-  tin: null,
+  RegName: null,
+  TIN: null,
 };

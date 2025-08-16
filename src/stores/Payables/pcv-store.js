@@ -59,8 +59,10 @@ export const usePCVStore = defineStore(storeName, () => {
     }
   };
 
-  const getTaxPayers = async () => {
-    const response = await api.get(`${baseUrl}/utilities/tax-payers`);
+  const getTaxPayers = async (filter, search) => {
+    const response = await api.get(
+      `${baseUrl}/utilities/tax-payers/filter-by-${filter}/search-${search}`
+    );
     return response.data;
   };
 
