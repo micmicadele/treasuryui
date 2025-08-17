@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, reactive, toRefs, watch } from "vue";
+import { onMounted, ref, reactive, toRefs, watch, computed } from "vue";
 
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import InputForm from "src/components/QForms/InputForm.vue";
@@ -14,7 +14,12 @@ import { useLibraryStore } from "src/stores/library-store/library-store";
 import { tempval, tax_data } from "./constants/intialval";
 import { redirect } from "./constants/route-names";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
+import { useNotify } from "src/hooks/useNotify";
+import { formatData } from "src/hooks/DataFormatter";
 
+const { ParseCurrency } = formatData();
+const notify = useNotify();
+const company = ref("");
 const temp_val = reactive({ ...tempval });
 const tax_value = reactive({ ...tax_data });
 const { get_params } = redirect();
@@ -31,6 +36,7 @@ const taxpayers = ref([]);
 const branches = ref([]);
 const tin_options = ref([]);
 const payers_option = ref([]);
+const focus_gross_field = ref(false);
 
 const props = defineProps({
   data: Object,
@@ -65,9 +71,9 @@ const optionTaxPayers = reactive({
   label: "Supplier / Other",
   filter_by: "name",
   optionLabel: "RegName",
-  optionValue: "TIN",
+  optionValue: "custom_value",
   key: "paidto",
-  model: data,
+  model: temp_val,
 });
 
 const optionPurchaseType = reactive({
@@ -77,7 +83,7 @@ const optionPurchaseType = reactive({
   optionLabel: "label",
   optionValue: "value",
   key: "ptype",
-  model: data,
+  model: temp_val,
 });
 
 // signatories
@@ -121,10 +127,134 @@ const optionApp = reactive({
   model: data,
 });
 
+function entriesValidation() {
+  if (temp_val.acctname.length <= 0) {
+    notify.showNotify("warning", "Please provide a proper account code!");
+    return;
+  }
+  if (temp_val.debit <= 0 && temp_val.credit <= 0) {
+    notify.showNotify("warning", "Debit or Credit?");
+    return;
+  }
+  if (temp_val.debit > 0 && temp_val.credit > 0) {
+    notify.showNotify("warning", "Debit or Credit?");
+    return;
+  }
+  if (temp_val.acctcode == WTPC || temp_val.acctcode == WTPE) {
+    if (temp_val.paidtin.length <= 0) {
+      notify.showNotify("warning", "Unknown tax payer!");
+      return;
+    }
+  }
+
+  if (temp_val.acctcode == ITAX) {
+    if (temp_val.paidtin.length <= 0) {
+      notify.showNotify("warning", "Unknown tax payer!");
+      return;
+    }
+    if (data.value.ptype.length <= 0) {
+      notify.showNotify("warning", "Please provide type of purchase!");
+      return;
+    }
+  }
+  if (
+    (temp_val.acctcode == ITAX ||
+      temp_val.acctcode == WTPC ||
+      temp_val.acctcode == WTPE) &&
+    temp_val.gross <= 0
+  ) {
+    notify.showNotify("warning", "Please provide gross amount!");
+    focus_gross_field.value = true;
+    return;
+  }
+}
+
+const handleAddEntry = () => {
+  entriesValidation();
+};
+
 const handleAcctCodeOnChange = (e) => {
   const account_details = e.AccountName.split("|");
   data.value.acctcode = account_details[0];
   data.value.acctname = account_details[1];
+};
+
+function getVouchersPayable() {
+  const totalDebit = data.value.pcvbody.reduce(
+    (sum, item) => sum + (parseFloat(item.debit) || 0),
+    0
+  );
+  const totalCredit = data.value.pcvbody.reduce(
+    (sum, item) => sum + (parseFloat(item.credit) || 0),
+    0
+  );
+
+  temp_val.credit = parseFloat(totalDebit - totalCredit).toFixed(2);
+}
+
+const taxDescOnBlur = () => {
+  if (
+    data.value.acctcode == temp_val.WTPC ||
+    data.value.acctcode == temp_val.WTPE
+  ) {
+    if (data.value.paidto == "") {
+      notify.showNotify("warning", "Please select a Supplier!");
+      data.value.tax_desc = "";
+    }
+  }
+};
+
+const totals = computed(() => ({
+  debit: data.value.pcvbody.reduce(
+    (sum, row) => sum + Number(row.debit || 0),
+    0
+  ),
+
+  credit: data.value.pcvbody.reduce(
+    (sum, row) => sum + Number(row.credit || 0),
+    0
+  ),
+
+  gross: data.value.pcvbody.reduce(
+    (sum, row) => sum + Number(row.gross || 0),
+    0
+  ),
+}));
+
+const paidToOnBlur = () => {
+  data.value.paidtin = "";
+  var thisval = $(this).val().split("|");
+  if (thisval[1].length > 0) {
+    $("#paidtin").val(thisval[1]);
+  }
+};
+
+const handleAcctCodeBlur = () => {
+  let totaldebit = 0;
+  let totalcredit = 0;
+
+  // Default for EGMPC
+  temp_val.vpcode = "200 100";
+  temp_val.ITAX = "100 500-01";
+  temp_val.WTPC = "200 500-03";
+  temp_val.WTPE = "200 500-04";
+
+  if (
+    company.value == "KIA" ||
+    company.value == "VENTURES" ||
+    company.value == "CREMATORY"
+  ) {
+    temp_val.vpcode = "200 200";
+    temp_val.ITAX = "100 500-04";
+    temp_val.WTPC = "200 400-03";
+    temp_val.WTPE = "200 400-04";
+  }
+
+  temp_val.acctname = "";
+
+  if (temp_val.acctcode == temp_val.vpcode) {
+    getVouchersPayable();
+  }
 };
 
 const handleTaxList = () => {
@@ -163,8 +293,9 @@ const getAccountCodes = async () => {
   dump_acctcodes.value = await libStore.getCOA();
   branches.value = await libStore.getBranches();
 
-  const brach_details = branches.value.find((item) => item.BrCode == brcode);
-  if (brach_details.Company == "EGMPC") {
+  const branch_details = branches.value.find((item) => item.BrCode == brcode);
+  company.value = branch_details.Company;
+  if (company.value == "EGMPC") {
     acctcodes.value = dump_acctcodes.value.filter((item) => item.status == 1);
   }
 };
@@ -278,6 +409,7 @@ onMounted(async () => {
         design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
         :optionProps="optionAcctCode"
         :action="handleAcctCodeOnChange"
+        @blur="handleAcctCodeBlur"
         icon="data_object"
         :single="false"
         :required="false"
@@ -286,6 +418,7 @@ onMounted(async () => {
       <FilterTaxPayer
         design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
         :optionProps="optionTaxPayers"
+        @blur="paidToOnBlur"
         icon="inventory_2"
         :single="false"
         :required="false"
@@ -312,6 +445,7 @@ onMounted(async () => {
         label="Tax"
         :model="data"
         id="tax_desc"
+        @blur="taxDescOnBlur"
         placeholder="0"
         :required="false"
         icon="receipt"
@@ -321,6 +455,7 @@ onMounted(async () => {
         label="Gross"
         placeholder="0"
         :model="data"
+        :autofocus="focus_gross_field"
         id="gross"
         :required="false"
         icon="local_atm"
@@ -361,9 +496,27 @@ onMounted(async () => {
       :loading="loading"
       :rows-per-page-options="[10, 20, 30, 40, 50]"
       no-data-label="No Records available."
-      hide-bottom
       class="q-mt-md q-mb-xl"
     >
+      <template v-slot:bottom-row>
+        <q-tr>
+          <q-td colspan="5" class="text-bold text-right">TOTAL: </q-td>
+
+          <q-td width="100px" class="text-right text-bold">
+            {{ ParseCurrency(totals.gross) }}
+          </q-td>
+
+          <q-td width="100px" class="text-right text-bold">
+            {{ ParseCurrency(totals.debit) }}
+          </q-td>
+
+          <q-td width="100px" class="text-right text-bold">
+            {{ ParseCurrency(totals.credit) }}
+          </q-td>
+
+          <q-td width="100px" class="text-right"> </q-td>
+        </q-tr>
+      </template>
     </q-table>
 
     <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Signatories</p>

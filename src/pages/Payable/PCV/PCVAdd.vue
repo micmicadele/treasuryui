@@ -28,6 +28,23 @@ const validateFields = () => {
     });
     return;
   }
+
+  const totalDebit = data.pcvbody.reduce(
+    (sum, item) => sum + (parseFloat(item.debit) || 0),
+    0
+  );
+  const totalCredit = data.pcvbody.reduce(
+    (sum, item) => sum + (parseFloat(item.credit) || 0),
+    0
+  );
+
+  if (totalDebit != totalCredit) {
+    $q.dialog({
+      title: "Entries Error",
+      message:
+        "The total Debit and Credit amounts must be equal. Please review your entries.",
+    });
+  }
 };
 
 const storeBank = async () => {

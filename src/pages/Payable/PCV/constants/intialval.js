@@ -1,4 +1,5 @@
 export const initval = {
+  pcvbody: [],
   no: null,
   pcvnum: null,
   pcvamount: null,
@@ -26,6 +27,14 @@ export const tempval = {
   gross: null,
   debit: null,
   credit: null,
+  paidto: null,
+  paidtin: null,
+  ptype: null,
+
+  vpcode: null,
+  WTPC: null,
+  WTPE: null,
+  ITAX: null,
 };
 
 export const required_fields = {
