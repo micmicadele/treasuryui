@@ -1,33 +1,65 @@
 <script setup>
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
-import { ref, reactive, toRefs } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import RFVForm from "./RFVForm.vue";
 import LoadingComponent from "src/components/LoadingComponent.vue";
-import moment from "moment";
 import { redirect } from "./constants/route-name";
 import { useRoute } from "vue-router";
-const loading = ref(false);
+import { useReportStore } from "src/stores/reports-store/reports-store";
 
+const loading = ref(false);
 const { dashboard_page } = redirect();
 const route = useRoute();
-const row = route;
-const fetchDetails = () => {
-  rfvNumber = row.query.rfvnum;
-  rfvDate = row.query.rfvdate;
+const reportStore = useReportStore();
+
+const rfvDetails = reactive({});
+
+const fetchDetails = async () => {
+  loading.value = true;
+  const rfvNumber = route.query.rfvnum;
+  const rfvDate = route.query.rfvdate;
+  const brCode = route.query.brcode;
+
+  try {
+    const response = await reportStore.fetchRowData({
+      rfvNum: rfvNumber,
+      rfvDate: rfvDate,
+      brcode: brCode,
+    });
+
+    Object.keys(rfvDetails).forEach((key) => delete rfvDetails[key]);
+    Object.assign(rfvDetails, response);
+  } catch (err) {
+    console.error("Failed to fetch RFV details:", err);
+  } finally {
+    loading.value = false;
+  }
+};
+const updateRFV = async () => {
+  console.log("Details to update:", rfvDetails);
+
+  try {
+    const response = await reportStore.updateRFV(rfvDetails);
+    if (response?.message === "RFV updated successfully!") {
+      $q.notify({ type: "positive", message: response.message });
+    } else {
+      $q.notify({
+        type: "negative",
+        message: response?.message || "An error occurred while updating.",
+      });
+    }
+  } catch (err) {
+    const msg =
+      err.response?.data?.message || "An error occurred while updating RFV.";
+    $q.notify({ type: "negative", message: msg });
+    console.error(err);
+  }
 };
 
-const props = defineProps({
-  details: {
-    type: Object,
-    required: true,
-  },
-  action: {
-    type: Function,
-    required: true,
-  },
+onMounted(() => {
+  fetchDetails();
 });
-const { details } = toRefs(props);
 </script>
 <template>
   <PageWrapper>
@@ -45,6 +77,9 @@ const { details } = toRefs(props);
         <PageTitle />
       </div>
     </div>
-    <!-- <RFVForm :details="details" /> -->
+
+    <LoadingComponent v-if="loading" :isSubmitting="loading" />
+
+    <RFVForm v-else :details="rfvDetails" :action="updateRFV" label="Update" />
   </PageWrapper>
 </template>

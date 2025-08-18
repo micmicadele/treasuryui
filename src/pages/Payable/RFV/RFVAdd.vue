@@ -34,6 +34,30 @@ const details = reactive({
   Description: "",
   Accounts: [],
 });
+const SaveDetails = async () => {
+  // await props.action();
+  // loading.value = true;
+  console.log(details.value);
+
+  // try {
+  //   const response = await reportStore.save(details.value);
+  //   if (response?.message === "RFV saved successfully!") {
+  //     $q.notify({ type: "positive", message: response.message });
+  //     resetForm();
+  //   } else {
+  //     $q.notify({
+  //       type: "negative",
+  //       message: response?.message || "An error occurred.",
+  //     });
+  //   }
+  // } catch (error) {
+  //   const msg =
+  //     error.response?.data?.message || "An error occurred while saving.";
+  //   $q.notify({ type: "negative", message: msg });
+  // } finally {
+  //   loading.value = false;
+  // }
+};
 </script>
 <template>
   <PageWrapper>
@@ -51,7 +75,7 @@ const details = reactive({
         <PageTitle />
       </div>
     </div>
-    <RFVForm :details="details" :action="saveRFV" />
+    <RFVForm :details="details" :action="SaveDetails" label="Save" />
     <LoadingComponent :isSubmitting="loading" />
   </PageWrapper>
 </template>

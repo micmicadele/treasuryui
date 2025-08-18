@@ -53,7 +53,7 @@ const filteredRows = computed(() => {
 const confirmAction = async (action, row) => {
   $q.dialog({
     title: "Confirm Action",
-    message: `Are you sure you want to ${action} this Official Receipt?`,
+    message: `Are you sure you want to ${action} this RFV?`,
     cancel: true,
     persistent: true,
     ok: {

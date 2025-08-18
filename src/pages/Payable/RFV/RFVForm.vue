@@ -8,16 +8,13 @@ import { useQuasar } from "quasar";
 import { useReportStore } from "src/stores/reports-store/reports-store";
 import { addColumns } from "./constants/columns";
 const { warning } = useNotify();
+
 const props = defineProps({
-  details: {
-    type: Object,
-    required: true,
-  },
-  action: {
-    type: Function,
-    required: true,
-  },
+  details: { type: Object, default: () => ({}) },
+  action: { type: Function, default: () => {} },
+  label: { type: String, default: "Save" },
 });
+
 const reportStore = useReportStore();
 const signatories = [ref];
 const { details } = toRefs(props);
@@ -40,6 +37,10 @@ const totalDebit = computed(() =>
 const totalCredit = computed(() =>
   tableData.value.reduce((acc, curr) => acc + Number(curr.Credit || 0), 0)
 );
+
+watch(details.value.Accounts, (val) => {
+  console.log("val", val);
+});
 
 watch(totalDebit, (val) => {
   details.value.totalDebit = val;
@@ -117,6 +118,7 @@ const addDetails = () => {
   }
 
   const accountEntry = {
+    id: tableData.value.length,
     AcctCode: newAccount.AccountCode,
     AcctName: newAccount.AccountName,
     Paidto: newAccount.PaidTo,
@@ -132,15 +134,68 @@ const addDetails = () => {
 
   Object.keys(newAccount).forEach((key) => (newAccount[key] = ""));
 };
-const removeRow = (props) => {
-  const rowIndex = props.rowIndex;
+
+const fillTable = () => {
+  if (!details.value.Accounts || !details.value.Accounts.length) return;
+
+  tableData.value = details.value.Accounts.map((acct, index) => ({
+    id: index,
+    AcctCode: acct.acctcode || "",
+    AcctName: acct.acctname || "",
+    Paidto: acct.paidto || "",
+    Particulars: acct.details || "",
+    Tax: acct.atc_code || "",
+    Gross: Number(acct.gross) || 0,
+    Debit: Number(acct.debit) || 0,
+    Credit: Number(acct.credit) || 0,
+  }));
+};
+
+const confirmAction = async (action, row) => {
+  const detail =
+    action === "remove"
+      ? "delete this row"
+      : action === "save"
+      ? "save the changes"
+      : action;
+  $q.dialog({
+    title: "Confirm Action",
+    message: `Are you sure you want to ${detail}?`,
+    cancel: true,
+    persistent: true,
+    ok: {
+      push: true,
+      label: "Yes",
+      color: "green",
+    },
+  }).onOk(async () => {
+    switch (action) {
+      case "remove":
+        loading.value = true;
+        removeRow(row);
+
+        loading.value = false;
+        break;
+      case "save":
+        loading.value = true;
+        props.action();
+        loading.value = false;
+        break;
+    }
+  });
+};
+
+const removeRow = (row) => {
+  const rowIndex = row.rowIndex;
   if (rowIndex !== undefined) {
     tableData.value.splice(rowIndex, 1);
-    if (Accounts && Accounts.length > rowIndex) {
-      Accounts.splice(rowIndex, 1);
+
+    if (details.value.Accounts && details.value.Accounts.length > rowIndex) {
+      details.value.Accounts.splice(rowIndex, 1);
     }
   }
 };
+
 const validateDetailsBeforeSave = () => {
   // Required fields
   if (!details.value.BrCode) {
@@ -164,29 +219,6 @@ const validateDetailsBeforeSave = () => {
   }
 
   return true;
-};
-
-const SaveDetails = async () => {
-  loading.value = true;
-
-  try {
-    const response = await reportStore.save(details.value);
-    if (response?.message === "RFV saved successfully!") {
-      $q.notify({ type: "positive", message: response.message });
-      resetForm();
-    } else {
-      $q.notify({
-        type: "negative",
-        message: response?.message || "An error occurred.",
-      });
-    }
-  } catch (error) {
-    const msg =
-      error.response?.data?.message || "An error occurred while saving.";
-    $q.notify({ type: "negative", message: msg });
-  } finally {
-    loading.value = false;
-  }
 };
 
 const resetForm = () => {
@@ -391,6 +423,7 @@ watch(
 onMounted(async () => {
   getDetails();
   getPayTo();
+  fillTable();
   filteredAcctDetails.value = acctDetails.value || [];
   const today = new Date();
   details.value.Date = today.toISOString().split("T")[0];
@@ -684,6 +717,8 @@ onMounted(async () => {
         :columns="addColumns"
         row-key="id"
         :rows="tableData"
+        :rows-per-page-options="[5, 10, 20, 50]"
+        :rows-per-page="10"
       >
         <template v-slot:body-cell-actions="props">
           <q-td align="left">
@@ -692,7 +727,7 @@ onMounted(async () => {
               icon="delete"
               dense
               flat
-              @click="removeRow(props)"
+              @click="confirmAction('remove', props)"
             >
               <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
                 delete row
@@ -762,7 +797,12 @@ onMounted(async () => {
       />
     </div>
     <div class="col-xs-12 col-sm-2 q-pa-sm flex justify-end">
-      <q-btn color="primary" icon="save" label="Save" @click="SaveDetails()" />
+      <q-btn
+        color="primary"
+        icon="save"
+        label="Save"
+        @click="confirmAction('save')"
+      />
     </div>
   </CardContainer>
 </template>
