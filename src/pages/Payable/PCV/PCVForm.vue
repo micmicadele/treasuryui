@@ -16,6 +16,7 @@ import { redirect } from "./constants/route-names";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
 import { useNotify } from "src/hooks/useNotify";
 import { formatData } from "src/hooks/DataFormatter";
+import SignatoryFilter from "./components/SignatoryFilter.vue";
 
 const { ParseCurrency } = formatData();
 const notify = useNotify();
@@ -87,12 +88,25 @@ const optionPurchaseType = reactive({
 });
 
 // signatories
+
+// const memberProps = createOptionProps(
+//   "Member",
+//   memberOptions,
+//   "MemberName",
+//   "MemberInfo",
+//   null,
+//   "cname",
+//   memberInfo
+// );
+console.log(data.value.preparedpos);
+
 const optionPrep = reactive({
   label: "Prepared By",
   options: emps,
   optionClone: emps,
   optionLabel: "wname",
   optionValue: "EmpID",
+  Positn: data.value.preparedpos,
   key: "preparedby",
   model: data,
 });
@@ -304,6 +318,7 @@ onMounted(async () => {
   emps.value = await libStore.getEmployees();
   dump_taxpayers.value = await pcvStore.getTaxPayers();
   taxpayers.value = dump_taxpayers.value;
+  console.log(data);
 
   await getAccountCodes();
   await getPreviousSignatories();
@@ -521,15 +536,12 @@ onMounted(async () => {
 
     <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Signatories</p>
     <div class="row">
-      <SelectFilter
+      <SignatoryFilter
         design="col-xs-12 col-md-3 q-px-sm text-h1 q-py-md"
         :optionProps="optionPrep"
         icon="person_pin"
-        :hint="data.preparedpos"
-        :single="false"
-        :required="false"
+        :isRule="false"
         :readonly="true"
-        :loading="loading"
       />
 
       <SelectFilter

@@ -18,6 +18,18 @@ const bankStore = useBankProfilingStore();
 const link = redirect();
 const data = reactive({ ...initval });
 
+onMounted(() => {
+  const date = new Date();
+  const formattedDate = `${date.getFullYear()}/${pad(
+    date.getMonth() + 1
+  )}/${pad(date.getDate())}`;
+
+  data.pcvdate = formattedDate;
+  data.brcode = get_params().brcode;
+  data.preparedby = user_details.wname;
+  data.preparedpos = user_details.Positn;
+});
+
 const validateFields = () => {
   const missingField = getFirstMissingField(required_fields);
 
@@ -74,18 +86,6 @@ const storeBank = async () => {
 const pad = (n) => {
   return n.toString().padStart(2, "0");
 };
-
-onMounted(() => {
-  const date = new Date();
-  const formattedDate = `${date.getFullYear()}/${pad(
-    date.getMonth() + 1
-  )}/${pad(date.getDate())}`;
-
-  data.pcvdate = formattedDate;
-  data.brcode = get_params().brcode;
-  data.preparedby = user_details.wname;
-  data.preparedpos = user_details.Positn;
-});
 </script>
 <template>
   <PageWrapper>
