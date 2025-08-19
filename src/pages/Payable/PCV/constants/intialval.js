@@ -1,7 +1,8 @@
 export const initval = {
+  pcvbody: [],
   no: null,
   pcvnum: null,
-  pcvamount: 0,
+  pcvamount: null,
   recipient: null,
   particular: null,
   brcode: null,
@@ -13,13 +14,27 @@ export const initval = {
   cfpnum: null,
   payee: null,
   paytin: null,
-};
-
-export const sign_val = {
   preparedby: null,
+  preparedpos: null,
   auditedby: null,
   checkedby: null,
   approvedby: null,
+};
+
+export const tempval = {
+  acctcode: null,
+  acctname: null,
+  gross: null,
+  debit: null,
+  credit: null,
+  paidto: null,
+  paidtin: null,
+  ptype: null,
+
+  vpcode: null,
+  WTPC: null,
+  WTPE: null,
+  ITAX: null,
 };
 
 export const required_fields = {
@@ -36,4 +51,9 @@ export const required_fields = {
   cfpnum: null,
   payee: null,
   paytin: null,
+};
+
+export const tax_data = {
+  RegName: null,
+  TIN: null,
 };

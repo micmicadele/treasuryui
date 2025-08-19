@@ -1,12 +1,20 @@
 <script setup>
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
+import useAuthStore from "src/stores/auth-user/auth-store";
+import SelectDialog from "./components/SelectDialog.vue";
 import { useQuasar } from "quasar";
 import { onMounted, ref, reactive } from "vue";
 import { pcv_columns } from "./constants/columns";
 import { redirect } from "./constants/route-names.js";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
+import { useLibraryStore } from "src/stores/library-store/library-store";
+import { useNotify } from "src/hooks/useNotify";
+import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 
+const notify = useNotify();
+const libStore = useLibraryStore();
+const authStore = useAuthStore();
 const dump_rows = ref([]);
 const rows = ref([]);
 const $q = useQuasar();
@@ -14,10 +22,41 @@ const loading = ref(true);
 const filter = ref("");
 const pcvStore = usePCVStore();
 const link = redirect();
+const branches = ref([]);
+const today = new Date();
+const current_month = String(today.getMonth() + 1).padStart(2, "0"); // "08"
+const current_year = String(today.getFullYear());
+
+const dialog = reactive({
+  show: false,
+  title: "Select Branch",
+  action: null,
+  selected: null,
+});
+
+const handleOnSelectBranchDialog = () => {
+  dialog.show = true;
+  dialog.action = () => addNew();
+};
+
+const addNew = () => {
+  const brcode = dialog.selected.BrCode;
+  if (
+    dialog.selected == null ||
+    brcode == undefined ||
+    brcode == null ||
+    brcode == ""
+  ) {
+    notify.showNotify("warning", "Please select branch.");
+    return;
+  }
+  link.add_page(brcode);
+};
 
 onMounted(async () => {
-  dump_rows.value = await pcvStore.getAllPCV("01", "2025");
-  rows.value = dump_rows.value;
+  dump_rows.value = await pcvStore.getAllPCV("01", current_year);
+  rows.value = [...dump_rows.value];
+  branches.value = await libStore.getBranches();
   loading.value = false;
 });
 </script>
@@ -42,7 +81,7 @@ onMounted(async () => {
           icon="add"
           label="New"
           color="primary"
-          @click="link.add_page()"
+          @click="handleOnSelectBranchDialog"
         />
 
         <q-space />
@@ -57,6 +96,70 @@ onMounted(async () => {
             <q-icon name="search" />
           </template>
         </q-input>
+
+        <BaseTableFilter>
+          <q-card style="min-width: 250px">
+            <q-card-section class="q-gutter-sm">
+              <!-- Branch Code -->
+              <q-select
+                dense
+                outlined
+                clearable
+                v-model="brCode"
+                :options="branches"
+                option-value="branch_code"
+                option-label="branch_location"
+                emit-value
+                map-options
+                label="Select Branch"
+                :null-value="null"
+              />
+
+              <!-- Date From -->
+              <q-input
+                clearable
+                dense
+                outlined
+                v-model="dateFrom"
+                mask="####-##-##"
+                placeholder="Date From"
+              >
+                <template v-slot:append>
+                  <q-icon name="event" class="cursor-pointer">
+                    <q-popup-proxy
+                      transition-show="scale"
+                      transition-hide="scale"
+                    >
+                      <q-date v-model="dateFrom" mask="YYYY-MM-DD" />
+                    </q-popup-proxy>
+                  </q-icon>
+                </template>
+              </q-input>
+
+              <!-- Date To -->
+              <q-input
+                clearable
+                dense
+                outlined
+                v-model="dateTo"
+                mask="####-##-##"
+                placeholder="Date To"
+              >
+                <template v-slot:append>
+                  <q-icon name="event" class="cursor-pointer">
+                    <q-popup-proxy
+                      transition-show="scale"
+                      transition-hide="scale"
+                    >
+                      <q-date v-model="dateTo" mask="YYYY-MM-DD" />
+                    </q-popup-proxy>
+                  </q-icon>
+                </template>
+              </q-input>
+            </q-card-section>
+            <q-separator />
+          </q-card>
+        </BaseTableFilter>
       </template>
 
       <template v-slot:body-cell-action="props">
@@ -77,4 +180,6 @@ onMounted(async () => {
       </template>
     </q-table>
   </PageWrapper>
+
+  <SelectDialog :dialog="dialog" :options="branches" />
 </template>
