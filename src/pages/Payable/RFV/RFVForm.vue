@@ -14,7 +14,6 @@ const props = defineProps({
   action: { type: Function, default: () => {} },
   label: { type: String, default: "Save" },
 });
-
 const reportStore = useReportStore();
 const signatories = [ref];
 const { details } = toRefs(props);
@@ -29,36 +28,35 @@ const filteredPaidTo = ref([]);
 const acctDetails = ref([]);
 const filteredAcctDetails = ref([]);
 const tableData = ref([]);
-
-const totalDebit = computed(() =>
-  tableData.value.reduce((acc, curr) => acc + Number(curr.Debit || 0), 0)
+const totaldebit = computed(() =>
+  tableData.value.reduce((acc, curr) => acc + (Number(curr.debit) || 0), 0)
 );
 
-const totalCredit = computed(() =>
-  tableData.value.reduce((acc, curr) => acc + Number(curr.Credit || 0), 0)
+const totalcredit = computed(() =>
+  tableData.value.reduce((acc, curr) => acc + (Number(curr.credit) || 0), 0)
 );
 
 watch(details.value.Accounts, (val) => {
   console.log("val", val);
 });
 
-watch(totalDebit, (val) => {
-  details.value.totalDebit = val;
+watch(totaldebit, (val) => {
+  details.value.totaldebit = val;
 });
 
-watch(totalCredit, (val) => {
-  details.value.totalCredit = val;
+watch(totalcredit, (val) => {
+  details.value.totalcredit = val;
 });
 ///Accounts
 const newAccount = reactive({
-  Gross: "",
-  Debit: "",
-  Credit: "",
-  PaidTo: "",
-  Tax: "",
-  AccountCode: "",
-  AccountName: "",
-  Particulars: "",
+  gross: "",
+  debit: "",
+  credit: "",
+  paidto: "",
+  tax: "",
+  accountcode: "",
+  accountname: "",
+  particulars: "",
 });
 
 const taxOption = ["WC158"];
@@ -93,7 +91,7 @@ const getDetails = async () => {
 };
 
 const addDetails = () => {
-  if (newAccount.Debit && newAccount.Credit) {
+  if (newAccount.debit && newAccount.credit) {
     $q.notify({
       type: "negative",
       message: `Please specify if entry is in debit or credit!`,
@@ -102,12 +100,12 @@ const addDetails = () => {
     return;
   }
   if (
-    !newAccount.Gross ||
-    (!newAccount.Debit && !newAccount.Credit) ||
-    !newAccount.PaidTo ||
-    !newAccount.AccountCode ||
-    !newAccount.Particulars ||
-    !newAccount.Tax
+    !newAccount.gross ||
+    (!newAccount.debit && !newAccount.credit) ||
+    !newAccount.paidto ||
+    !newAccount.accountcode ||
+    !newAccount.particulars ||
+    !newAccount.tax
   ) {
     $q.notify({
       type: "negative",
@@ -119,14 +117,14 @@ const addDetails = () => {
 
   const accountEntry = {
     id: tableData.value.length,
-    AcctCode: newAccount.AccountCode,
-    AcctName: newAccount.AccountName,
-    Paidto: newAccount.PaidTo,
-    Particulars: newAccount.Particulars,
-    Tax: newAccount.Tax,
-    Gross: Number(newAccount.Gross),
-    Debit: Number(newAccount.Debit),
-    Credit: Number(newAccount.Credit),
+    acctcode: newAccount.accountcode,
+    acctname: newAccount.accountname,
+    paidto: newAccount.paidto,
+    particulars: newAccount.particulars,
+    tax: newAccount.tax,
+    gross: Number(newAccount.gross),
+    debit: Number(newAccount.debit),
+    credit: Number(newAccount.credit),
   };
 
   tableData.value.push(accountEntry);
@@ -140,15 +138,25 @@ const fillTable = () => {
 
   tableData.value = details.value.Accounts.map((acct, index) => ({
     id: index,
-    AcctCode: acct.acctcode || "",
-    AcctName: acct.acctname || "",
-    Paidto: acct.paidto || "",
-    Particulars: acct.details || "",
-    Tax: acct.atc_code || "",
-    Gross: Number(acct.gross) || 0,
-    Debit: Number(acct.debit) || 0,
-    Credit: Number(acct.credit) || 0,
+    acctcode: acct.acctcode || "",
+    acctname: acct.acctname || "",
+    paidto: acct.paidto || "",
+    particulars: acct.details || "",
+    tax: acct.atc_code || "",
+    gross: Number(acct.gross) || 0,
+    debit: Number(acct.debit) || 0,
+    credit: Number(acct.credit) || 0,
   }));
+
+  if (details.value.payto && payToList.value.length) {
+    const selected = payToList.value.find(
+      (p) => p.RegName === details.value.payto
+    );
+
+    if (selected) {
+      details.value.tin = selected.TIN || selected.TIN1 || "";
+    }
+  }
 };
 
 const confirmAction = async (action, row) => {
@@ -178,7 +186,7 @@ const confirmAction = async (action, row) => {
         break;
       case "save":
         loading.value = true;
-        props.action();
+        props.action(details);
         loading.value = false;
         break;
     }
@@ -198,19 +206,19 @@ const removeRow = (row) => {
 
 const validateDetailsBeforeSave = () => {
   // Required fields
-  if (!details.value.BrCode) {
+  if (!details.value.brcode) {
     $q.notify({ type: "negative", message: "Branch is required" });
     return false;
   }
-  if (!details.value.ChkBookName) {
+  if (!details.value.chkbookname) {
     $q.notify({ type: "negative", message: "Check Book is required" });
     return false;
   }
-  if (!details.value.BankName) {
+  if (!details.value.bankname) {
     $q.notify({ type: "negative", message: "Bank is required" });
     return false;
   }
-  if (!details.value.PayTo && details.value.Accounts.length === 0) {
+  if (!details.value.payto && details.value.Accounts.length === 0) {
     $q.notify({
       type: "negative",
       message: "You must select a Pay To or add Accounts",
@@ -225,46 +233,49 @@ const resetForm = () => {
   const today = new Date().toISOString().split("T")[0];
 
   Object.assign(details.value, {
-    BrCode: "",
-    Date: today,
-    CheckNumber: "",
-    CheckDate: today,
-    Total: 0,
-    ChkBookCode: "",
-    ChkBookName: "",
-    BankName: "",
-    CvNumber: "",
-    TIN: "",
-    VAT: 0.12,
-    Vatable: 0,
+    brcode: "",
+    rfvdate: today,
+    chknumber: "",
+    chkdate: today,
+    total: 0,
+    chkbookcode: "",
+    chkbookname: "",
+    bankname: "",
+    cvnumber: "",
+    tin: "",
+    vatable: 0,
     preparedby: "",
+    preparedbypos: "",
     checkedby: "",
+    checkedbypos: "",
     approvedby: "",
+    approvedbypos: "",
     auditedby: "",
-    totalDebit: 0,
-    totalCredit: 0,
-    Description: "",
+    auditedbypos: "",
+    totaldebit: 0,
+    totalcredit: 0,
+    description: "",
     Accounts: [],
-    PayTo: "",
+    payto: "",
   });
 
   tableData.value = [];
 };
 
 const getSignatories = async () => {
-  const signatories = await reportStore.getSignatories(details.value.BrCode);
+  const signatories = await reportStore.getSignatories(details.value.brcode);
   details.value.preparedby = signatories.data.preparedby || "";
   details.value.checkedby = signatories.data.checkedby || "";
   details.value.auditedby = signatories.data.auditedby || "";
   details.value.approvedby = signatories.data.approvedby || "";
-  details.value.preparedbyPos = signatories.data.preparedpos || "";
-  details.value.checkedbyPos = signatories.data.checkedpos || "";
-  details.value.auditedbyPos = signatories.data.auditedpos || "";
-  details.value.approvedbyPos = signatories.data.approvedpos || "";
+  details.value.preparedbypos = signatories.data.preparedpos || "";
+  details.value.checkedbypos = signatories.data.checkedpos || "";
+  details.value.auditedbypos = signatories.data.auditedpos || "";
+  details.value.approvedbypos = signatories.data.approvedpos || "";
   return signatories;
 };
 const getBankDetails = async () => {
-  const response = await reportStore.getBankDetails(details.value.BrCode);
+  const response = await reportStore.getBankDetails(details.value.brcode);
   bankDetails.value = response;
 };
 const getPayTo = async () => {
@@ -311,29 +322,28 @@ const filterPaidTo = (val, update) => {
   });
 };
 watch(
-  () => details.value.PayTo,
+  () => details.value.payto,
   (newVal) => {
     const selected = payToList.value.find((p) => p.RegName === newVal);
     if (selected) {
-      console.log(selected.TIN);
-      console.log(selected.RegName);
-
-      details.value.TIN = selected.TIN;
+      details.value.tin = selected.TIN;
     } else {
-      details.value.TIN = "";
+      details.value.tin = "";
     }
   }
 );
 watch(
-  () => newAccount.AccountCode,
+  () => newAccount.acctcode,
   (newVal) => {
+    console.log("newval", newVal);
+
     const selected = acctDetails.value.find(
       (acc) => acc.cde.trim() === newVal?.trim()
     );
     if (selected) {
-      newAccount.AccountName = selected.nme.trim();
+      newAccount.acctname = selected.nme.trim();
     } else {
-      newAccount.AccountName = "";
+      newAccount.acctname = "";
     }
   }
 );
@@ -370,25 +380,25 @@ const filterFn = (val, update, abort, type) => {
 };
 
 watch(
-  () => details.value.BrCode,
+  () => details.value.brcode,
   (newVal) => {
     if (!newVal) {
       details.value.Accounts = [];
-      details.value.BankName = null;
+      details.value.bankname = null;
       bankDetails.value = [];
       return;
     }
 
-    getSignatories(details.value.BrCode);
-    getBankDetails(details.value.BrCode);
+    getSignatories(details.value.brcode);
+    getBankDetails(details.value.brcode);
   }
 );
 
 watch(
-  () => details.value.ChkBookName,
+  () => details.value.chkbookname,
   (newVal) => {
     if (!newVal) {
-      details.value.ChkBookCode = "";
+      details.value.chkbookcode = "";
       return;
     }
 
@@ -397,26 +407,26 @@ watch(
     );
 
     if (selected) {
-      details.value.ChkBookCode = selected.value;
-      details.value.ChkBookName = selected.label;
+      details.value.chkbookcode = selected.value;
+      details.value.chkbookname = selected.label;
     }
   }
 );
 
 watch(
-  () => [details.value.BankName, details.value.BrCode],
+  () => [details.value.bankname, details.value.brcode],
   async ([bankName, brCode]) => {
     if (!bankName || !brCode) {
-      details.value.CheckNumber = "";
+      details.value.chknumber = "";
       return;
     }
 
     try {
       const res = await getCheckNumber(bankName, brCode);
-      details.value.CheckNumber = res.checkNum || "";
+      details.value.chknumber = res.checkNum || "";
     } catch (err) {
       console.error("Failed to fetch check number:", err);
-      details.value.CheckNumber = "";
+      details.value.chknumber = "";
     }
   }
 );
@@ -426,8 +436,13 @@ onMounted(async () => {
   fillTable();
   filteredAcctDetails.value = acctDetails.value || [];
   const today = new Date();
-  details.value.Date = today.toISOString().split("T")[0];
-  details.value.CheckDate = today.toISOString().split("T")[0];
+  if (!details.value.rfvdate) {
+    details.value.rfvdate = today.toISOString().split("T")[0];
+  } else if (!details.value.chkdate) {
+    details.value.chkdate = today.toISOString().split("T")[0];
+  } else if (details.value.idnum) {
+    details.value.tin = details.value.idnum;
+  }
 });
 </script>
 <template>
@@ -456,22 +471,22 @@ onMounted(async () => {
           hide-selected
           fill-input
           :options="initValues.branches.main"
-          v-model="details.BrCode"
+          v-model="details.brcode"
         />
         <q-select
           class="col-xs-6 col-md-4 q-pa-sm"
           label="Branch Code"
           outlined
-          :options="[details.BrCode]"
+          :options="[details.brcode]"
           :disable="true"
-          v-model="details.BrCode"
+          v-model="details.brcode"
         />
         <q-input
           class="col-xs-12 col-md-4 q-pa-sm"
           type="date"
           label="Date"
           outlined
-          v-model="details.Date"
+          v-model="details.rfvdate"
           readonly
         />
       </div>
@@ -493,15 +508,15 @@ onMounted(async () => {
           hide-selected
           fill-input
           :options="initValues.branches.main"
-          v-model="details.ChkBookName"
+          v-model="details.chkbookname"
         />
         <q-select
           class="col-xs-4 col-md-2 q-pa-sm"
           label="BrCode"
           outlined
-          :options="[details.ChkBookCode]"
+          :options="[details.chkbookname]"
           :disable="true"
-          v-model="details.ChkBookCode"
+          v-model="details.chkbookcode"
         />
         <q-select
           class="col-xs-4 col-md-6 q-pa-sm"
@@ -516,7 +531,7 @@ onMounted(async () => {
           map-options
           :options="filteredPayTo"
           @filter="filterPayTo"
-          v-model="details.PayTo"
+          v-model="details.payto"
         />
       </div>
       <div class="row">
@@ -525,7 +540,7 @@ onMounted(async () => {
           label="TIN"
           outlined
           readonly
-          v-model="details.TIN"
+          v-model="details.tin"
         />
         <q-select
           class="col-xs-6 col-md-4 q-pa-sm"
@@ -541,14 +556,14 @@ onMounted(async () => {
           hide-selected
           fill-input
           :options="bankDetails"
-          v-model="details.BankName"
+          v-model="details.bankname"
         />
         <q-input
           class="col-xs-4 col-md-2 q-pa-sm"
           label="CV Number"
           placeholder="###-######"
           outlined
-          v-model="details.CvNumber"
+          v-model="details.cvnumber"
         />
 
         <q-input
@@ -556,7 +571,7 @@ onMounted(async () => {
           label="CheckNumber"
           outlined
           readonly
-          v-model="details.CheckNumber"
+          v-model="details.chknumber"
         />
       </div>
       <div class="row">
@@ -565,13 +580,13 @@ onMounted(async () => {
           type="date"
           label="Check Date"
           outlined
-          v-model="details.CheckDate"
+          v-model="details.chkdate"
         />
         <q-input
           class="col-xs-4 col-sm-6 q-pa-sm"
           label="Description"
           outlined
-          v-model="details.Description"
+          v-model="details.description"
         />
         <q-input
           class="col-xs-4 col-sm-2 q-pa-sm"
@@ -579,18 +594,18 @@ onMounted(async () => {
           outlined
           readonly
           mask="0.00"
-          v-model="details.Total"
+          v-model="details.total"
         />
         <q-toggle
           class="col-xs-4 col-sm-2 q-pa-sm"
           label="Vatable"
-          v-model="details.Vatable"
+          v-model="details.vatable"
           :true-value="1"
           :false-value="0"
           color="primary"
           @update:model-value="
             (val) => {
-              details.Vatable = val ? 1 : 0;
+              details.vatable = val ? 1 : 0;
               updateVat(props.row.rfvnum, props.row.vatable);
             }
           "
@@ -614,7 +629,7 @@ onMounted(async () => {
           map-options
           :options="filteredPaidTo"
           @filter="filterPaidTo"
-          v-model="newAccount.PaidTo"
+          v-model="newAccount.paidto"
         />
 
         <q-select
@@ -630,14 +645,13 @@ onMounted(async () => {
           map-options
           @filter="filterAcct"
           :options="filteredAcctDetails"
-          v-model="newAccount.AccountCode"
+          v-model="newAccount.accountcode"
         />
         <q-input
           class="col-xs-6 col-md-6 q-pa-sm"
           outlined
-          :key="i"
           readonly=""
-          v-model="newAccount.AccountName"
+          v-model="newAccount.accountname"
           label="Account Name"
         />
 
@@ -650,7 +664,7 @@ onMounted(async () => {
           hide-selected
           :clearable="true"
           input-debounce="0"
-          v-model="newAccount.Particulars"
+          v-model="newAccount.particulars"
           :options="particularOptions"
         />
         <q-select
@@ -663,7 +677,7 @@ onMounted(async () => {
           :clearable="true"
           input-debounce="0"
           :options="taxOption"
-          v-model="newAccount.Tax"
+          v-model="newAccount.tax"
         />
       </div>
       <div class="row">
@@ -672,12 +686,11 @@ onMounted(async () => {
           label="Gross"
           outlined
           type="number"
-          v-model.number="newAccount.Gross"
+          v-model.number="newAccount.gross"
           @input="
-            newAccount.Gross = newAccount.Gross?.toString().replace(
-              /[^0-9.]/g,
-              ''
-            )
+            newAccount.gross = newAccount.gross
+              ?.toString()
+              .replace(/[^0-9.]/g, '')
           "
         />
         <q-input
@@ -685,12 +698,11 @@ onMounted(async () => {
           label="Debit"
           outlined
           type="number"
-          v-model.number="newAccount.Debit"
+          v-model.number="newAccount.debit"
           @input="
-            newAccount.Debit = newAccount.Debit?.toString().replace(
-              /[^0-9.]/g,
-              ''
-            )
+            newAccount.debit = newAccount.debit
+              ?.toString()
+              .replace(/[^0-9.]/g, '')
           "
         />
         <q-input
@@ -698,12 +710,11 @@ onMounted(async () => {
           label="Credit"
           outlined
           type="number"
-          v-model.number="newAccount.Credit"
+          v-model.number="newAccount.credit"
           @input="
-            newAccount.Credit = newAccount.Credit?.toString().replace(
-              /[^0-9.]/g,
-              ''
-            )
+            newAccount.credit = newAccount.credit
+              ?.toString()
+              .replace(/[^0-9.]/g, '')
           "
         />
       </div>
@@ -740,7 +751,7 @@ onMounted(async () => {
           <div class="row q-pa-sm items-center justify-end full-width">
             <div class="text-weight-bold q-mr-md">TOTAL</div>
             <q-input
-              v-model="totalDebit"
+              v-model="totaldebit"
               readonly
               label="Total Debit"
               outlined
@@ -749,7 +760,7 @@ onMounted(async () => {
               class="q-mr-sm text-weight-bold"
             />
             <q-input
-              v-model="totalCredit"
+              v-model="totalcredit"
               readonly
               label="Total Credit"
               outlined

@@ -7,7 +7,11 @@ import LoadingComponent from "src/components/LoadingComponent.vue";
 import { redirect } from "./constants/route-name";
 import { useRoute } from "vue-router";
 import { useReportStore } from "src/stores/reports-store/reports-store";
+import { useQuasar } from "quasar";
+import useAuthStore from "src/stores/auth-user/auth-store";
 
+const $q = useQuasar();
+const authStore = useAuthStore();
 const loading = ref(false);
 const { dashboard_page } = redirect();
 const route = useRoute();
@@ -17,19 +21,22 @@ const rfvDetails = reactive({});
 
 const fetchDetails = async () => {
   loading.value = true;
-  const rfvNumber = route.query.rfvnum;
-  const rfvDate = route.query.rfvdate;
-  const brCode = route.query.brcode;
+  const rfvnumber = route.query.rfvnum;
+  const rfvdate = route.query.rfvdate;
+  const brcode = route.query.brcode;
+  console.log(route.query);
 
   try {
     const response = await reportStore.fetchRowData({
-      rfvNum: rfvNumber,
-      rfvDate: rfvDate,
-      brcode: brCode,
+      rfvnum: rfvnumber,
+      rfvdate: rfvdate,
+      brcode: brcode,
     });
 
     Object.keys(rfvDetails).forEach((key) => delete rfvDetails[key]);
     Object.assign(rfvDetails, response);
+    const current_user = await authStore.getSessionStorage();
+    rfvDetails.userid = current_user.EmpId;
   } catch (err) {
     console.error("Failed to fetch RFV details:", err);
   } finally {
@@ -37,24 +44,23 @@ const fetchDetails = async () => {
   }
 };
 const updateRFV = async () => {
-  console.log("Details to update:", rfvDetails);
-
-  try {
-    const response = await reportStore.updateRFV(rfvDetails);
-    if (response?.message === "RFV updated successfully!") {
-      $q.notify({ type: "positive", message: response.message });
-    } else {
-      $q.notify({
-        type: "negative",
-        message: response?.message || "An error occurred while updating.",
-      });
-    }
-  } catch (err) {
-    const msg =
-      err.response?.data?.message || "An error occurred while updating RFV.";
-    $q.notify({ type: "negative", message: msg });
-    console.error(err);
-  }
+  // try {
+  const response = await reportStore.updateRFV(rfvDetails);
+  return response;
+  //   if (response?.message === "RFV updated successfully!") {
+  //     $q.notify({ type: "positive", message: response.message });
+  //   } else {
+  //     $q.notify({
+  //       type: "negative",
+  //       message: response?.message || "An error occurred while updating.",
+  //     });
+  //   }
+  // } catch (err) {
+  //   const msg =
+  //     err.response?.data?.message || "An error occurred while updating RFV.";
+  //   $q.notify({ type: "negative", message: msg });
+  //   console.error(err);
+  // }
 };
 
 onMounted(() => {

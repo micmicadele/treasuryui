@@ -28,9 +28,11 @@ const dateFrom = ref("");
 const vatable = ref(false);
 let initialRows = [];
 const routeTo = redirect();
+const empid = ref("");
 
 const getBranches = async () => {
   const current_user = await authStore.getSessionStorage();
+  empid.value = current_user.EmpId;
   const response = await reportStore.getBranches(current_user.EmpId);
   branches.value = response;
   return response;
@@ -91,6 +93,7 @@ watch(
       console.log(newDateFrom, newDateTo);
 
       rows.value = await reportStore.fetchAllData(
+        empid.value,
         newBrCode,
         newDateFrom,
         newDateTo
@@ -105,7 +108,7 @@ watch(
 );
 onMounted(async () => {
   await getBranches();
-  initialRows = await reportStore.fetchAllData();
+  initialRows = await reportStore.fetchAllData(empid.value);
   rows.value = [...initialRows];
   loading.value = false;
 });

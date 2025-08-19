@@ -75,7 +75,7 @@ export const payables = {
         // requiresAuth: true,
         role: "treasury",
         show: false,
-        title: "New Revolving Fund Voucher",
+        title: "Edit Revolving Fund Voucher",
         NavCode: "002-01",
       },
       component: () => import("pages/Payable/RFV/RFVEdit.vue"),
