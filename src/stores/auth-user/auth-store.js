@@ -26,6 +26,7 @@ export const useAuthStore = defineStore(storeName, () => {
     // Retrieve the value from session storage
     if (SessionStorage.getItem(storeName)) {
       const { user } = SessionStorage.getItem(storeName);
+      user.wname = user.last_name + ", " + user.first_name;
       return user;
     }
   };
