@@ -39,6 +39,10 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+  fontSize: {
+    type: String,
+    default: "text-h5",
+  },
 
   model: Object,
   id: String,
@@ -49,14 +53,13 @@ const { model, id, label, design, required } = toRefs(props);
 <template>
   <q-input
     :type="type"
-    bg-color="green-1"
     v-if="required"
-    filled
+    outlined
     :class="design"
     :label="label"
     v-model="model[id]"
-    input-class="text-h5"
-    popup-content-class="text-h5"
+    :input-class="fontSize"
+    :popup-content-class="fontSize"
     v-show="show"
     lazy-rules
     :rules="[(val) => (val && val.length > 0) || `${label} is Required`]"
@@ -68,9 +71,8 @@ const { model, id, label, design, required } = toRefs(props);
   </q-input>
 
   <q-input
-    bg-color="green-1"
     v-else
-    filled
+    outlined
     :class="design"
     :label="label"
     v-model="model[id]"

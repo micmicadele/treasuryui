@@ -84,7 +84,7 @@ export const payables = {
       component: () => import("pages/Payable/CheckDv/CheckDVDashboard.vue"),
     },
     {
-      path: "check-dv/new/:brcode",
+      path: "check-dv/new",
       name: "treasury-route-check-dv-add",
       meta: {
         role: "treasury",
