@@ -21,6 +21,13 @@ export const redirect = () => {
     });
   };
 
+  const posting_page = (id, brcode) => {
+    return router.push({
+      name: "treasury-route-petty-cash-voucher-posting",
+      params: { id: id, brcode: brcode },
+    });
+  };
+
   const get_params = () => {
     return {
       id: router.currentRoute.value.params.id,
@@ -28,5 +35,5 @@ export const redirect = () => {
     };
   };
 
-  return { dashboard_page, add_page, edit_page, get_params };
+  return { dashboard_page, add_page, edit_page, posting_page, get_params };
 };

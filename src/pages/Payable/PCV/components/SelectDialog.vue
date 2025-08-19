@@ -30,12 +30,26 @@ const selectOptions = reactive({
       </q-card-section>
       <div class="row">
         <SelectFilter
-          design="col-xs-12 col-md-12 q-px-sm text-h1 q-py-md"
+          :design="
+            dialog.branch_selection
+              ? 'col-xs-12 col-md-8 q-px-sm text-h1 q-py-md'
+              : 'col-xs-12 col-md-12 q-px-sm text-h1 q-py-md'
+          "
           :optionProps="selectOptions"
           icon="inventory_2"
           :single="false"
           :required="false"
         />
+        <q-input
+          v-if="!dialog.branch_selection"
+          filled
+          class="col-xs-12 col-md-4 q-px-sm text-h1 q-py-md"
+          label="No."
+          v-model="dialog.uid"
+          bg-color="green-1"
+          rows="3"
+        />
+
         <q-card-actions class="col-12" align="right">
           <q-btn
             dense
@@ -46,7 +60,6 @@ const selectOptions = reactive({
             @click="() => (dialog.show = !dialog.show)"
           />
           <q-btn
-            :disable="dialog.rsnumber == ''"
             dense
             flat
             label="Okay"

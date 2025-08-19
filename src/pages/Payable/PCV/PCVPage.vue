@@ -30,16 +30,40 @@ const current_year = String(today.getFullYear());
 const dialog = reactive({
   show: false,
   title: "Select Branch",
+  branch_selection: true,
   action: null,
   selected: null,
 });
 
 const handleOnSelectBranchDialog = () => {
   dialog.show = true;
-  dialog.action = () => addNew();
+  dialog.title = "Select Branch";
+  dialog.branch_selection = true;
+  dialog.action = () => addNew(dialog.selected.BrCode);
 };
 
-const addNew = () => {
+const addNew = (brcode) => {
+  if (
+    dialog.selected == null ||
+    brcode == undefined ||
+    brcode == null ||
+    brcode == ""
+  ) {
+    notify.showNotify("warning", "Please select branch.");
+    return;
+  }
+
+  link.add_page(brcode);
+};
+
+const handlePostRPCF = () => {
+  dialog.show = true;
+  dialog.title = "Input RPCF & Branch";
+  dialog.branch_selection = false;
+  dialog.action = () => addNew(dialog.selected.BrCode);
+};
+
+const postRPCF = () => {
   const brcode = dialog.selected.BrCode;
   if (
     dialog.selected == null ||
@@ -82,6 +106,15 @@ onMounted(async () => {
           label="New"
           color="primary"
           @click="handleOnSelectBranchDialog"
+        />
+        <q-btn
+          dense
+          flat
+          icon="post_add"
+          label="post"
+          color="primary"
+          class="q-mx-lg"
+          @click="handlePostRPCF"
         />
 
         <q-space />

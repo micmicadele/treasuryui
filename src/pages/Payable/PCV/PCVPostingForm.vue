@@ -1,9 +1,7 @@
 <script setup>
 import CardContainer from "src/components/CardContainer.vue";
-import SelectFilter from "src/components/Selectors/SelectFilter.vue";
+import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import { reactive, toRefs, ref } from "vue";
-import { typeOptions, monthOptions, yearOptions } from "src/hooks/options.js";
-import { fsSourcesDropdown } from "./constants/options.js";
 
 const props = defineProps({
   data: Object,
@@ -36,15 +34,6 @@ const typeProps = createOptionProps(
   "label",
   "value",
   "is_investor",
-  data
-);
-
-const subReportProps = createOptionProps(
-  "Accounting Record",
-  fsSourcesDropdown,
-  "label",
-  "value",
-  "accounting_record",
   data
 );
 

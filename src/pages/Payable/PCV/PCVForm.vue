@@ -273,7 +273,7 @@ const handleAcctCodeBlur = () => {
 
 const handleTaxList = () => {
   dialog.show = true;
-  dialog.title = "Tax Payer";
+  dialog.title = "SELECT TAX PAYER";
   dialog.action = null;
 };
 
@@ -429,6 +429,7 @@ onMounted(async () => {
         :single="false"
         :required="false"
         :loading="loading"
+        clearable
       />
       <FilterTaxPayer
         design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
@@ -437,6 +438,7 @@ onMounted(async () => {
         icon="inventory_2"
         :single="false"
         :required="false"
+        clearable
       />
       <InputForm
         design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
@@ -454,6 +456,7 @@ onMounted(async () => {
         :single="false"
         :required="false"
         :loading="loading"
+        clearable
       />
       <InputForm
         design="col-xs-12 col-md-3 q-px-sm text-h1 q-pt-md q-py-md"
@@ -552,6 +555,7 @@ onMounted(async () => {
         :single="false"
         :required="false"
         :loading="loading"
+        clearable
       />
 
       <SelectFilter
@@ -562,6 +566,7 @@ onMounted(async () => {
         :single="false"
         :required="false"
         :loading="loading"
+        clearable
       />
 
       <SelectFilter
@@ -572,6 +577,7 @@ onMounted(async () => {
         :single="false"
         :required="false"
         :loading="loading"
+        clearable
       />
     </div>
 

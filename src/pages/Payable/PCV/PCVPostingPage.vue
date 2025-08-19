@@ -1,24 +1,15 @@
 <script setup>
 import PageWrapper from "src/components/PageWrapper.vue";
 import PageTitle from "src/components/PageTitle.vue";
-import LoadingSpinner from "src/components/LoadingSpinner.vue";
-import FSForm from "./FSForm.vue";
+import LoadingComponent from "src/components/LoadingComponent.vue";
+import PCVPostingForm from "./PCVPostingForm.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
 import { ref, reactive, onMounted, watchEffect, watch, computed } from "vue";
-import { useExtractionStore } from "src/stores/Extraction/extraction-store.js";
-import { useNotify } from "src/hooks/notify";
-import { APIUrl } from "src/boot/axios";
-import {
-  bsCols,
-  tbCols,
-  efdCols,
-  excessCols,
-  deferredSECols,
-  dividendCols,
-} from "./constants/fsColumns";
-import { getMonthName, monthNames } from "src/hooks/dateTimeFormatter";
+import { useNotify } from "src/hooks/useNotify";
+import { bsCols } from "./constants/columns";
 import { SessionStorage } from "quasar";
-import { useRoute, onBeforeRouteUpdate } from "vue-router";
+import { useRoute } from "vue-router";
+import { usePCVStore } from "src/stores/Payables/pcv-store";
 
 const route = useRoute();
 const authData = SessionStorage.getItem("auth");
@@ -29,7 +20,7 @@ const loading = ref(false);
 const filter = ref("");
 const filter1 = ref("");
 const notify = useNotify();
-const extractStore = useExtractionStore();
+const pcvStore = usePCVStore();
 const pageLoaded = ref(false);
 const month = ref("");
 const year = ref("");
@@ -48,7 +39,6 @@ watch(
 const initialValue = {
   // accounting_record: null,
   is_investor: 0,
-  month: monthNames[new Date().getMonth()],
   year: new Date().getFullYear(),
   columns: [],
   row_datas: [],
@@ -154,7 +144,7 @@ const handleExtractDeferredSE = async () => {
     year: data.year,
   };
 
-  const response = await extractStore.finalizeData(
+  const response = await pcvStore.finalizeData(
     formData,
     accounting_record.value
   );
@@ -190,7 +180,7 @@ const handleExtract = async () => {
   }
 
   try {
-    const response = await extractStore.extractReport(
+    const response = await pcvStore.extractReport(
       accounting_record.value,
       data.is_investor,
       data.month,
@@ -201,7 +191,6 @@ const handleExtract = async () => {
     if (response.data) {
       const { message, extracted } = response.data;
 
-      selected_month.value = getMonthName(data.month);
       selected_year.value = data.year;
 
       if (accounting_record.value == `spread-of-dividends`) {
@@ -250,7 +239,7 @@ const finalizeExtraction = async () => {
       UserId: authData.UserId,
     };
 
-    const response = await extractStore.finalizeData(
+    const response = await pcvStore.finalizeData(
       formData,
       accounting_record.value
     );
@@ -279,7 +268,7 @@ const handleGeneratePrint = async () => {
   pageLoaded.value = true;
 
   try {
-    const response = await extractStore.printReport(
+    const response = await pcvStore.printReport(
       accounting_record.value,
       data.is_investor,
       data.month,
@@ -290,7 +279,7 @@ const handleGeneratePrint = async () => {
     if (accounting_record.value == "spread-of-dividends") {
       // FOR EXCESS
       if (data.dividend_infos.length > 0) {
-        const response = await extractStore.printReport(
+        const response = await pcvStore.printReport(
           `excess-dividend`,
           data.is_investor,
           data.month,
@@ -349,7 +338,7 @@ watch(watchedProperties, () => {
   <PageWrapper>
     <h5 class="text-h5 text-weight-bolder">{{ page_title }}</h5>
 
-    <FSForm
+    <PCVPostingForm
       :data="data"
       :extract="handleExtract"
       :finalize="handleFinalization"
@@ -473,5 +462,5 @@ watch(watchedProperties, () => {
   </PageWrapper>
 
   <ConfirmationDialog :dialog="dialog" />
-  <LoadingSpinner :isLoading="pageLoaded" />
+  <LoadingComponent :isLoading="pageLoaded" />
 </template>
