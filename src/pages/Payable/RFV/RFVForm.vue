@@ -281,9 +281,20 @@ const resetForm = () => {
 };
 
 const getSignatories = async () => {
+  if (props.label != "Update") {
+    const current_user = await authStore.getSessionStorage();
+    details.value.preparedby = current_user.wname;
+    details.value.preparedbypos = current_user.Positn;
+    Employee.value = await getEmployees();
+    allEmployees.value = Employee.value;
+  }
+
   const signatories = await reportStore.getSignatories(details.value.brcode);
-  // details.value.preparedby = signatories.data.preparedby || "";
-  // details.value.preparedbypos = signatories.data.preparedpos || "";
+  if (props.label === "Update") {
+    details.value.preparedby = signatories.data.preparedby || "";
+    details.value.preparedbypos = signatories.data.preparedpos || "";
+  }
+
   details.value.checkedby = signatories.data.checkedby || "";
   details.value.auditedby = signatories.data.auditedby || "";
   details.value.approvedby = signatories.data.approvedby || "";
@@ -465,11 +476,6 @@ watch(
   }
 );
 onMounted(async () => {
-  const current_user = await authStore.getSessionStorage();
-  details.value.preparedby = current_user.wname;
-  details.value.preparedbypos = current_user.Positn;
-  Employee.value = await getEmployees();
-  allEmployees.value = Employee.value;
   getDetails();
   getPayTo();
   fillTable();
