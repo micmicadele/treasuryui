@@ -7,8 +7,11 @@ import LoadingComponent from "src/components/LoadingComponent.vue";
 import { useQuasar } from "quasar";
 import { useReportStore } from "src/stores/reports-store/reports-store";
 import { addColumns } from "./constants/columns";
+import { useLibraryStore } from "src/stores/library-store/library-store";
 const { warning } = useNotify();
-
+const Employee = ref([]);
+const allEmployees = ref([]);
+const { getEmployees } = useLibraryStore();
 const props = defineProps({
   details: { type: Object, default: () => ({}) },
   action: { type: Function, default: () => {} },
@@ -35,31 +38,48 @@ const totaldebit = computed(() =>
 const totalcredit = computed(() =>
   tableData.value.reduce((acc, curr) => acc + (Number(curr.credit) || 0), 0)
 );
-
-watch(details.value.Accounts, (val) => {
-  console.log("val", val);
-});
+const total = computed(() => totaldebit.value + totalcredit.value);
 
 watch(totaldebit, (val) => {
   details.value.totaldebit = val;
+  details.value.total = val;
 });
 
 watch(totalcredit, (val) => {
   details.value.totalcredit = val;
+  details.value.total = val;
 });
+watch(total, (val) => {
+  details.value.total = val;
+});
+watch(
+  details.value.total,
+  (val) => {
+    details.value.total = val;
+  },
+  { immediate: true }
+);
+const computedTotal = computed(() => {
+  return totaldebit.value + totalcredit.value;
+});
+
+watch(computedTotal, (val) => {
+  details.value.total = val;
+});
+
 ///Accounts
 const newAccount = reactive({
   gross: "",
   debit: "",
   credit: "",
   paidto: "",
-  tax: "",
+  atc_code: "",
   accountcode: "",
   accountname: "",
   particulars: "",
 });
 
-const taxOption = ["WC158"];
+const taxOption = ["WC158", "WI160", "WC140", "WI140"];
 const particularOptions = [
   "CAPITAL GOODS",
   "GOODS OTHER THAN CAPITAL GOODS",
@@ -105,7 +125,7 @@ const addDetails = () => {
     !newAccount.paidto ||
     !newAccount.accountcode ||
     !newAccount.particulars ||
-    !newAccount.tax
+    !newAccount.atc_code
   ) {
     $q.notify({
       type: "negative",
@@ -116,12 +136,11 @@ const addDetails = () => {
   }
 
   const accountEntry = {
-    id: tableData.value.length,
     acctcode: newAccount.accountcode,
     acctname: newAccount.accountname,
     paidto: newAccount.paidto,
     particulars: newAccount.particulars,
-    tax: newAccount.tax,
+    atc_code: newAccount.atc_code,
     gross: Number(newAccount.gross),
     debit: Number(newAccount.debit),
     credit: Number(newAccount.credit),
@@ -137,12 +156,11 @@ const fillTable = () => {
   if (!details.value.Accounts || !details.value.Accounts.length) return;
 
   tableData.value = details.value.Accounts.map((acct, index) => ({
-    id: index,
     acctcode: acct.acctcode || "",
     acctname: acct.acctname || "",
     paidto: acct.paidto || "",
     particulars: acct.details || "",
-    tax: acct.atc_code || "",
+    atc_code: acct.atc_code || "",
     gross: Number(acct.gross) || 0,
     debit: Number(acct.debit) || 0,
     credit: Number(acct.credit) || 0,
@@ -264,11 +282,12 @@ const resetForm = () => {
 
 const getSignatories = async () => {
   const signatories = await reportStore.getSignatories(details.value.brcode);
-  details.value.preparedby = signatories.data.preparedby || "";
+  // details.value.preparedby = signatories.data.preparedby || "";
+  // details.value.preparedbypos = signatories.data.preparedpos || "";
   details.value.checkedby = signatories.data.checkedby || "";
   details.value.auditedby = signatories.data.auditedby || "";
   details.value.approvedby = signatories.data.approvedby || "";
-  details.value.preparedbypos = signatories.data.preparedpos || "";
+
   details.value.checkedbypos = signatories.data.checkedpos || "";
   details.value.auditedbypos = signatories.data.auditedpos || "";
   details.value.approvedbypos = signatories.data.approvedpos || "";
@@ -333,7 +352,7 @@ watch(
   }
 );
 watch(
-  () => newAccount.acctcode,
+  () => newAccount.accountcode,
   (newVal) => {
     console.log("newval", newVal);
 
@@ -341,9 +360,9 @@ watch(
       (acc) => acc.cde.trim() === newVal?.trim()
     );
     if (selected) {
-      newAccount.acctname = selected.nme.trim();
+      newAccount.accountname = selected.nme.trim();
     } else {
-      newAccount.acctname = "";
+      newAccount.accountname = "";
     }
   }
 );
@@ -375,6 +394,21 @@ const filterFn = (val, update, abort, type) => {
       (v) =>
         v.label.toString().toLocaleLowerCase().indexOf(needle) > -1 ||
         v.value.toString().toLocaleLowerCase().indexOf(needle) > -1
+    );
+  });
+};
+const filterEmpFn = (val, update) => {
+  if (val === "") {
+    update(() => {
+      Employee.value = allEmployees.value;
+    });
+    return;
+  }
+
+  update(() => {
+    const needle = val.toLowerCase();
+    Employee.value = allEmployees.value.filter((e) =>
+      e.wname.toLowerCase().includes(needle)
     );
   });
 };
@@ -431,6 +465,11 @@ watch(
   }
 );
 onMounted(async () => {
+  const current_user = await authStore.getSessionStorage();
+  details.value.preparedby = current_user.wname;
+  details.value.preparedbypos = current_user.Positn;
+  Employee.value = await getEmployees();
+  allEmployees.value = Employee.value;
   getDetails();
   getPayTo();
   fillTable();
@@ -593,8 +632,7 @@ onMounted(async () => {
           label="Total"
           outlined
           readonly
-          mask="0.00"
-          v-model="details.total"
+          v-model="total"
         />
         <q-toggle
           class="col-xs-4 col-sm-2 q-pa-sm"
@@ -677,7 +715,7 @@ onMounted(async () => {
           :clearable="true"
           input-debounce="0"
           :options="taxOption"
-          v-model="newAccount.tax"
+          v-model="newAccount.atc_code"
         />
       </div>
       <div class="row">
@@ -783,28 +821,52 @@ onMounted(async () => {
         readonly
       />
 
-      <q-input
+      <q-select
         class="col-xs-6 col-sm-6 q-pa-sm"
         label="Checked By"
         outlined
         v-model="details.checkedby"
-        readonly
+        :options="Employee"
+        option-label="wname"
+        option-value="wname"
+        use-input
+        fill-input
+        input-debounce="200"
+        @filter="filterEmpFn"
+        emit-value
+        map-options
       />
 
-      <q-input
+      <q-select
         class="col-xs-6 col-sm-6 q-pa-sm"
         label="Approved By"
         outlined
         v-model="details.approvedby"
-        readonly
+        :options="Employee"
+        option-label="wname"
+        option-value="wname"
+        use-input
+        fill-input
+        input-debounce="200"
+        @filter="filterEmpFn"
+        emit-value
+        map-options
       />
 
-      <q-input
+      <q-select
         class="col-xs-6 col-sm-6 q-pa-sm"
         label="Audited By"
         outlined
         v-model="details.auditedby"
-        readonly
+        :options="Employee"
+        option-label="wname"
+        option-value="wname"
+        use-input
+        fill-input
+        input-debounce="200"
+        @filter="filterEmpFn"
+        emit-value
+        map-options
       />
     </div>
     <div class="col-xs-12 col-sm-2 q-pa-sm flex justify-end">

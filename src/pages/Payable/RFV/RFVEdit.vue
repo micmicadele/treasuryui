@@ -44,23 +44,23 @@ const fetchDetails = async () => {
   }
 };
 const updateRFV = async () => {
-  // try {
-  const response = await reportStore.updateRFV(rfvDetails);
-  return response;
-  //   if (response?.message === "RFV updated successfully!") {
-  //     $q.notify({ type: "positive", message: response.message });
-  //   } else {
-  //     $q.notify({
-  //       type: "negative",
-  //       message: response?.message || "An error occurred while updating.",
-  //     });
-  //   }
-  // } catch (err) {
-  //   const msg =
-  //     err.response?.data?.message || "An error occurred while updating RFV.";
-  //   $q.notify({ type: "negative", message: msg });
-  //   console.error(err);
-  // }
+  try {
+    const response = await reportStore.updateRFV(rfvDetails);
+
+    if (response?.message === "RFV updated successfully!") {
+      $q.notify({ type: "positive", message: response.message });
+    } else {
+      $q.notify({
+        type: "negative",
+        message: response?.message || "An error occurred while updating.",
+      });
+    }
+  } catch (err) {
+    const msg =
+      err.response?.data?.message || "An error occurred while updating RFV.";
+    $q.notify({ type: "negative", message: msg });
+    console.error(err);
+  }
 };
 
 onMounted(() => {

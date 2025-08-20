@@ -36,38 +36,68 @@ const details = reactive({
   checkedbypos: "",
   approvedbypos: "",
   auditedbypos: "",
-  totaldebit: "",
-  totalcredit: "",
+  totaldebit: 0,
+  totalcredit: 0,
   description: "",
   Accounts: [],
 });
+
+const resetForm = () => {
+  const today = new Date().toISOString().split("T")[0];
+
+  Object.assign(details.value, {
+    brcode: "",
+    rfvdate: today,
+    chknumber: "",
+    chkdate: today,
+    total: 0,
+    chkbookcode: "",
+    chkbookname: "",
+    bankname: "",
+    cvnumber: "",
+    tin: "",
+    vatable: 0,
+    preparedby: "",
+    preparedbypos: "",
+    checkedby: "",
+    checkedbypos: "",
+    approvedby: "",
+    approvedbypos: "",
+    auditedby: "",
+    auditedbypos: "",
+    totaldebit: 0,
+    totalcredit: 0,
+    description: "",
+    Accounts: [],
+    payto: "",
+  });
+
+  tableData.value = [];
+};
 const SaveDetails = async () => {
   // loading.value = true;
 
   const current_user = await authStore.getSessionStorage();
   details.empid = current_user.EmpId;
-  const response = await reportStore.save(details.value);
-  console.log("empid", details);
+  const response = await reportStore.save(details);
 
-  return response;
-  // try {
-
-  // if (response?.message === "RFV saved successfully!") {
-  //   $q.notify({ type: "positive", message: response.message });
-  //   resetForm();
-  // } else {
-  //   $q.notify({
-  //     type: "negative",
-  //     message: response?.message || "An error occurred.",
-  //   });
-  // }
-  // } catch (error) {
-  //   const msg =
-  //     error.response?.data?.message || "An error occurred while saving.";
-  //   $q.notify({ type: "negative", message: msg });
-  // } finally {
-  //   loading.value = false;
-  // }
+  try {
+    if (response?.message === "RFV saved successfully!") {
+      $q.notify({ type: "positive", message: response.message });
+      resetForm();
+    } else {
+      $q.notify({
+        type: "negative",
+        message: response?.message || "An error occurred.",
+      });
+    }
+  } catch (error) {
+    const msg =
+      error.response?.data?.message || "An error occurred while saving.";
+    $q.notify({ type: "negative", message: msg });
+  } finally {
+    loading.value = false;
+  }
 };
 </script>
 <template>
