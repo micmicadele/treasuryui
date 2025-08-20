@@ -54,11 +54,26 @@ export const useReportStore = defineStore(storeName, () => {
         { responseType: "blob" }
       );
 
-      return new Blob([response.data], { type: "application/pdf" });
+      const blob = new Blob([response.data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      const filename = `RFV_${brCode}_${rfvNum}.pdf`;
+
+      const newTab = window.open(url, "_blank");
+
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.style.display = "none";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+
+      setTimeout(() => window.URL.revokeObjectURL(url), 10000);
     } catch (error) {
       console.error("Print error:", error);
     }
   };
+
   const updateVat = async (rfvNumber, vatVal) => {
     try {
       const response = await api.post(`/treasury/updateVat`, {
@@ -78,12 +93,82 @@ export const useReportStore = defineStore(storeName, () => {
       console.log(error);
     }
   };
+  const getBankDetails = async (brCode) => {
+    try {
+      const response = await api.post(`/treasury/getBankDetails/${brCode}`);
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  const getPayTo = async () => {
+    try {
+      const response = await api.post(`/treasury/getPayTo`);
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  const getCheckNumber = async (bankName, brcode) => {
+    try {
+      console.log(bankName);
+
+      const response = await api.post(`/treasury/getCheckNumber`, {
+        bankName: bankName,
+        brCode: brcode,
+      });
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  const getAccountDetials = async () => {
+    try {
+      const response = await api.get(`/treasury/getAccountCode`);
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  const save = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/save`, formData);
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
+  const fetchRowData = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/fetchRowData`, formData);
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+  const updateRFV = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/updateRFV`, formData);
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  };
+
   return {
+    getAccountDetials,
     getBranches,
     newRfv,
     printRfv,
     fetchAllData,
     updateVat,
     getSignatories,
+    getBankDetails,
+    getPayTo,
+    getCheckNumber,
+    save,
+    fetchRowData,
+    updateRFV,
   };
 });

@@ -3,11 +3,19 @@ import { toRefs } from "vue";
 
 const props = defineProps({
   modalData: Object,
+  fullWidth: { type: Boolean, default: true },
+  fullHeight: { type: Boolean, default: true },
+  persistent: { type: Boolean, default: true },
 });
 const { modalData } = toRefs(props);
 </script>
 <template>
-  <q-dialog v-model="modalData.show" persistent full-width full-height>
+  <q-dialog
+    v-model="modalData.show"
+    :persistent="persistent"
+    :full-width="fullWidth"
+    :full-height="fullHeight"
+  >
     <q-card>
       <q-card-section class="bg-primary">
         <slot name="head" />

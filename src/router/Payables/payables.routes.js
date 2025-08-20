@@ -79,6 +79,18 @@ export const payables = {
       component: () => import("pages/Payable/RFV/RFVAdd.vue"),
     },
 
+    {
+      path: "Revolving Fund Voucher",
+      name: "treasury-route-revolving-fund-voucher-edit",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        title: "New Revolving Fund Voucher",
+        NavCode: "002-01",
+      },
+      component: () => import("pages/Payable/RFV/RFVEdit.vue"),
+    },
     // Check Dv
     {
       path: "check-dv",
@@ -95,7 +107,7 @@ export const payables = {
       component: () => import("pages/Payable/CheckDv/CheckDVDashboard.vue"),
     },
     {
-      path: "check-dv/new/:brcode",
+      path: "check-dv/new",
       name: "treasury-route-check-dv-add",
       meta: {
         role: "treasury",

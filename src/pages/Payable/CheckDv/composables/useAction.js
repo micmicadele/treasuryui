@@ -4,8 +4,13 @@ import { useNotify } from "src/hooks/useNotify";
 
 export const useAction = (row = {}) => {
   const { getSessionStorage } = useAuthStore();
-  const { getPrintData, printCheck, printForRelease, releaseCheck } =
-    useCheckDVStore();
+  const {
+    getPrintData,
+    printCheck,
+    printForRelease,
+    releaseCheck,
+    saveTransmit,
+  } = useCheckDVStore();
   const { pageLoading, showNotify } = useNotify();
   const handlePrint = async () => {
     pageLoading(true);
@@ -21,7 +26,7 @@ export const useAction = (row = {}) => {
       const formdata = { ...row, empid: getSessionStorage()?.EmpId };
       const { message, status } = await releaseCheck(formdata);
       pageLoading(false);
-      if (status) return showNotify("warning", message);
+      if (status == 401) return showNotify("warning", message);
       return showNotify("positive", message);
     } catch (e) {
       pageLoading(false);
