@@ -50,7 +50,6 @@ const {
   model,
   key,
 } = toRefs(props.optionProps);
-console.log(Positn);
 
 const filterFn = (val, update, abort) => {
   update(() => {
@@ -61,21 +60,22 @@ const filterFn = (val, update, abort) => {
   });
 };
 
-const setModel = (val) => {
-  model.value[key] = val;
-};
-
 watch(
-  () => model.value[key.value],
+  () => model.value[key],
   (newVal) => {
     if (newVal) {
       const selected = options.value.find(
-        (item) => item[optionValue.value] === newVal
+        (item) => item[optionLabel.value] == newVal
       );
-      position.value = selected?.Positn || null;
+      position.value = selected?.Positn || "asd";
+      console.log([options.value, optionLabel.value, newVal]);
     }
   }
 );
+
+const setModel = (val) => {
+  model.value[key] = val;
+};
 </script>
 <template>
   <q-select

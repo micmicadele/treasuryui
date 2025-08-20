@@ -117,6 +117,7 @@ const optionChk = reactive({
   optionClone: emps,
   optionLabel: "wname",
   optionValue: "EmpID",
+  Positn: data.value.checkedpos,
   key: "checkedby",
   model: data,
 });
@@ -127,6 +128,7 @@ const optionAud = reactive({
   optionClone: emps,
   optionLabel: "wname",
   optionValue: "EmpID",
+  Positn: data.value.auditedpos,
   key: "auditedby",
   model: data,
 });
@@ -137,6 +139,7 @@ const optionApp = reactive({
   optionClone: emps,
   optionLabel: "wname",
   optionValue: "EmpID",
+  Positn: data.value.approvedpos,
   key: "approvedby",
   model: data,
 });
@@ -205,6 +208,10 @@ function getVouchersPayable() {
 
   temp_val.credit = parseFloat(totalDebit - totalCredit).toFixed(2);
 }
+
+const handleChange = (e) => {
+  console.log("Change detected" + e);
+};
 
 const taxDescOnBlur = () => {
   if (
@@ -331,7 +338,7 @@ onMounted(async () => {
         design="col-xs-12 col-md-6 q-px-sm"
         label="PCV Number"
         :model="data"
-        id="pcvnumber"
+        id="pcvnum"
         :required="true"
         icon="tag"
         readonly
@@ -341,7 +348,7 @@ onMounted(async () => {
         label="CFP Number"
         :model="data"
         id="cfpnum"
-        :required="true"
+        :required="false"
         icon="tag"
       />
       <InputForm
@@ -542,41 +549,33 @@ onMounted(async () => {
       <SignatoryFilter
         design="col-xs-12 col-md-3 q-px-sm text-h1 q-py-md"
         :optionProps="optionPrep"
+        :hint="data.preparedpos"
+        :readonly="true"
         icon="person_pin"
         :isRule="false"
-        :readonly="true"
       />
 
-      <SelectFilter
+      <SignatoryFilter
         design="col-xs-12 col-md-3 q-px-sm text-h1 q-py-md"
         :optionProps="optionChk"
-        :hint="data.checkedpos"
         icon="person_pin"
-        :single="false"
-        :required="false"
-        :loading="loading"
+        :isRule="false"
         clearable
       />
 
-      <SelectFilter
+      <SignatoryFilter
         design="col-xs-12 col-md-3 q-px-sm text-h1 q-py-md"
         :optionProps="optionAud"
-        :hint="data.auditedpos"
         icon="person_pin"
-        :single="false"
-        :required="false"
-        :loading="loading"
+        :isRule="false"
         clearable
       />
 
-      <SelectFilter
+      <SignatoryFilter
         design="col-xs-12 col-md-3 q-px-sm text-h1 q-py-md"
         :optionProps="optionApp"
         icon="person_pin"
-        :hint="data.approvedpos"
-        :single="false"
-        :required="false"
-        :loading="loading"
+        :isRule="false"
         clearable
       />
     </div>

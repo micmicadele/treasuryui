@@ -6,13 +6,13 @@ import PCVPostingForm from "./PCVPostingForm.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
 import { ref, reactive, onMounted, watchEffect, watch, computed } from "vue";
 import { useNotify } from "src/hooks/useNotify";
-import { bsCols } from "./constants/columns";
+import { pcv_columns } from "./constants/columns";
 import { SessionStorage } from "quasar";
 import { useRoute } from "vue-router";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
 
 const route = useRoute();
-const authData = SessionStorage.getItem("auth");
+const authData = SessionStorage.getItem("auth-user").user;
 const selected_year = ref("");
 const selected_month = ref("");
 const dump_val = ref([]);
@@ -37,12 +37,7 @@ watch(
 );
 
 const initialValue = {
-  // accounting_record: null,
-  is_investor: 0,
-  year: new Date().getFullYear(),
-  columns: [],
-  row_datas: [],
-  dividend_infos: [],
+  selected: [],
 };
 const data = reactive(initialValue);
 
@@ -71,7 +66,6 @@ const handleFinalization = async () => {
 const checker = () => {
   const variablesToCheck = [
     { name: "Investor Type", value: data.is_investor },
-    // { name: "Accounting Record", value: data.accounting_record },
     { name: "Month", value: data.month },
     { name: "Year", value: data.year },
   ];
@@ -110,7 +104,7 @@ const setColumnsOfTable = () => {
   switch (accounting_record.value) {
     // FINANCIAL STATEMENT REPORT
     case "balance-sheet":
-      data.columns = bsCols;
+      data.columns = pcv_columns;
       break;
 
     case "trial-balance":
@@ -361,18 +355,6 @@ watch(watchedProperties, () => {
         :rows-per-page-options="[10, 20]"
       >
         <template v-slot:top>
-          <h6
-            class="text-subtitle1 text-bold"
-            v-if="
-              accounting_record == `spread-of-dividends` &&
-              data.row_datas.length > 0
-                ? true
-                : false
-            "
-          >
-            Stockholder's Equity & Dividend — Month of {{ selected_month }}
-          </h6>
-
           <q-space />
 
           <q-btn
@@ -384,7 +366,6 @@ watch(watchedProperties, () => {
             icon="print"
             @click="handleGeneratePrint"
             :loading="pageLoaded"
-            v-if="data.row_datas.length > 0 ? true : false"
           />
 
           <q-input

@@ -13,8 +13,8 @@ const selectOptions = reactive({
   label: "Branch",
   options: options,
   optionClone: options,
-  optionLabel: "BrLoc",
-  optionValue: "BrCode",
+  optionLabel: "brloc",
+  optionValue: "brcode",
   key: "selected",
   model: dialog,
 });
@@ -32,8 +32,8 @@ const selectOptions = reactive({
         <SelectFilter
           :design="
             dialog.branch_selection
-              ? 'col-xs-12 col-md-8 q-px-sm text-h1 q-py-md'
-              : 'col-xs-12 col-md-12 q-px-sm text-h1 q-py-md'
+              ? 'col-xs-12 col-md-12 q-px-sm text-h1 q-py-md'
+              : 'col-xs-12 col-md-8 q-px-sm text-h1 q-py-md'
           "
           :optionProps="selectOptions"
           icon="inventory_2"
@@ -43,8 +43,9 @@ const selectOptions = reactive({
         <q-input
           v-if="!dialog.branch_selection"
           filled
-          class="col-xs-12 col-md-4 q-px-sm text-h1 q-py-md"
+          class="col-xs-12 col-md-4 q-px-sm text-h5 q-py-md"
           label="No."
+          input-class="text-center"
           v-model="dialog.uid"
           bg-color="green-1"
           rows="3"

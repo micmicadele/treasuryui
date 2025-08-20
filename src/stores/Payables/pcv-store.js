@@ -66,7 +66,48 @@ export const usePCVStore = defineStore(storeName, () => {
     return response.data;
   };
 
+  const getPCV = async (brcode) => {
+    const response = await api.get(
+      `${baseUrl}/utilities/get-pcv/brcode-${brcode}`
+    );
+    const { data } = response;
+
+    if (data) {
+      const result = data.map((item) => ({
+        custom_value:
+          item.pcvnum +
+          "|" +
+          item.pcvdate +
+          "|" +
+          item.payee +
+          "|" +
+          (item.pcvamount > 0 ? item.pcvamount : 0),
+        ...item,
+      }));
+
+      return result;
+    }
+    return [];
+  };
+
+  const getUserBranches = async (empid) => {
+    const response = await api.get(
+      `${baseUrl}/utilities/branches/empid-${empid}`
+    );
+    return response.data;
+  };
+
+  const getPCVNumber = async (brcode) => {
+    const response = await api.get(
+      `${baseUrl}/utilities/pcv-number/brcode-${brcode}`
+    );
+    return response.data.pcvnumber;
+  };
+
   return {
+    getPCVNumber,
+    getUserBranches,
+    getPCV,
     getAllPCV,
     printPCV,
     printRPCF,

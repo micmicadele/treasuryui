@@ -3,7 +3,7 @@ import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import SelectDialog from "./components/SelectDialog.vue";
-import { useQuasar } from "quasar";
+import { SessionStorage, useQuasar } from "quasar";
 import { onMounted, ref, reactive } from "vue";
 import { pcv_columns } from "./constants/columns";
 import { redirect } from "./constants/route-names.js";
@@ -12,6 +12,7 @@ import { useLibraryStore } from "src/stores/library-store/library-store";
 import { useNotify } from "src/hooks/useNotify";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 
+const authData = SessionStorage.getItem("auth-user").user;
 const notify = useNotify();
 const libStore = useLibraryStore();
 const authStore = useAuthStore();
@@ -33,13 +34,14 @@ const dialog = reactive({
   branch_selection: true,
   action: null,
   selected: null,
+  uid: null,
 });
 
 const handleOnSelectBranchDialog = () => {
   dialog.show = true;
   dialog.title = "Select Branch";
   dialog.branch_selection = true;
-  dialog.action = () => addNew(dialog.selected.BrCode);
+  dialog.action = () => addNew(dialog.selected.brcode);
 };
 
 const addNew = (brcode) => {
@@ -60,27 +62,31 @@ const handlePostRPCF = () => {
   dialog.show = true;
   dialog.title = "Input RPCF & Branch";
   dialog.branch_selection = false;
-  dialog.action = () => addNew(dialog.selected.BrCode);
+
+  dialog.action = () => postRPCF();
 };
 
 const postRPCF = () => {
-  const brcode = dialog.selected.BrCode;
-  if (
-    dialog.selected == null ||
-    brcode == undefined ||
-    brcode == null ||
-    brcode == ""
-  ) {
-    notify.showNotify("warning", "Please select branch.");
+  let brcode = dialog.selected?.brcode;
+  let id = dialog.uid;
+
+  if (dialog.selected == null || !brcode || !id) {
+    let message = "";
+    if (!brcode) message = "branch";
+    else if (!id || id == undefined || id == null || id == "")
+      message = "number";
+
+    notify.showNotify("warning", "Please select " + message + ".");
     return;
   }
-  link.add_page(brcode);
+
+  link.posting_page(id, brcode);
 };
 
 onMounted(async () => {
   dump_rows.value = await pcvStore.getAllPCV("01", current_year);
   rows.value = [...dump_rows.value];
-  branches.value = await libStore.getBranches();
+  branches.value = await pcvStore.getUserBranches(authData.EmpId);
   loading.value = false;
 });
 </script>
@@ -97,6 +103,7 @@ onMounted(async () => {
       :loading="loading"
       :rows-per-page-options="[10, 20]"
       no-data-label="No Records Available."
+      selection="multiple"
     >
       <template v-slot:top>
         <q-btn
@@ -140,8 +147,8 @@ onMounted(async () => {
                 clearable
                 v-model="brCode"
                 :options="branches"
-                option-value="branch_code"
-                option-label="branch_location"
+                option-label="brloc"
+                option-value="brcode"
                 emit-value
                 map-options
                 label="Select Branch"
