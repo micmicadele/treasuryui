@@ -6,57 +6,98 @@ import RFVForm from "./RFVForm.vue";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import moment from "moment";
 import { redirect } from "./constants/route-name";
+import { useQuasar } from "quasar";
+import { useReportStore } from "src/stores/reports-store/reports-store";
+import useAuthStore from "src/stores/auth-user/auth-store";
+
 const loading = ref(false);
+const $q = useQuasar();
+const reportStore = useReportStore();
 const { dashboard_page } = redirect();
+const authStore = useAuthStore();
+
 const details = reactive({
-  BrCode: "",
-  Date: moment().format("YYYY-MM-DD"),
-  CheckNumber: "",
-  CheckDate: "",
-  Total: 0,
-  ChkBookCode: "",
-  ChkBookName: "",
-  BankName: "",
-  CvNumber: "",
-  TIN: "",
-  VAT: 0.12,
-  Vatable: 0,
+  brcode: "",
+  rfvdate: moment().format("YYYY-MM-DD"),
+  chknumber: "",
+  chkdate: "",
+  total: 0,
+  chkbookcode: "",
+  chkbookname: "",
+  bankname: "",
+  cvnumber: "",
+  tin: "",
+  vatable: 0,
   preparedby: "",
   checkedby: "",
   approvedby: "",
   auditedby: "",
-  preparedbyPos: "",
-  checkedbyPos: "",
-  approvedbyPos: "",
-  auditedbyPos: "",
-  totalDebit: "",
-  totalCredit: "",
-  Description: "",
+  preparedbypos: "",
+  checkedbypos: "",
+  approvedbypos: "",
+  auditedbypos: "",
+  totaldebit: 0,
+  totalcredit: 0,
+  description: "",
   Accounts: [],
 });
-const SaveDetails = async () => {
-  // await props.action();
-  // loading.value = true;
-  console.log(details.value);
 
-  // try {
-  //   const response = await reportStore.save(details.value);
-  //   if (response?.message === "RFV saved successfully!") {
-  //     $q.notify({ type: "positive", message: response.message });
-  //     resetForm();
-  //   } else {
-  //     $q.notify({
-  //       type: "negative",
-  //       message: response?.message || "An error occurred.",
-  //     });
-  //   }
-  // } catch (error) {
-  //   const msg =
-  //     error.response?.data?.message || "An error occurred while saving.";
-  //   $q.notify({ type: "negative", message: msg });
-  // } finally {
-  //   loading.value = false;
-  // }
+const resetForm = () => {
+  const today = new Date().toISOString().split("T")[0];
+
+  Object.assign(details.value, {
+    brcode: "",
+    rfvdate: today,
+    chknumber: "",
+    chkdate: today,
+    total: 0,
+    chkbookcode: "",
+    chkbookname: "",
+    bankname: "",
+    cvnumber: "",
+    tin: "",
+    vatable: 0,
+    preparedby: "",
+    preparedbypos: "",
+    checkedby: "",
+    checkedbypos: "",
+    approvedby: "",
+    approvedbypos: "",
+    auditedby: "",
+    auditedbypos: "",
+    totaldebit: 0,
+    totalcredit: 0,
+    description: "",
+    Accounts: [],
+    payto: "",
+  });
+
+  tableData.value = [];
+};
+const SaveDetails = async () => {
+  // loading.value = true;
+
+  const current_user = await authStore.getSessionStorage();
+  details.empid = current_user.EmpId;
+  const response = await reportStore.save(details);
+
+  try {
+    if (response?.message === "RFV saved successfully!") {
+      $q.notify({ type: "positive", message: response.message });
+      resetForm();
+    } else {
+      $q.notify({
+        type: "negative",
+        message: response?.message || "An error occurred.",
+      });
+    }
+  } catch (error) {
+    const msg =
+      error.response?.data?.message || "An error occurred while saving.";
+    $q.notify({ type: "negative", message: msg });
+  } finally {
+    loading.value = false;
+  }
 };
 </script>
 <template>
