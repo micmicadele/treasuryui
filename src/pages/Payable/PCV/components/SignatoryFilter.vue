@@ -60,21 +60,15 @@ const filterFn = (val, update, abort) => {
   });
 };
 
-watch(
-  () => model.value[key],
-  (newVal) => {
-    if (newVal) {
-      const selected = options.value.find(
-        (item) => item[optionLabel.value] == newVal
-      );
-      position.value = selected?.Positn || "asd";
-      console.log([options.value, optionLabel.value, newVal]);
-    }
-  }
-);
-
 const setModel = (val) => {
   model.value[key] = val;
+
+  const selected = optionClone.value.find((item) => item.wname == val);
+
+  // Build the dynamic key name, position
+  const posKey = key.value.replace(/by$/, "pos");
+  // Assign to that key in model
+  model.value[posKey] = selected?.Positn;
 };
 </script>
 <template>
@@ -84,7 +78,6 @@ const setModel = (val) => {
     bg-color="green-1"
     :class="design"
     :options="options"
-    :hint="position ? position : Positn"
     :label="label"
     use-input
     hide-selected

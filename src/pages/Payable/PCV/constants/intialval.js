@@ -7,6 +7,7 @@ export const initval = {
   particular: null,
   brcode: null,
   posted: null,
+  taxcode: null,
   cancelled: null,
   printed: null,
   rrfnum: null,
@@ -17,8 +18,11 @@ export const initval = {
   preparedby: null,
   preparedpos: null,
   auditedby: null,
+  auditedpos: null,
   checkedby: null,
+  checkedpos: null,
   approvedby: null,
+  approvedpos: null,
 };
 
 export const tempval = {
@@ -38,19 +42,19 @@ export const tempval = {
 };
 
 export const required_fields = {
-  pcvnum: null,
-  pcvamount: 0,
-  recipient: null,
-  particular: null,
-  brcode: null,
-  posted: null,
-  cancelled: null,
-  printed: null,
-  rrfnum: null,
-  rfvnum: null,
-  cfpnum: null,
-  payee: null,
-  paytin: null,
+  pcvnum: "PCV Number",
+  pcvamount: "PCV Amount",
+  recipient: "Recipient",
+  particular: "Particular",
+  brcode: "Branch Code",
+  posted: "Posted",
+  cancelled: "Cancelled",
+  printed: "Printed",
+  rrfnum: "RRF Number",
+  rfvnum: "RFV Number",
+  cfpnum: "CFP Number",
+  payee: "Payee",
+  paytin: "Payee TIN",
 };
 
 export const tax_data = {

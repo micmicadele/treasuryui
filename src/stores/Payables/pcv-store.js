@@ -99,7 +99,7 @@ export const usePCVStore = defineStore(storeName, () => {
 
   const getPCVNumber = async (brcode) => {
     const response = await api.get(
-      `${baseUrl}/utilities/pcv-number/brcode-${brcode}`
+      `${baseUrl}/transactions/pcv-number/brcode-${brcode}`
     );
     return response.data.pcvnumber;
   };

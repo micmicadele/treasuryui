@@ -123,7 +123,7 @@ export const acct_columns = [
     sortable: true,
   },
   {
-    name: "credit",
+    name: "action",
     required: true,
     label: " ",
     align: /** @type {"left"} */ ("left"),
