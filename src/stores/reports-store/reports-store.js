@@ -13,7 +13,7 @@ export const useReportStore = defineStore(storeName, () => {
     }
   };
 
-  const fetchAllData = async (brCode, dateFrom, dateTo) => {
+  const fetchAllData = async (empid, brCode, dateFrom, dateTo) => {
     console.log(brCode, dateFrom, dateTo);
 
     try {
@@ -21,6 +21,7 @@ export const useReportStore = defineStore(storeName, () => {
         brCode: brCode || null,
         dateFrom: dateFrom || null,
         dateTo: dateTo || null,
+        empid: empid || null,
       });
 
       if (response.data.length > 0) {
