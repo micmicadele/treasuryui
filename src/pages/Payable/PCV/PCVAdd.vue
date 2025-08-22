@@ -9,7 +9,9 @@ import { redirect } from "./constants/route-names.js";
 import { onMounted, ref, reactive } from "vue";
 import { initval, required_fields } from "./constants/intialval";
 import { getFirstMissingField } from "src/hooks/requiredField";
+import { usePCVStore } from "src/stores/Payables/pcv-store";
 
+const pcvStore = usePCVStore();
 const { get_params } = redirect();
 const { getSessionStorage } = useAuthStore();
 const user_details = getSessionStorage();
@@ -18,7 +20,7 @@ const bankStore = useBankProfilingStore();
 const link = redirect();
 const data = reactive({ ...initval });
 
-onMounted(() => {
+onMounted(async () => {
   const date = new Date();
   const formattedDate = `${date.getFullYear()}/${pad(
     date.getMonth() + 1
@@ -26,6 +28,7 @@ onMounted(() => {
 
   data.pcvdate = formattedDate;
   data.brcode = get_params().brcode;
+  data.pcvnum = await pcvStore.getPCVNumber(get_params().brcode);
   data.preparedby = user_details.wname;
   data.preparedpos = user_details.Positn;
 });

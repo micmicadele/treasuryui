@@ -64,6 +64,7 @@ const { model, id, label, design, required } = toRefs(props);
     lazy-rules
     :rules="[(val) => (val && val.length > 0) || `${label} is Required`]"
     :readonly="readonly"
+    bg-color="green-1"
   >
     <template v-slot:prepend>
       <q-icon :name="icon" />
@@ -72,6 +73,7 @@ const { model, id, label, design, required } = toRefs(props);
 
   <q-input
     v-else
+    bg-color="green-1"
     outlined
     :class="design"
     :label="label"

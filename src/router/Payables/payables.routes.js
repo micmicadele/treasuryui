@@ -38,6 +38,17 @@ export const payables = {
       },
       component: () => import("pages/Payable/PCV/PCVEdit.vue"),
     },
+    {
+      path: "petty-cash-voucher-posting/brcode-:brcode/no-:id",
+      name: "treasury-route-petty-cash-voucher-posting",
+      meta: {
+        // requiresAuth: true,
+        title: "Petty Cash Replenishment",
+        role: "treasury",
+        NavCode: "002-01",
+      },
+      component: () => import("pages/Payable/PCV/PCVPostingPage.vue"),
+    },
 
     // RFV
     {

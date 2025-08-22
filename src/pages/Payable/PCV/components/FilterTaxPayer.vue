@@ -77,7 +77,6 @@ watch(
       optionClone.value = await pcvStore.getTaxPayers(filter_by.value, newVal);
       options.value = optionClone.value;
       loading.value = false;
-      console.log([filter_by.value, newVal]);
     }
   }
 );
@@ -111,6 +110,7 @@ watch(
         (val !== null && val !== undefined && val !== '') ||
         `${label} is Required`,
     ]"
+    :readonly="readonly"
   >
     <template v-if="icon != ''" v-slot:prepend>
       <q-icon :name="icon" />
@@ -146,6 +146,7 @@ watch(
     @input-value="setModel"
     lazy-rules
     :loading="loading"
+    :readonly="readonly"
   >
     <template v-if="icon != ''" v-slot:prepend>
       <q-icon :name="icon" />

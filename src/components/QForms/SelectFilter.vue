@@ -56,7 +56,10 @@ const setModel = (val) => {
 </script>
 <template>
   <q-select
-    outlined
+    v-if="required"
+    filled
+    bg-color="green-1"
+
     :class="design"
     :options="options"
     :label="label"
