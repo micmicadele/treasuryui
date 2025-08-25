@@ -16,13 +16,13 @@ export const initval = {
   payee: null,
   paytin: null,
   preparedby: null,
-  preparedpos: null,
   auditedby: null,
-  auditedpos: null,
-  checkedby: null,
-  checkedpos: null,
   approvedby: null,
-  approvedpos: null,
+  checkedby: null,
+  prepared_pos: null,
+  audited_pos: null,
+  checked_pos: null,
+  approved_pos: null,
 };
 
 export const tempval = {
@@ -33,7 +33,7 @@ export const tempval = {
   credit: null,
   paidto: null,
   paidtin: null,
-  ptype: null,
+  purchase_type: null,
 
   vpcode: null,
   WTPC: null,
@@ -55,9 +55,4 @@ export const required_fields = {
   cfpnum: "CFP Number",
   payee: "Payee",
   paytin: "Payee TIN",
-};
-
-export const tax_data = {
-  RegName: null,
-  TIN: null,
 };

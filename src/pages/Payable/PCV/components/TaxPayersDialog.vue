@@ -48,9 +48,8 @@ watch(
     data.value.payto = details[0];
     data.value.paytin = details[1];
 
-    temp_data.taxpayer_name = details[0][0];
+    temp_data.taxpayer_name = details[0];
     temp_data.tin = details[1];
-    console.log([data.value.payto, data.value.paytin]);
   }
 );
 </script>

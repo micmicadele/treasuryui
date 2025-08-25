@@ -60,7 +60,6 @@ const storePCV = async () => {
   };
 
   console.log(formData);
-  return;
 
   try {
     const response = await bankStore.storePCV(formData);
@@ -135,20 +134,21 @@ function entriesValidation() {
 // get signs
 const getPreviousSignatoriesName = async () => {
   const signs = await pcvStore.getPreviousSignatory(get_params().brcode);
-  const { checkedby, auditedby, approvedby } = signs;
+  const {
+    checkedby,
+    auditedby,
+    approvedby,
+    checkedpos,
+    auditedpos,
+    approvedpos,
+  } = signs;
 
   data.checkedby = checkedby;
   data.auditedby = auditedby;
   data.approvedby = approvedby;
-};
-
-const getPreviousSignatoriesPosition = async () => {
-  const signs = await pcvStore.getPreviousSignatory(get_params().brcode);
-  const { checkedpos, auditedpos, approvedpos } = signs;
-
-  data.checkedpos = checkedpos;
-  data.auditedpos = auditedpos;
-  data.approvedpos = approvedpos;
+  data.checked_pos = checkedpos;
+  data.audited_pos = auditedpos;
+  data.approved_pos = approvedpos;
 };
 
 onMounted(async () => {
@@ -161,12 +161,9 @@ onMounted(async () => {
   data.brcode = get_params().brcode;
   data.pcvnum = await pcvStore.getPCVNumber(get_params().brcode);
   data.preparedby = user_details.wname.toUpperCase();
-  data.preparedpos = user_details.Positn;
-  console.log(data.preparedpos);
+  data.prepared_pos = user_details.Positn;
 
   await getPreviousSignatoriesName();
-  // di ko alam kung bakit need hiwalay pero gumagana naman XD
-  await getPreviousSignatoriesPosition();
 });
 </script>
 <template>

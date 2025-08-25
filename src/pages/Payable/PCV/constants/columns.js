@@ -53,7 +53,7 @@ export const acct_columns = [
   {
     name: "acct_code",
     required: true,
-    label: "Account Code.",
+    label: "Account Code",
     align: /** @type {"left"} */ ("left"),
     field: "acct_code",
     format: (val) => `${val}`,
@@ -62,7 +62,7 @@ export const acct_columns = [
   {
     name: "acct_name",
     required: true,
-    label: "Account Name.",
+    label: "Account Name",
     align: /** @type {"left"} */ ("left"),
     field: "acct_name",
     format: (val) => `${val}`,
@@ -74,7 +74,7 @@ export const acct_columns = [
     label: "Paid To",
     align: /** @type {"left"} */ ("left"),
     field: "paid_to",
-    format: (val) => `${val ? FullDate(val) : ""}`,
+    format: (val) => `${val}`,
     sortable: true,
   },
   {
@@ -92,7 +92,7 @@ export const acct_columns = [
     label: "ATC Code",
     align: /** @type {"left"} */ ("left"),
     field: "atc_code",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) => `${val}`,
     sortable: true,
   },
   {

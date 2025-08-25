@@ -22,8 +22,6 @@ export const usePCVStore = defineStore(storeName, () => {
     }
   };
 
-  // get library of branches
-
   // rpcf meaning?
   const printRPCF = async (id) => {
     try {
@@ -54,16 +52,23 @@ export const usePCVStore = defineStore(storeName, () => {
       );
       return response.data;
     } catch (error) {
-      console.log("Error printing PCV: " + error);
+      console.log("Error fetching previous signatory of PCV: " + error);
       return error;
     }
   };
 
   const getTaxPayers = async (filter, search) => {
-    const response = await api.get(
-      `${baseUrl}/utilities/tax-payers/filter-by-${filter}/search-${search}`
-    );
-    return response.data;
+    try {
+      const response = await api.get(
+        `${baseUrl}/utilities/tax-payers/filter-by-${filter}/search-${search}`
+      );
+      const { tax_payers, atc_codes } = response.data;
+      console.log(tax_payers, atc_codes);
+      return { tax_payers, atc_codes };
+    } catch (error) {
+      console.log("Error fetching tax payers: " + error);
+      return { tax_payers: [], atc_codes: [] };
+    }
   };
 
   const getPCV = async (brcode) => {
@@ -91,20 +96,68 @@ export const usePCVStore = defineStore(storeName, () => {
   };
 
   const getUserBranches = async (empid) => {
-    const response = await api.get(
-      `${baseUrl}/utilities/branches/empid-${empid}`
-    );
-    return response.data;
+    try {
+      const response = await api.get(
+        `${baseUrl}/utilities/branches/empid-${empid}`
+      );
+      return response.data;
+    } catch (error) {
+      console.log("Error fetching user branch: " + error);
+      return error;
+    }
   };
 
   const getPCVNumber = async (brcode) => {
-    const response = await api.get(
-      `${baseUrl}/transactions/pcv-number/brcode-${brcode}`
-    );
-    return response.data.pcvnumber;
+    try {
+      const response = await api.get(
+        `${baseUrl}/transactions/pcv-number/brcode-${brcode}`
+      );
+      return response.data.pcvnumber;
+    } catch (error) {
+      console.log("Error fetching PCV number: " + error);
+      return error;
+    }
+  };
+
+  const getOtherCOA = async (brcode) => {
+    try {
+      const response = await api.get(
+        `${baseUrl}/utilities/other-coa/brcode-${brcode}`
+      );
+      return response.data;
+    } catch (error) {
+      console.log("Error fetching other COA: " + error);
+      return error;
+    }
+  };
+
+  const getRate = async (taxcode, tin) => {
+    try {
+      const response = await api.get(
+        `${baseUrl}/utilities/rate/taxcode-${taxcode}/tin-${tin}`
+      );
+      return response.data;
+    } catch (error) {
+      console.log("Error fetching rate: " + error);
+      return error;
+    }
+  };
+
+  const getATC = async (tin) => {
+    try {
+      const response = await api.get(`${baseUrl}/utilities/atc/tin-${tin}`);
+      console.log("store", response);
+      return response.data;
+    } catch (error) {
+      console.log("Error fetching ATC: " + error);
+      return error;
+    }
   };
 
   return {
+    getRate,
+    getATC,
+    getOtherCOA,
     getPCVNumber,
     getUserBranches,
     getPCV,
