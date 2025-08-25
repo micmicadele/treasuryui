@@ -3,15 +3,6 @@ const { ParseCurrency, FullDate } = formatData();
 
 export const pcv_columns = [
   {
-    name: "No",
-    required: true,
-    label: "No.",
-    align: /** @type {"left"} */ ("left"),
-    field: "No",
-    format: (val) => `${val}`,
-    sortable: true,
-  },
-  {
     name: "pcvnum",
     required: true,
     label: "PCV No.",
@@ -46,6 +37,12 @@ export const pcv_columns = [
     field: "pcvamount",
     format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
     sortable: true,
+  },
+  {
+    name: "action",
+    required: true,
+    label: " ",
+    align: /** @type {"left"} */ ("left"),
   },
 ];
 

@@ -18,6 +18,7 @@ import { useNotify } from "src/hooks/useNotify";
 import { formatData } from "src/hooks/DataFormatter";
 import SignatoryFilter from "./components/SignatoryFilter.vue";
 
+const temp_acctcodes = ref([]);
 const disable_atccodes = ref(true);
 const { ParseCurrency } = formatData();
 const notify = useNotify();
@@ -53,7 +54,7 @@ const dialog = reactive({
 const optionAcctCode = reactive({
   label: "Account Code",
   options: acctcodes,
-  optionClone: acctcodes,
+  optionClone: temp_acctcodes,
   optionLabel: "AccountName",
   optionValue: "AccountName",
   key: "acctcode",
@@ -199,15 +200,17 @@ const handleAddEntry = () => {
   data.value.pcvbody.push({
     acct_code: temp_val.acctcode,
     acct_name: temp_val.acctname,
-    paid_to: temp_val.paidto,
-    paid_tin: temp_val.paidtin,
+    paid_to: temp_val.paidto ?? "",
+    paid_tin: temp_val.paidtin ?? "",
     purchase_type:
       temp_val.acctcode == WTPC || temp_val.acctcode == WTPE
         ? temp_val.purchase_type.value
         : "",
     taxdesc:
       temp_val.acctcode == WTPC || temp_val.acctcode == WTPE
-        ? temp_val.taxdesc.atc_code
+        ? temp_val.taxdesc
+          ? temp_val.taxdesc.atc_code
+          : ""
         : "",
     gross: temp_val.gross,
     debit: temp_val.debit,
@@ -408,9 +411,11 @@ const getAccountCodes = async () => {
   company.value = branch_details.Company;
 
   if (company.value != "EGMPC") {
-    acctcodes.value = await pcvStore.getOtherCOA(branch_details.BrCode);
+    temp_acctcodes.value = await pcvStore.getOtherCOA(branch_details.BrCode);
+    acctcodes.value = temp_acctcodes.value;
   } else if (company.value == "EGMPC") {
-    acctcodes.value = ho_accounts.value.filter((item) => item.status == 1);
+    temp_acctcodes.value = ho_accounts.value.filter((item) => item.status == 1);
+    acctcodes.value = temp_acctcodes.value;
   }
 };
 
@@ -597,6 +602,7 @@ onMounted(async () => {
         placeholder="0"
         :model="temp_val"
         id="debit"
+        :readonly="!!temp_val.credit"
         :required="false"
         icon="local_atm"
       />
@@ -604,6 +610,7 @@ onMounted(async () => {
         design="col-xs-12 col-md-2 q-px-sm text-h1 q-pt-md q-py-md"
         label="Credit"
         placeholder="0"
+        :readonly="!!temp_val.debit"
         :model="temp_val"
         id="credit"
         :required="false"

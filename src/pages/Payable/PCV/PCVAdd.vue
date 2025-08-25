@@ -3,8 +3,7 @@ import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import PCVForm from "./PCVForm.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
-import { useQuasar } from "quasar";
-import { useBankProfilingStore } from "src/stores/bank-store/bank-store";
+import { SessionStorage, useQuasar } from "quasar";
 import { redirect } from "./constants/route-names.js";
 import { onMounted, ref, reactive } from "vue";
 import { initval, required_fields } from "./constants/intialval";
@@ -17,9 +16,9 @@ const notify = useNotify();
 const pcvStore = usePCVStore();
 const { get_params } = redirect();
 const { getSessionStorage } = useAuthStore();
+
 const user_details = getSessionStorage();
 const $q = useQuasar();
-const bankStore = useBankProfilingStore();
 const link = redirect();
 const data = reactive({ ...initval });
 
@@ -57,12 +56,11 @@ const storePCV = async () => {
 
   const formData = {
     ...data,
+    EmpID: user_details.EmpId,
   };
 
-  console.log(formData);
-
   try {
-    const response = await bankStore.storePCV(formData);
+    const response = await pcvStore.storePCV(formData);
 
     notify.showNotify("positive", `${response.data.message}`);
 

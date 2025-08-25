@@ -45,7 +45,7 @@ const updatePCV = async () => {
 };
 
 onMounted(async () => {
-  const response = await pcvStore.getPCV(pcv_id);
+  const response = await pcvStore.editPCV(pcv_id);
   Object.assign(details, response);
 });
 </script>

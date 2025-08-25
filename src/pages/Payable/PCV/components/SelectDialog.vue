@@ -1,5 +1,5 @@
 <script setup>
-import { toRefs, reactive } from "vue";
+import { toRefs, reactive, onMounted, ref } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 
@@ -11,8 +11,8 @@ const props = defineProps({
 const { dialog, options } = toRefs(props);
 const selectOptions = reactive({
   label: "Branch",
-  options: options,
-  optionClone: options,
+  options: ref([...options.value]),
+  optionClone: ref([...options.value]),
   optionLabel: "brloc",
   optionValue: "brcode",
   key: "selected",

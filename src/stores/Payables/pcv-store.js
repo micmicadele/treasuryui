@@ -33,10 +33,10 @@ export const usePCVStore = defineStore(storeName, () => {
     }
   };
 
-  const printPCV = async (brcode) => {
+  const printPCV = async (brcode, pcvnum) => {
     try {
       const response = await api.get(
-        `${baseUrl}/utilities/branch-access/brcode-${brcode}`
+        `${baseUrl}/utilities/print/brcode-${brcode}/pcvnum-${pcvnum}`
       );
       return response;
     } catch (error) {
@@ -69,30 +69,6 @@ export const usePCVStore = defineStore(storeName, () => {
       console.log("Error fetching tax payers: " + error);
       return { tax_payers: [], atc_codes: [] };
     }
-  };
-
-  const getPCV = async (brcode) => {
-    const response = await api.get(
-      `${baseUrl}/utilities/get-pcv/brcode-${brcode}`
-    );
-    const { data } = response;
-
-    if (data) {
-      const result = data.map((item) => ({
-        custom_value:
-          item.pcvnum +
-          "|" +
-          item.pcvdate +
-          "|" +
-          item.payee +
-          "|" +
-          (item.pcvamount > 0 ? item.pcvamount : 0),
-        ...item,
-      }));
-
-      return result;
-    }
-    return [];
   };
 
   const getUserBranches = async (empid) => {
@@ -154,13 +130,89 @@ export const usePCVStore = defineStore(storeName, () => {
     }
   };
 
+  const storePCV = async (formData) => {
+    try {
+      const response = await api.post(`${baseUrl}/transactions/save`, formData);
+      return response;
+    } catch (error) {
+      console.log("Error storing PCV: " + error);
+      return error;
+    }
+  };
+
+  const updatePCV = async (id, formData) => {
+    try {
+      const response = await api.put(
+        `${baseUrl}/transactions/update/${id}`,
+        formData
+      );
+      return response;
+    } catch (error) {
+      console.log("Error updating PCV: " + error);
+      return error;
+    }
+  };
+
+  const postPCVHO = async (formData) => {
+    try {
+      const response = await api.post(
+        `${baseUrl}/transactions/post-ho`,
+        formData
+      );
+      return response;
+    } catch (error) {
+      console.log("Error posting PCV HO: " + error);
+      return error;
+    }
+  };
+
+  const postPCVOtherBranch = async (formData) => {
+    try {
+      const response = await api.post(
+        `${baseUrl}/transactions/post-other-branch`,
+        formData
+      );
+      return response;
+    } catch (error) {
+      console.log("Error posting PCV Other Branch: " + error);
+      return error;
+    }
+  };
+
+  const editPCV = async (id) => {
+    try {
+      const response = await api.post(
+        `${baseUrl}/transactions/edit/pcvnum-${id}`
+      );
+      return response;
+    } catch (error) {
+      console.log("Error editing PCV: " + error);
+      return error;
+    }
+  };
+
+  const pcvFilter = async (formData) => {
+    try {
+      const response = await api.post(`${baseUrl}/filter-dashboard`, formData);
+      return response.data;
+    } catch (error) {
+      console.log("Error filtering PCV: " + error);
+      return error;
+    }
+  };
+
   return {
+    pcvFilter,
+    editPCV,
+    storePCV,
+    updatePCV,
+    postPCVHO,
+    postPCVOtherBranch,
     getRate,
     getATC,
     getOtherCOA,
     getPCVNumber,
     getUserBranches,
-    getPCV,
     getAllPCV,
     printPCV,
     printRPCF,
