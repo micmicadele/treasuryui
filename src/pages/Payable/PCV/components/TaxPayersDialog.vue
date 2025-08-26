@@ -1,5 +1,5 @@
 <script setup>
-import { toRefs, reactive, onMounted, ref } from "vue";
+import { toRefs, reactive, watch, ref } from "vue";
 import FilterTaxPayer from "./FilterTaxPayer.vue";
 import InputForm from "src/components/QForms/InputForm.vue";
 import CardContainer from "src/components/CardContainer.vue";
@@ -10,13 +10,20 @@ const props = defineProps({
 });
 const { dialog, data } = toRefs(props);
 
+const temp_data = reactive({
+  TIN: "",
+  RegName: "",
+  taxpayer_name: "",
+  tin: "",
+});
+
 const optionTin = reactive({
   label: "Tin Number",
   filter_by: "tin",
   optionLabel: "TIN",
   optionValue: "custom_value",
   key: "TIN",
-  model: data,
+  model: temp_data,
 });
 
 const optionTaxPayers = reactive({
@@ -25,21 +32,26 @@ const optionTaxPayers = reactive({
   optionLabel: "RegName",
   optionValue: "custom_value",
   key: "RegName",
-  model: data,
+  model: temp_data,
 });
 
-const handleTaxPayerSelection = (selected) => {
-  console.log(selected);
-  if (selected && typeof selected === "object") {
-    // Example: assign TIN and RegName from the selected taxpayer
-    data.value.TIN = selected.TIN || "";
-    data.value.RegName = selected.RegName || "";
-  } else {
-    // Handle case where selection is cleared
-    data.value.TIN = "";
-    data.value.RegName = "";
+watch(
+  () => [temp_data.TIN, temp_data.RegName],
+  ([newTIN, newRegName]) => {
+    var details = [];
+    if (newTIN) {
+      details = newTIN.custom_value.split("|");
+    } else if (newRegName) {
+      details = newRegName.custom_value.split("|");
+    }
+
+    data.value.payto = details[0];
+    data.value.paytin = details[1];
+
+    temp_data.taxpayer_name = details[0];
+    temp_data.tin = details[1];
   }
-};
+);
 </script>
 <template>
   <!--Confirmation Dialog-->
@@ -59,7 +71,6 @@ const handleTaxPayerSelection = (selected) => {
           :single="false"
           clearable
           :required="false"
-          @action="handleTaxPayerSelection"
         />
         <FilterTaxPayer
           design="col-xs-12 col-md-6 q-px-sm q-pt-md q-py-md"
@@ -69,7 +80,6 @@ const handleTaxPayerSelection = (selected) => {
           clearable
           :single="false"
           :required="false"
-          @action="handleTaxPayerSelection"
         />
       </div>
 
@@ -78,7 +88,7 @@ const handleTaxPayerSelection = (selected) => {
         <InputForm
           design="col-xs-12 col-md-6 q-px-sm"
           label="Tax Payer"
-          :model="data"
+          :model="temp_data"
           id="taxpayer_name"
           :required="true"
           icon="person"
@@ -87,7 +97,7 @@ const handleTaxPayerSelection = (selected) => {
         <InputForm
           design="col-xs-12 col-md-6 q-px-sm"
           label="TIN"
-          :model="data"
+          :model="temp_data"
           id="tin"
           :required="true"
           icon="badge"
@@ -103,12 +113,16 @@ const handleTaxPayerSelection = (selected) => {
             @click="() => (dialog.show = !dialog.show)"
           />
           <q-btn
-            :disable="dialog.rsnumber == ''"
             dense
             flat
-            label="Okay"
+            label="Select"
             color="primary"
-            @click="dialog.action"
+            @click="
+              () => {
+                if (temp_data.tin || temp_data.taxpayer_name)
+                  dialog.show = !dialog.show;
+              }
+            "
           />
         </q-card-actions>
       </div>

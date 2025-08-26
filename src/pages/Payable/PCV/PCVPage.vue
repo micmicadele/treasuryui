@@ -4,7 +4,7 @@ import PageWrapper from "src/components/PageWrapper.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import SelectDialog from "./components/SelectDialog.vue";
 import { SessionStorage, useQuasar } from "quasar";
-import { onMounted, ref, reactive } from "vue";
+import { onMounted, ref, reactive, watch } from "vue";
 import { pcv_columns } from "./constants/columns";
 import { redirect } from "./constants/route-names.js";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
@@ -12,6 +12,11 @@ import { useLibraryStore } from "src/stores/library-store/library-store";
 import { useNotify } from "src/hooks/useNotify";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 
+const is_new = ref(false);
+const selected = ref([]);
+const dateFrom = ref(null);
+const dateTo = ref(null);
+const brCode = ref(null);
 const authData = SessionStorage.getItem("auth-user").user;
 const notify = useNotify();
 const libStore = useLibraryStore();
@@ -37,6 +42,29 @@ const dialog = reactive({
   uid: null,
 });
 
+const handlePrePost = async () => {
+  is_new.value = false;
+  dialog.show = true;
+  dialog.title = "Pre-Post";
+  dialog.action = prePost;
+};
+
+const prePost = async () => {
+  try {
+    const formData = {
+      ...selected.value[0],
+    };
+
+    const response = await pcvStore.prePost(formData);
+
+    if (response) {
+      notify.showNotify("positive", "Pre-Post successful.");
+    }
+  } catch (error) {
+    notify.showNotify("negative", "Pre-Post failed.");
+  }
+};
+
 const handleOnSelectBranchDialog = () => {
   dialog.show = true;
   dialog.title = "Select Branch";
@@ -45,6 +73,7 @@ const handleOnSelectBranchDialog = () => {
 };
 
 const addNew = (brcode) => {
+  is_new.value = true;
   if (
     dialog.selected == null ||
     brcode == undefined ||
@@ -66,6 +95,28 @@ const handlePostRPCF = () => {
   dialog.action = () => postRPCF();
 };
 
+const handlePrint = async (brcode, pcvnum) => {
+  loading.value = true;
+
+  try {
+    const response = await pcvStore.printPCV(
+      brcode?.trim?.() ?? brcode,
+      pcvnum?.trim?.() ?? pcvnum
+    );
+    const { responseURL } = response.request;
+
+    window.open(
+      `${responseURL}`,
+      `pcv-printing`,
+      "status=1,toolbar=1,menubar=1"
+    );
+  } catch (error) {
+    console.error("Error printing report:", error);
+  }
+
+  loading.value = false;
+};
+
 const postRPCF = () => {
   let brcode = dialog.selected?.brcode;
   let id = dialog.uid;
@@ -83,8 +134,35 @@ const postRPCF = () => {
   link.posting_page(id, brcode);
 };
 
+watch(
+  [brCode, dateFrom, dateTo],
+  async ([newBrCode, newDateFrom, newDateTo]) => {
+    if (!newBrCode && !newDateFrom && !newDateTo) {
+      rows.value = [...dump_rows.value];
+      return;
+    }
+
+    loading.value = true;
+
+    try {
+      const formData = {
+        brCode: newBrCode,
+        dateFrom: newDateFrom,
+        dateTo: newDateTo,
+      };
+
+      rows.value = await pcvStore.pcvFilter(formData);
+    } catch (e) {
+      console.error("Error fetching filtered data:", e);
+      rows.value = [];
+    }
+
+    loading.value = false;
+  }
+);
+
 onMounted(async () => {
-  dump_rows.value = await pcvStore.getAllPCV("01", current_year);
+  dump_rows.value = await pcvStore.getAllPCV(current_month, current_year);
   rows.value = [...dump_rows.value];
   branches.value = await pcvStore.getUserBranches(authData.EmpId);
   loading.value = false;
@@ -98,31 +176,38 @@ onMounted(async () => {
       :dense="$q.screen.lt.md"
       :rows="rows"
       :columns="pcv_columns"
-      row-key="name"
+      row-key="pcvnum"
       :filter="filter"
       :loading="loading"
       :rows-per-page-options="[10, 20]"
       no-data-label="No Records Available."
-      selection="multiple"
+      selection="single"
+      v-model:selected="selected"
     >
       <template v-slot:top>
-        <q-btn
-          dense
-          flat
-          icon="add"
-          label="New"
-          color="primary"
-          @click="handleOnSelectBranchDialog"
-        />
-        <q-btn
-          dense
-          flat
-          icon="post_add"
-          label="post"
-          color="primary"
-          class="q-mx-lg"
-          @click="handlePostRPCF"
-        />
+        <q-btn-group push>
+          <q-btn
+            push
+            label="New"
+            icon="add"
+            color="primary"
+            @click="handleOnSelectBranchDialog"
+          />
+          <q-btn
+            push
+            label="Pre-Post"
+            icon="dynamic_feed"
+            :disable="selected.length === 0"
+            @click="handlePrePost"
+          />
+          <q-btn
+            push
+            label="Post"
+            icon="post_add"
+            :disable="selected.length === 0"
+            @click="handlePostRPCF"
+          />
+        </q-btn-group>
 
         <q-space />
         <q-input
@@ -208,9 +293,9 @@ onMounted(async () => {
             dense
             round
             flat
-            icon="edit"
+            icon="print"
             align="center"
-            @click="link.edit_page(props.row.bankid)"
+            @click="handlePrint(props.row.brcode, props.row.pcvnum)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Edit
@@ -221,5 +306,6 @@ onMounted(async () => {
     </q-table>
   </PageWrapper>
 
-  <SelectDialog :dialog="dialog" :options="branches" />
+  <SelectDialog :dialog="dialog" :options="branches" v-if="is_new" />
+  <SelectDialog :dialog="dialog" :options="branches" v-if="!is_new" />
 </template>

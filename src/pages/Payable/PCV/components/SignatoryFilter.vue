@@ -40,16 +40,8 @@ const props = defineProps({
   },
 });
 
-const {
-  label,
-  options,
-  optionClone,
-  optionLabel,
-  optionValue,
-  Positn,
-  model,
-  key,
-} = toRefs(props.optionProps);
+const { label, options, optionClone, optionLabel, optionValue, model, key } =
+  toRefs(props.optionProps);
 
 const filterFn = (val, update, abort) => {
   update(() => {
@@ -60,18 +52,22 @@ const filterFn = (val, update, abort) => {
   });
 };
 
-watch(
-  () => model.value[key],
-  (newVal) => {
-    if (newVal) {
-      const selected = options.value.find(
-        (item) => item[optionLabel.value] == newVal
-      );
-      position.value = selected?.Positn || "asd";
-      console.log([options.value, optionLabel.value, newVal]);
-    }
+const handleOnChange = (val) => {
+  if (!val) return;
+  const empid = val.split("|")[1];
+
+  // Find the selected employee by empid
+  const selected = optionClone.value.find((item) => item.EmpID == empid);
+
+  if (selected) {
+    const posKey = key.value.replace(/by$/, "_pos");
+    model.value[posKey] = selected.Positn || "";
+  } else {
+    // If not found, clear the position
+    const posKey = key.value.replace(/by$/, "_pos");
+    model.value[posKey] = "";
   }
-);
+};
 
 const setModel = (val) => {
   model.value[key] = val;
@@ -84,7 +80,6 @@ const setModel = (val) => {
     bg-color="green-1"
     :class="design"
     :options="options"
-    :hint="position ? position : Positn"
     :label="label"
     use-input
     hide-selected
@@ -97,7 +92,7 @@ const setModel = (val) => {
     :option-value="optionValue"
     :emit-value="single"
     :map-options="single"
-    @update:model-value="action"
+    @update:model-value="(e) => handleOnChange(e)"
     @filter="filterFn"
     @input-value="setModel"
     lazy-rules
@@ -127,7 +122,6 @@ const setModel = (val) => {
     :class="design"
     :options="options"
     :label="label"
-    :hint="position ? position : Positn"
     use-input
     hide-selected
     :input-class="fontSize"
@@ -139,7 +133,7 @@ const setModel = (val) => {
     :option-value="optionValue"
     :emit-value="single"
     :map-options="single"
-    @update:model-value="action"
+    @update:model-value="(e) => handleOnChange(e)"
     @filter="filterFn"
     @input-value="setModel"
     lazy-rules

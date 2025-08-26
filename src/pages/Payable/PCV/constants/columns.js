@@ -3,15 +3,6 @@ const { ParseCurrency, FullDate } = formatData();
 
 export const pcv_columns = [
   {
-    name: "No",
-    required: true,
-    label: "No.",
-    align: /** @type {"left"} */ ("left"),
-    field: "No",
-    format: (val) => `${val}`,
-    sortable: true,
-  },
-  {
     name: "pcvnum",
     required: true,
     label: "PCV No.",
@@ -47,13 +38,19 @@ export const pcv_columns = [
     format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
     sortable: true,
   },
+  {
+    name: "action",
+    required: true,
+    label: " ",
+    align: /** @type {"left"} */ ("left"),
+  },
 ];
 
 export const acct_columns = [
   {
     name: "acct_code",
     required: true,
-    label: "Account Code.",
+    label: "Account Code",
     align: /** @type {"left"} */ ("left"),
     field: "acct_code",
     format: (val) => `${val}`,
@@ -62,7 +59,7 @@ export const acct_columns = [
   {
     name: "acct_name",
     required: true,
-    label: "Account Name.",
+    label: "Account Name",
     align: /** @type {"left"} */ ("left"),
     field: "acct_name",
     format: (val) => `${val}`,
@@ -74,7 +71,7 @@ export const acct_columns = [
     label: "Paid To",
     align: /** @type {"left"} */ ("left"),
     field: "paid_to",
-    format: (val) => `${val ? FullDate(val) : ""}`,
+    format: (val) => `${val}`,
     sortable: true,
   },
   {
@@ -92,7 +89,7 @@ export const acct_columns = [
     label: "ATC Code",
     align: /** @type {"left"} */ ("left"),
     field: "atc_code",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) => `${val}`,
     sortable: true,
   },
   {
@@ -123,7 +120,7 @@ export const acct_columns = [
     sortable: true,
   },
   {
-    name: "credit",
+    name: "action",
     required: true,
     label: " ",
     align: /** @type {"left"} */ ("left"),

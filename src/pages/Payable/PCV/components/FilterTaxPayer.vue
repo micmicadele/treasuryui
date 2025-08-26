@@ -74,7 +74,8 @@ watch(
     }
 
     if (newVal && newVal.length > 3) {
-      optionClone.value = await pcvStore.getTaxPayers(filter_by.value, newVal);
+      const response = await pcvStore.getTaxPayers(filter_by.value, newVal);
+      optionClone.value = response.tax_payers;
       options.value = optionClone.value;
       loading.value = false;
     }
@@ -135,6 +136,7 @@ watch(
     :input-class="fontSize"
     :popup-content-class="fontSize"
     fill-input
+    hint="Type four characters first."
     input-debounce="0"
     v-model="model[key]"
     :option-label="optionLabel"

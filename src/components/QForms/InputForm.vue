@@ -77,9 +77,9 @@ const { model, id, label, design, required } = toRefs(props);
     outlined
     :class="design"
     :label="label"
+    :input-class="fontSize"
     v-model="model[id]"
     :readonly="readonly"
-    input-class="text-h5"
     popup-content-class="text-h5"
   >
     <template v-slot:prepend>

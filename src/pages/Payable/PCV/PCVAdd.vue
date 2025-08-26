@@ -3,43 +3,32 @@ import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import PCVForm from "./PCVForm.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
-import { useQuasar } from "quasar";
-import { useBankProfilingStore } from "src/stores/bank-store/bank-store";
+import { SessionStorage, useQuasar } from "quasar";
 import { redirect } from "./constants/route-names.js";
 import { onMounted, ref, reactive } from "vue";
 import { initval, required_fields } from "./constants/intialval";
-import { getFirstMissingField } from "src/hooks/requiredField";
+import { getFirstMissingFieldWithLabel } from "src/hooks/requiredField";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
+import { useNotify } from "src/hooks/useNotify";
 
+const loading = ref(false);
+const notify = useNotify();
 const pcvStore = usePCVStore();
 const { get_params } = redirect();
 const { getSessionStorage } = useAuthStore();
+
 const user_details = getSessionStorage();
 const $q = useQuasar();
-const bankStore = useBankProfilingStore();
 const link = redirect();
 const data = reactive({ ...initval });
 
-onMounted(async () => {
-  const date = new Date();
-  const formattedDate = `${date.getFullYear()}/${pad(
-    date.getMonth() + 1
-  )}/${pad(date.getDate())}`;
-
-  data.pcvdate = formattedDate;
-  data.brcode = get_params().brcode;
-  data.pcvnum = await pcvStore.getPCVNumber(get_params().brcode);
-  data.preparedby = user_details.wname;
-  data.preparedpos = user_details.Positn;
-});
-
 const validateFields = () => {
-  const missingField = getFirstMissingField(required_fields);
+  const missing = getFirstMissingFieldWithLabel(data, required_fields);
 
-  if (missingField) {
+  if (missing) {
     $q.dialog({
       title: "Missing Field",
-      message: `The field "${missingField}" is required.`,
+      message: `The field "${missing.label}" is required.`,
     });
     return;
   }
@@ -62,33 +51,118 @@ const validateFields = () => {
   }
 };
 
-const storeBank = async () => {
+const storePCV = async () => {
   validateFields();
 
   const formData = {
     ...data,
+    EmpID: user_details.EmpId,
   };
 
   try {
-    const response = await bankStore.storeBank(formData);
+    const response = await pcvStore.storePCV(formData);
 
-    $q.notify({
-      type: "positive",
-      message: `${response.data.message}`,
-    });
+    notify.showNotify("positive", `${response.data.message}`);
 
     link.dashboard_page();
   } catch (error) {
-    $q.notify({
-      type: "negative",
-      message: `${error.response.data.message}`,
-    });
+    notify.showNotify("negative", `${error.response.data.message}`);
   }
 };
+
+const handleSave = () => {
+  form_dialog.show = true;
+  form_dialog.title = "Save new PCV";
+  form_dialog.icon = "save";
+  form_dialog.action = storePCV;
+};
+
+const form_dialog = reactive({
+  show: false,
+  title: "Save new PCV",
+  icon: "save",
+});
 
 const pad = (n) => {
   return n.toString().padStart(2, "0");
 };
+
+function entriesValidation() {
+  if (temp_val.acctname.length <= 0) {
+    notify.showNotify("warning", "Please provide a proper account code!");
+    return;
+  }
+  if (temp_val.debit <= 0 && temp_val.credit <= 0) {
+    notify.showNotify("warning", "Debit or Credit?");
+    return;
+  }
+  if (temp_val.debit > 0 && temp_val.credit > 0) {
+    notify.showNotify("warning", "Debit or Credit?");
+    return;
+  }
+  if (temp_val.acctcode == WTPC || temp_val.acctcode == WTPE) {
+    if (temp_val.paidtin.length <= 0) {
+      notify.showNotify("warning", "Unknown tax payer!");
+      return;
+    }
+  }
+
+  if (temp_val.acctcode == ITAX) {
+    if (temp_val.paidtin.length <= 0) {
+      notify.showNotify("warning", "Unknown tax payer!");
+      return;
+    }
+    if (data.ptype.length <= 0) {
+      notify.showNotify("warning", "Please provide type of purchase!");
+      return;
+    }
+  }
+  if (
+    (temp_val.acctcode == ITAX ||
+      temp_val.acctcode == WTPC ||
+      temp_val.acctcode == WTPE) &&
+    temp_val.gross <= 0
+  ) {
+    notify.showNotify("warning", "Please provide gross amount!");
+    focus_gross_field.value = true;
+    return;
+  }
+}
+
+// get signs
+const getPreviousSignatoriesName = async () => {
+  const signs = await pcvStore.getPreviousSignatory(get_params().brcode);
+  const {
+    checkedby,
+    auditedby,
+    approvedby,
+    checkedpos,
+    auditedpos,
+    approvedpos,
+  } = signs;
+
+  data.checkedby = checkedby;
+  data.auditedby = auditedby;
+  data.approvedby = approvedby;
+  data.checked_pos = checkedpos;
+  data.audited_pos = auditedpos;
+  data.approved_pos = approvedpos;
+};
+
+onMounted(async () => {
+  const date = new Date();
+  const formattedDate = `${date.getFullYear()}/${pad(
+    date.getMonth() + 1
+  )}/${pad(date.getDate())}`;
+
+  data.pcvdate = formattedDate;
+  data.brcode = get_params().brcode;
+  data.pcvnum = await pcvStore.getPCVNumber(get_params().brcode);
+  data.preparedby = user_details.wname.toUpperCase();
+  data.prepared_pos = user_details.Positn;
+
+  await getPreviousSignatoriesName();
+});
 </script>
 <template>
   <PageWrapper>
@@ -103,7 +177,13 @@ const pad = (n) => {
         @click="link.dashboard_page"
       />
       <PageTitle />
-      <PCVForm :data="data" :action="storeBank" label="Save" />
     </div>
+
+    <PCVForm
+      :data="data"
+      :action="handleSave"
+      :form_dialog="form_dialog"
+      :pageLoading="loading"
+    />
   </PageWrapper>
 </template>

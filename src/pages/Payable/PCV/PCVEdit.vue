@@ -1,38 +1,41 @@
 <script setup>
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
+import PCVForm from "./PCVForm.vue";
 import { useQuasar } from "quasar";
-import { useBankProfilingStore } from "src/stores/bank-store/bank-store";
+import { usePCVStore } from "src/stores/Payables/pcv-store";
 import { redirect } from "./constants/bank-list-routes";
 import { onMounted, ref, reactive } from "vue";
+import { initval } from "./constants/intialval";
 
-import ListForm from "./ListForm.vue";
-
+const details = reactive({ ...initval });
+const loading = ref(false);
 const $q = useQuasar();
-const bankStore = useBankProfilingStore();
+const pcvStore = usePCVStore();
 const link = redirect();
-const bank_id = link.getParams();
+const { get_params } = redirect();
+const pcv_id = get_params().id;
 
-const bankInitialValue = {
-  bankname: "",
-  bankinitial: "",
-};
+const form_dialog = reactive({
+  show: false,
+  title: "Update PCV details",
+  icon: "account_balance",
+});
 
-const bank = reactive(bankInitialValue);
-
-const updateBank = async () => {
+const updatePCV = async () => {
   const formData = {
-    ...bank,
+    ...data,
   };
+
   try {
-    const response = await bankStore.updateBank(formData, bank_id);
-    if (response.status === 200) {
-      $q.notify({
-        type: "positive",
-        message: `${response.data.message}`,
-      });
-      link.dashboard_page();
-    }
+    const response = await pcvStore.updatePCV(formData, pcv_id);
+
+    $q.notify({
+      type: "positive",
+      message: `${response.data.message}`,
+    });
+
+    link.dashboard_page();
   } catch (error) {
     $q.notify({
       type: "negative",
@@ -42,8 +45,8 @@ const updateBank = async () => {
 };
 
 onMounted(async () => {
-  const response = await bankStore.getBank(bank_id);
-  Object.assign(bank, response);
+  const response = await pcvStore.editPCV(pcv_id);
+  Object.assign(details, response);
 });
 </script>
 
@@ -60,7 +63,13 @@ onMounted(async () => {
         @click="link.dashboard_page"
       />
       <PageTitle />
+
+      <PCVForm
+        :details="details"
+        :action="updatePCV"
+        :dialog="form_dialog"
+        :pageLoading="loading"
+      />
     </div>
-    <ListForm :bank="bank" :action="updateBank" label="Save" />
   </PageWrapper>
 </template>
