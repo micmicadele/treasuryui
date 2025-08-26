@@ -1,14 +1,18 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import { useNotify } from "src/hooks/useNotify";
 
 const storeName = "pcv-store";
 
 export const usePCVStore = defineStore(storeName, () => {
+  const notify = useNotify();
   const baseUrl = "/accounts-payable/petty-cash-voucher";
 
-  const getAllPCV = async (month, year) => {
+  const getAllPCV = async (brcode, month, year) => {
     try {
-      const response = await api.get(`${baseUrl}/month-${month}/year-${year}`);
+      const response = await api.get(
+        `${baseUrl}/brcode-${brcode}/month-${month}/year-${year}`
+      );
       const { data } = response;
 
       const result = data.map((pcv, index) => ({
@@ -22,26 +26,72 @@ export const usePCVStore = defineStore(storeName, () => {
     }
   };
 
-  // rpcf meaning?
-  const printRPCF = async (id) => {
+  const pcvFilter = async (formData) => {
     try {
-      const response = await api.get(`${baseUrl}/user/branch-access/${id}`);
+      const response = await api.post(`${baseUrl}/filter-dashboard`, formData);
+      return response.data;
+    } catch (error) {
+      console.log("Error filtering PCV: " + error);
+      notify.showNotify("negative", "Error filtering PCV Dashboard");
+    }
+  };
+
+  const getPCVNumber = async (brcode) => {
+    try {
+      const response = await api.get(
+        `${baseUrl}/transactions/pcv-number/brcode-${brcode}`
+      );
+      return response.data.pcvnumber;
+    } catch (error) {
+      console.log("Error fetching PCV number: " + error);
+      notify.showNotify("negative", "Error fetching PCV number");
+    }
+  };
+
+  const storePCV = async (formData) => {
+    try {
+      const response = await api.post(`${baseUrl}/transactions/save`, formData);
       return response;
     } catch (error) {
-      console.log("Error printing RPCF: " + error);
-      return error;
+      console.log("Error storing PCV: " + error);
+      notify.showNotify("negative", "Error saving PCV");
+    }
+  };
+
+  const editPCV = async (id) => {
+    try {
+      const response = await api.get(
+        `${baseUrl}/transactions/edit/pcvnum-${id}`
+      );
+      return response;
+    } catch (error) {
+      console.log("Error editing PCV: " + error);
+      notify.showNotify("negative", "Error editing PCV: " + error);
+    }
+  };
+
+  const updatePCV = async (formData, id) => {
+    try {
+      const response = await api.patch(
+        `${baseUrl}/transactions/update/pcvnum-${id}`,
+        formData
+      );
+      return response;
+    } catch (error) {
+      console.log("Error updating PCV: " + error);
+      notify.showNotify("negative", "Error updating PCV: " + error);
     }
   };
 
   const printPCV = async (brcode, pcvnum) => {
     try {
       const response = await api.get(
-        `${baseUrl}/utilities/print/brcode-${brcode}/pcvnum-${pcvnum}`
+        `${baseUrl}/transactions/print/brcode-${brcode}/pcvnum-${pcvnum}`
       );
       return response;
     } catch (error) {
       console.log("Error printing PCV: " + error);
-      return error;
+      notify.showNotify("negative", "Error printing PCV: " + error);
     }
   };
 
@@ -53,7 +103,10 @@ export const usePCVStore = defineStore(storeName, () => {
       return response.data;
     } catch (error) {
       console.log("Error fetching previous signatory of PCV: " + error);
-      return error;
+      notify.showNotify(
+        "negative",
+        "Error fetching PCV previous signatory: " + error
+      );
     }
   };
 
@@ -63,10 +116,11 @@ export const usePCVStore = defineStore(storeName, () => {
         `${baseUrl}/utilities/tax-payers/filter-by-${filter}/search-${search}`
       );
       const { tax_payers, atc_codes } = response.data;
-      console.log(tax_payers, atc_codes);
+
       return { tax_payers, atc_codes };
     } catch (error) {
       console.log("Error fetching tax payers: " + error);
+      notify.showNotify("negative", "Error fetching tax payers");
       return { tax_payers: [], atc_codes: [] };
     }
   };
@@ -79,19 +133,7 @@ export const usePCVStore = defineStore(storeName, () => {
       return response.data;
     } catch (error) {
       console.log("Error fetching user branch: " + error);
-      return error;
-    }
-  };
-
-  const getPCVNumber = async (brcode) => {
-    try {
-      const response = await api.get(
-        `${baseUrl}/transactions/pcv-number/brcode-${brcode}`
-      );
-      return response.data.pcvnumber;
-    } catch (error) {
-      console.log("Error fetching PCV number: " + error);
-      return error;
+      notify.showNotify("negative", "Error fetching user branch: " + error);
     }
   };
 
@@ -103,7 +145,10 @@ export const usePCVStore = defineStore(storeName, () => {
       return response.data;
     } catch (error) {
       console.log("Error fetching other COA: " + error);
-      return error;
+      notify.showNotify(
+        "negative",
+        "Error fetching other COA. Please contact ITD"
+      );
     }
   };
 
@@ -115,7 +160,7 @@ export const usePCVStore = defineStore(storeName, () => {
       return response.data;
     } catch (error) {
       console.log("Error fetching rate: " + error);
-      return error;
+      notify.showNotify("negative", "Error fetching rate: " + error);
     }
   };
 
@@ -126,97 +171,57 @@ export const usePCVStore = defineStore(storeName, () => {
       return response.data;
     } catch (error) {
       console.log("Error fetching ATC: " + error);
-      return error;
+      notify.showNotify("negative", "Error fetching ATC: " + error);
     }
   };
 
-  const storePCV = async (formData) => {
+  const postRRF = async (head_office = null, formData) => {
     try {
-      const response = await api.post(`${baseUrl}/transactions/save`, formData);
-      return response;
-    } catch (error) {
-      console.log("Error storing PCV: " + error);
-      return error;
-    }
-  };
+      let post_type = `post-2`;
 
-  const updatePCV = async (id, formData) => {
-    try {
-      const response = await api.put(
-        `${baseUrl}/transactions/update/${id}`,
+      if (head_office == "001") {
+        post_type = `post-ho`;
+      }
+
+      const response = await api.post(
+        `${baseUrl}/transactions/${post_type}`,
         formData
       );
+
       return response;
     } catch (error) {
-      console.log("Error updating PCV: " + error);
-      return error;
+      console.log("Error posting RRF: " + error);
+      notify.showNotify("negative", "Error posting RRF: " + error);
     }
   };
 
-  const postPCVHO = async (formData) => {
+  const prePostPrint = async (brcode, pcv_numbers) => {
     try {
-      const response = await api.post(
-        `${baseUrl}/transactions/post-ho`,
-        formData
+      const response = await api.get(
+        `${baseUrl}/transactions/pre-post-print/brcode-${brcode}/pcv-numbers:${pcv_numbers}`
       );
       return response;
     } catch (error) {
-      console.log("Error posting PCV HO: " + error);
-      return error;
-    }
-  };
-
-  const postPCVOtherBranch = async (formData) => {
-    try {
-      const response = await api.post(
-        `${baseUrl}/transactions/post-other-branch`,
-        formData
-      );
-      return response;
-    } catch (error) {
-      console.log("Error posting PCV Other Branch: " + error);
-      return error;
-    }
-  };
-
-  const editPCV = async (id) => {
-    try {
-      const response = await api.post(
-        `${baseUrl}/transactions/edit/pcvnum-${id}`
-      );
-      return response;
-    } catch (error) {
-      console.log("Error editing PCV: " + error);
-      return error;
-    }
-  };
-
-  const pcvFilter = async (formData) => {
-    try {
-      const response = await api.post(`${baseUrl}/filter-dashboard`, formData);
-      return response.data;
-    } catch (error) {
-      console.log("Error filtering PCV: " + error);
-      return error;
+      console.log("Error in prePostPrint: " + error);
+      notify.showNotify("negative", "Error in Pre-post printing: " + error);
     }
   };
 
   return {
+    getAllPCV,
     pcvFilter,
     editPCV,
     storePCV,
     updatePCV,
-    postPCVHO,
-    postPCVOtherBranch,
+    postRRF,
     getRate,
     getATC,
     getOtherCOA,
     getPCVNumber,
     getUserBranches,
-    getAllPCV,
-    printPCV,
-    printRPCF,
     getTaxPayers,
     getPreviousSignatory,
+    prePostPrint,
+    printPCV,
   };
 });

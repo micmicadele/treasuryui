@@ -28,7 +28,7 @@ export const payables = {
       component: () => import("pages/Payable/PCV/PCVAdd.vue"),
     },
     {
-      path: "petty-cash-voucher-edit/pcv-:id",
+      path: "petty-cash-voucher-edit/pcv-:id/brcode-:brcode",
       name: "treasury-route-petty-cash-voucher-edit",
       meta: {
         // requiresAuth: true,
