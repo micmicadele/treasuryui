@@ -5,9 +5,10 @@ import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { useQuasar } from "quasar";
-import { useReportStore } from "src/stores/reports-store/reports-store";
+import { useReportStore } from "src/stores/rfv-store/rfv-store";
 import { addColumns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
+import SelectFilter from "src/components/QForms/SelectFilter.vue";
 const { warning } = useNotify();
 const Employee = ref([]);
 const allEmployees = ref([]);
@@ -836,6 +837,7 @@ onMounted(async () => {
         option-label="wname"
         option-value="wname"
         use-input
+        hide-selected
         fill-input
         input-debounce="200"
         @filter="filterEmpFn"
@@ -847,6 +849,7 @@ onMounted(async () => {
         class="col-xs-6 col-sm-6 q-pa-sm"
         label="Approved By"
         outlined
+        hide-selected
         v-model="details.approvedby"
         :options="Employee"
         option-label="wname"
@@ -863,6 +866,7 @@ onMounted(async () => {
         class="col-xs-6 col-sm-6 q-pa-sm"
         label="Audited By"
         outlined
+        hide-selected
         v-model="details.auditedby"
         :options="Employee"
         option-label="wname"

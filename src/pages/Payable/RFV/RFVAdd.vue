@@ -7,7 +7,7 @@ import LoadingComponent from "src/components/LoadingComponent.vue";
 import moment from "moment";
 import { redirect } from "./constants/route-name";
 import { useQuasar } from "quasar";
-import { useReportStore } from "src/stores/reports-store/reports-store";
+import { useReportStore } from "src/stores/rfv-store/rfv-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
 
 const loading = ref(false);
