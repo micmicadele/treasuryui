@@ -225,6 +225,7 @@ const handleAddEntry = () => {
   temp_val.debit = "";
   temp_val.credit = "";
   temp_val.purchase_type = "";
+  atc_codes.value = [];
 };
 
 const handleAutoTax = (gross) => {
@@ -343,8 +344,6 @@ const handleAcctCodeBlur = () => {
     temp_val.WTPE = "200 400-04";
   }
 
-  // temp_val.acctname = "";
-
   if (temp_val.acctcode == temp_val.vpcode) {
     getVouchersPayable();
   }
@@ -402,7 +401,7 @@ const handleTaxList = () => {
   dialog.action = null;
 };
 
-// get account codes
+// get account codes, per branch
 const getAccountCodes = async () => {
   ho_accounts.value = await libStore.getCOA();
   branches.value = await libStore.getBranches();
@@ -501,7 +500,7 @@ onMounted(async () => {
 
       <q-input
         filled
-        class="col-xs-12 col-md-8 q-px-sm q-pt-lg"
+        class="col-xs-12 col-md-12 q-px-sm q-pt-lg"
         type="textarea"
         label="Particulars"
         v-model="data.particular"
@@ -511,7 +510,7 @@ onMounted(async () => {
       />
 
       <InputForm
-        design="col-xs-12 col-md-4 q-px-sm  q-pt-lg"
+        design="col-xs-12 col-md-8 q-px-sm  q-pt-lg"
         label="Amount"
         :model="data"
         placeholder="0"
@@ -519,6 +518,23 @@ onMounted(async () => {
         :required="false"
         icon="local_atm"
       />
+
+      <div class="col-xs-12 col-md-2 q-pa-sm" align="center">
+        <q-toggle
+          class="col-xs-12 col-sm-4 q-pa-sm text-h6 text-bold q-pt-lg"
+          label="VATABLE"
+          v-model="data.vatable"
+          :true-value="1"
+          :false-value="0"
+          input-class="text-h5"
+          color="primary"
+          @update:model-value="
+            (val) => {
+              data.vatable = val ? 1 : 0;
+            }
+          "
+        />
+      </div>
     </div>
   </CardContainer>
 
@@ -575,16 +591,6 @@ onMounted(async () => {
         :loading="loading"
         clearable
       />
-      <!-- <InputForm
-        design="col-xs-12 col-md-3 q-px-sm text-h1 q-pt-md q-py-md"
-        label="Tax"
-        :model="temp_val"
-        id="taxdesc"
-        @blur="handleTaxCodeOnBlur"
-        placeholder="0"
-        :required="false"
-        icon="receipt"
-      /> -->
       <InputForm
         design="col-xs-12 col-md-3 q-px-sm text-h1 q-pt-md q-py-md"
         label="Gross"

@@ -14,6 +14,7 @@ export const initval = {
   cfpnum: null,
   payee: null,
   paytin: null,
+  vatable: 0,
   preparedby: null,
   auditedby: null,
   approvedby: null,
