@@ -91,6 +91,48 @@ export const payables = {
       },
       component: () => import("pages/Payable/RFV/RFVEdit.vue"),
     },
+    // DV
+    {
+      path: "disbursement-voucher",
+      name: "treasury-route-dv",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "Disbursement Voucher",
+        icon: "add_card",
+        title: "Disbursement Voucher",
+        NavCode: "002-01",
+      },
+      component: () => import("src/pages/Payable/DV/DVPage.vue"),
+    },
+    {
+      path: "disbursement-voucher/add",
+      name: "treasury-route-dv-add",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        title: "New Disbursement Voucher",
+        NavCode: "002-01",
+      },
+      component: () => import("pages/Payable/DV/DVAdd.vue"),
+    },
+
+    {
+      path: "disbursement-voucher/edit",
+      name: "treasury-route-dv-edit",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        title: "Edit Disbursement Voucher",
+        NavCode: "002-01",
+      },
+      component: () => import("pages/Payable/DV/DVEdit.vue"),
+    },
+
     // Check Dv
     {
       path: "check-dv",
@@ -102,7 +144,7 @@ export const payables = {
         linkLabel: "Check Preparation",
         icon: "add_card",
         title: "Check Preparation",
-        NavCode: "004-01",
+        NavCode: "002-01",
       },
       component: () => import("pages/Payable/CheckDv/CheckDVDashboard.vue"),
     },
@@ -112,7 +154,7 @@ export const payables = {
       meta: {
         role: "treasury",
         title: "New Check Preparation",
-        NavCode: "004-01",
+        NavCode: "002-01",
       },
       component: () => import("pages/Payable/CheckDv/CheckDvAdd.vue"),
     },
