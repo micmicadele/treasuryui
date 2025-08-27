@@ -53,25 +53,34 @@ const handlePrePostSelection = async () => {
       (item) => item.posted == 0 && item.cancelled == 0
     );
   } else {
+    selected.value = [];
     rows.value = [...dump_rows.value];
   }
 };
 
 const handlePrePostRRF = async () => {
-  try {
-    const mapped = selected.value.map((element) => element.pcvnum);
+  const mapped = selected.value.map((element) => element.pcvnum);
+  const brcode = selected.value[0].brcode.trim();
+  const formData = {
+    EmpId: authData.EmpId,
+    pcvnumbers: mapped,
+    brcode: brcode,
+  };
 
-    const brcode = selected.value[0].brcode.trim();
-    const response = await pcvStore.prePostPrint(brcode, mapped);
-    const { responseURL } = response.request;
+  const post = await pcvStore.prePost(formData);
+  const { data } = post;
+
+  if (data) {
+    const print = await pcvStore.prePrint(authData.EmpId, brcode, mapped);
+    const { responseURL } = print.request;
 
     window.open(
       `${responseURL}`,
       `pre-post-pcv-printing`,
       "status=1,toolbar=1,menubar=1"
     );
-  } catch (error) {
-    notify.showNotify("negative", "Pre-Post failed.");
+
+    notify.showNotify("positive", `${data.message}`);
   }
 };
 
@@ -158,6 +167,7 @@ watch(
     }
 
     loading.value = true;
+    rows.value = [];
 
     try {
       const formData = {
@@ -200,7 +210,7 @@ onMounted(async () => {
       :filter="filter"
       :loading="loading"
       :rows-per-page-options="[10, 20]"
-      no-data-label="No Records Available."
+      :no-data-label="loading ? 'Loading...' : 'No Records Available.'"
       :selection="open_selection == true ? 'multiple' : 'none'"
       v-model:selected="selected"
     >
@@ -222,7 +232,7 @@ onMounted(async () => {
           />
           <q-btn
             push
-            label="Pre-post Print"
+            label="Print"
             icon="print"
             :disable="selected.length === 0"
             @click="handlePrePostRRF"
@@ -360,6 +370,13 @@ onMounted(async () => {
             </q-tooltip>
           </q-btn>
         </q-td>
+      </template>
+
+      <!-- no records -->
+      <template v-slot:no-data="{ message }">
+        <div class="full-width row flex-center text-black q-gutter-sm">
+          <span> {{ message }} </span>
+        </div>
       </template>
     </q-table>
   </PageWrapper>

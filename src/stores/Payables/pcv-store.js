@@ -195,15 +195,28 @@ export const usePCVStore = defineStore(storeName, () => {
     }
   };
 
-  const prePostPrint = async (brcode, pcv_numbers) => {
+  const prePost = async (formData) => {
     try {
-      const response = await api.get(
-        `${baseUrl}/transactions/pre-post-print/brcode-${brcode}/pcv-numbers:${pcv_numbers}`
+      const response = await api.post(
+        `${baseUrl}/transactions/pre-post1`,
+        formData
       );
       return response;
     } catch (error) {
-      console.log("Error in prePostPrint: " + error);
-      notify.showNotify("negative", "Error in Pre-post printing: " + error);
+      console.log("Error in Pre-post: " + error);
+      notify.showNotify("negative", "Error in Pre-posting: " + error);
+    }
+  };
+
+  const prePrint = async (empid, brcode, pcv_numbers) => {
+    try {
+      const response = await api.get(
+        `${baseUrl}/transactions/pre-print1/empid-${empid}/brcode-${brcode}/pcv-numbers:${pcv_numbers}`
+      );
+      return response;
+    } catch (error) {
+      console.log("Error in Pre-print: " + error);
+      notify.showNotify("negative", "Error in Pre-printing: " + error);
     }
   };
 
@@ -221,7 +234,8 @@ export const usePCVStore = defineStore(storeName, () => {
     getUserBranches,
     getTaxPayers,
     getPreviousSignatory,
-    prePostPrint,
+    prePost,
+    prePrint,
     printPCV,
   };
 });
