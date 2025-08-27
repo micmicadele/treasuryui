@@ -4,7 +4,7 @@ import PageWrapper from "src/components/PageWrapper.vue";
 import PCVForm from "./PCVForm.vue";
 import { useQuasar } from "quasar";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
-import { redirect } from "./constants/bank-list-routes";
+import { redirect } from "./constants/route-names";
 import { onMounted, ref, reactive } from "vue";
 import { initval } from "./constants/intialval";
 
@@ -22,9 +22,16 @@ const form_dialog = reactive({
   icon: "account_balance",
 });
 
+const handleUpdate = () => {
+  form_dialog.show = true;
+  form_dialog.title = "Update PCV details";
+  form_dialog.icon = "update";
+  form_dialog.action = updatePCV;
+};
+
 const updatePCV = async () => {
   const formData = {
-    ...data,
+    ...details,
   };
 
   try {
@@ -44,9 +51,38 @@ const updatePCV = async () => {
   }
 };
 
+const getDetails = async () => {
+  loading.value = true;
+
+  try {
+    const response = await pcvStore.editPCV(pcv_id);
+    Object.assign(details, response.data);
+    details.payto = response.data.payee;
+
+    // signatories
+    const { approvedby, checkedby, auditedby, preparedby } = response.data;
+
+    const approved_details = approvedby.split("|");
+    const checked_details = checkedby.split("|");
+    const audited_details = auditedby.split("|");
+    const prepared_details = preparedby.split("|");
+
+    details.approved_pos = approved_details[1];
+    details.checked_pos = checked_details[1];
+    details.audited_pos = audited_details[1];
+    details.prepared_pos = prepared_details[1];
+  } catch (error) {
+    $q.notify({
+      type: "negative",
+      message: `${error.response.data.message}`,
+    });
+  }
+
+  loading.value = false;
+};
+
 onMounted(async () => {
-  const response = await pcvStore.editPCV(pcv_id);
-  Object.assign(details, response);
+  await getDetails();
 });
 </script>
 
@@ -63,13 +99,13 @@ onMounted(async () => {
         @click="link.dashboard_page"
       />
       <PageTitle />
-
-      <PCVForm
-        :details="details"
-        :action="updatePCV"
-        :dialog="form_dialog"
-        :pageLoading="loading"
-      />
     </div>
+
+    <PCVForm
+      :data="details"
+      :action="handleUpdate"
+      :form_dialog="form_dialog"
+      :pageLoading="loading"
+    />
   </PageWrapper>
 </template>

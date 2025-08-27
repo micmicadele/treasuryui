@@ -6,7 +6,6 @@ const props = defineProps({
 });
 
 const { dialog } = toRefs(props);
-console.log(dialog.value);
 </script>
 <template>
   <!--Confirmation Dialog-->

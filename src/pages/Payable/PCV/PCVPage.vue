@@ -11,7 +11,10 @@ import { usePCVStore } from "src/stores/Payables/pcv-store";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import { useNotify } from "src/hooks/useNotify";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
+import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
+import ChipStatus from "./components/ChipStatus.vue";
 
+const pcvnum_ = ref(null);
 const is_new = ref(false);
 const selected = ref([]);
 const dateFrom = ref(null);
@@ -19,8 +22,8 @@ const dateTo = ref(null);
 const brCode = ref(null);
 const authData = SessionStorage.getItem("auth-user").user;
 const notify = useNotify();
-const libStore = useLibraryStore();
 const authStore = useAuthStore();
+const mybrcode = authStore.getSessionStorage().brcode;
 const dump_rows = ref([]);
 const rows = ref([]);
 const $q = useQuasar();
@@ -30,9 +33,9 @@ const pcvStore = usePCVStore();
 const link = redirect();
 const branches = ref([]);
 const today = new Date();
-const current_month = String(today.getMonth() + 1).padStart(2, "0"); // "08"
+const current_month = String(today.getMonth() + 1).padStart(2, "0");
 const current_year = String(today.getFullYear());
-
+const open_selection = ref(false);
 const dialog = reactive({
   show: false,
   title: "Select Branch",
@@ -42,30 +45,38 @@ const dialog = reactive({
   uid: null,
 });
 
-const handlePrePost = async () => {
-  is_new.value = false;
-  dialog.show = true;
-  dialog.title = "Pre-Post";
-  dialog.action = prePost;
+const handlePrePostSelection = async () => {
+  open_selection.value = !open_selection.value;
+
+  if (open_selection.value) {
+    rows.value = dump_rows.value.filter(
+      (item) => item.posted == 0 && item.cancelled == 0
+    );
+  } else {
+    rows.value = [...dump_rows.value];
+  }
 };
 
-const prePost = async () => {
+const handlePrePostRRF = async () => {
   try {
-    const formData = {
-      ...selected.value[0],
-    };
+    const mapped = selected.value.map((element) => element.pcvnum);
 
-    const response = await pcvStore.prePost(formData);
+    const brcode = selected.value[0].brcode.trim();
+    const response = await pcvStore.prePostPrint(brcode, mapped);
+    const { responseURL } = response.request;
 
-    if (response) {
-      notify.showNotify("positive", "Pre-Post successful.");
-    }
+    window.open(
+      `${responseURL}`,
+      `pre-post-pcv-printing`,
+      "status=1,toolbar=1,menubar=1"
+    );
   } catch (error) {
     notify.showNotify("negative", "Pre-Post failed.");
   }
 };
 
-const handleOnSelectBranchDialog = () => {
+const handleNewDialog = () => {
+  is_new.value = true;
   dialog.show = true;
   dialog.title = "Select Branch";
   dialog.branch_selection = true;
@@ -87,12 +98,33 @@ const addNew = (brcode) => {
   link.add_page(brcode);
 };
 
-const handlePostRPCF = () => {
+const handlePostRRF = (id) => {
+  pcvnum_.value = id;
   dialog.show = true;
-  dialog.title = "Input RPCF & Branch";
-  dialog.branch_selection = false;
+  dialog.title = "Are you sure, you want to post this item?";
+  dialog.icon = "post_add";
 
-  dialog.action = () => postRPCF();
+  dialog.action = postRRF;
+};
+
+const postRRF = async () => {
+  const formData = {
+    pcvnum_: pcvnum_.value,
+  };
+
+  try {
+    const response = await pcvStore.postRRF(mybrcode, formData);
+
+    $q.dialog({
+      title: "Success",
+      message: "PLEASE EDIT & PRINT DV # " + response.data.dvnumber,
+      ok: true,
+      color: "positive",
+      persistent: true,
+    });
+  } catch (error) {
+    notify.showNotify("negative", "Post failed.");
+  }
 };
 
 const handlePrint = async (brcode, pcvnum) => {
@@ -117,23 +149,6 @@ const handlePrint = async (brcode, pcvnum) => {
   loading.value = false;
 };
 
-const postRPCF = () => {
-  let brcode = dialog.selected?.brcode;
-  let id = dialog.uid;
-
-  if (dialog.selected == null || !brcode || !id) {
-    let message = "";
-    if (!brcode) message = "branch";
-    else if (!id || id == undefined || id == null || id == "")
-      message = "number";
-
-    notify.showNotify("warning", "Please select " + message + ".");
-    return;
-  }
-
-  link.posting_page(id, brcode);
-};
-
 watch(
   [brCode, dateFrom, dateTo],
   async ([newBrCode, newDateFrom, newDateTo]) => {
@@ -151,7 +166,8 @@ watch(
         dateTo: newDateTo,
       };
 
-      rows.value = await pcvStore.pcvFilter(formData);
+      dump_rows.value = await pcvStore.pcvFilter(formData);
+      rows.value = [...dump_rows.value];
     } catch (e) {
       console.error("Error fetching filtered data:", e);
       rows.value = [];
@@ -162,7 +178,11 @@ watch(
 );
 
 onMounted(async () => {
-  dump_rows.value = await pcvStore.getAllPCV(current_month, current_year);
+  dump_rows.value = await pcvStore.getAllPCV(
+    mybrcode,
+    current_month,
+    current_year
+  );
   rows.value = [...dump_rows.value];
   branches.value = await pcvStore.getUserBranches(authData.EmpId);
   loading.value = false;
@@ -181,7 +201,7 @@ onMounted(async () => {
       :loading="loading"
       :rows-per-page-options="[10, 20]"
       no-data-label="No Records Available."
-      selection="single"
+      :selection="open_selection == true ? 'multiple' : 'none'"
       v-model:selected="selected"
     >
       <template v-slot:top>
@@ -191,21 +211,21 @@ onMounted(async () => {
             label="New"
             icon="add"
             color="primary"
-            @click="handleOnSelectBranchDialog"
+            @click="handleNewDialog"
           />
           <q-btn
             push
             label="Pre-Post"
             icon="dynamic_feed"
-            :disable="selected.length === 0"
-            @click="handlePrePost"
+            :disable="rows.length === 0"
+            @click="handlePrePostSelection"
           />
           <q-btn
             push
-            label="Post"
-            icon="post_add"
+            label="Pre-post Print"
+            icon="print"
             :disable="selected.length === 0"
-            @click="handlePostRPCF"
+            @click="handlePrePostRRF"
           />
         </q-btn-group>
 
@@ -287,18 +307,56 @@ onMounted(async () => {
         </BaseTableFilter>
       </template>
 
+      <template v-slot:body-cell-status="props">
+        <q-td>
+          <ChipStatus :status="props.row.status" />
+        </q-td>
+      </template>
+
       <template v-slot:body-cell-action="props">
         <q-td>
           <q-btn
             dense
             round
             flat
-            icon="print"
+            icon="edit"
             align="center"
-            @click="handlePrint(props.row.brcode, props.row.pcvnum)"
+            class="q-mx-xs"
+            v-if="props.row.posted == 0 && props.row.cancelled == 0"
+            @click="link.edit_page(props.row.pcvnum, props.row.brcode.trim())"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Edit
+            </q-tooltip>
+          </q-btn>
+
+          <q-btn
+            dense
+            round
+            flat
+            icon="print"
+            align="center"
+            class="q-mx-xs"
+            v-if="props.row.posted == 1 && props.row.cancelled == 0"
+            @click="handlePrint(props.row.brcode, props.row.pcvnum)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Print
+            </q-tooltip>
+          </q-btn>
+
+          <q-btn
+            dense
+            round
+            flat
+            icon="post_add"
+            align="center"
+            class="q-mx-xs"
+            v-if="props.row.posted == 0 && props.row.cancelled == 0"
+            @click="handlePostRRF(props.row.pcvnum)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Post RPCF
             </q-tooltip>
           </q-btn>
         </q-td>
@@ -307,5 +365,5 @@ onMounted(async () => {
   </PageWrapper>
 
   <SelectDialog :dialog="dialog" :options="branches" v-if="is_new" />
-  <SelectDialog :dialog="dialog" :options="branches" v-if="!is_new" />
+  <ConfirmationDialog :dialog="dialog" :options="branches" v-if="!is_new" />
 </template>

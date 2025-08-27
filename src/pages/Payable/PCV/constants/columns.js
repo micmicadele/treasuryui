@@ -39,6 +39,15 @@ export const pcv_columns = [
     sortable: true,
   },
   {
+    name: "status",
+    required: true,
+    label: "Status",
+    align: /** @type {"left"} */ ("left"),
+    field: "status",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
     name: "action",
     required: true,
     label: " ",
@@ -80,7 +89,7 @@ export const acct_columns = [
     label: "Purchase Type",
     align: /** @type {"left"} */ ("left"),
     field: "purchase_type",
-    format: (val) => `${val}`,
+    format: (val) => `${val ?? ""}`,
     sortable: true,
   },
   {
@@ -89,7 +98,7 @@ export const acct_columns = [
     label: "ATC Code",
     align: /** @type {"left"} */ ("left"),
     field: "atc_code",
-    format: (val) => `${val}`,
+    format: (val) => `${val ?? ""}`,
     sortable: true,
   },
   {
