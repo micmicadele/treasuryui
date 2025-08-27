@@ -107,36 +107,49 @@ const addNew = (brcode) => {
   link.add_page(brcode);
 };
 
-const handlePostRRF = (id) => {
-  pcvnum_.value = id;
-  dialog.show = true;
-  dialog.title = "Are you sure, you want to post this item?";
-  dialog.icon = "post_add";
-
-  dialog.action = postRRF;
-};
-
-const postRRF = async () => {
+const postRRF = async (brcode, pcvnum) => {
   const formData = {
-    pcvnum_: pcvnum_.value,
+    pcvnum: pcvnum,
+    brcode: brcode.trim(),
   };
 
-  try {
-    const response = await pcvStore.postRRF(mybrcode, formData);
+  const response = await pcvStore.postRRF(mybrcode, formData);
+  const { dvnumber } = response.data;
 
+  if (dvnumber) {
     $q.dialog({
       title: "Success",
-      message: "PLEASE EDIT & PRINT DV # " + response.data.dvnumber,
+      message: "PLEASE EDIT & PRINT DV # " + dvnumber,
       ok: true,
       color: "positive",
       persistent: true,
     });
-  } catch (error) {
-    notify.showNotify("negative", "Post failed.");
   }
 };
 
-const handlePrint = async (brcode, pcvnum) => {
+const confirmAction = async (type, brcode, pcvnum) => {
+  dialog.show = true;
+
+  switch (type) {
+    case "print":
+      dialog.icon = "print";
+      dialog.title = "Do you want to print this PCV?";
+      dialog.action = () => printPcv(brcode, pcvnum);
+      break;
+    case "edit":
+      dialog.icon = "edit";
+      dialog.title = "Do you want to edit this PCV?";
+      dialog.action = () => link.edit_page(pcvnum, brcode.trim());
+      break;
+    case "post":
+      dialog.icon = "post_add";
+      dialog.title = "Do you want to post this PCV?";
+      dialog.action = () => postRRF(brcode, pcvnum);
+      break;
+  }
+};
+
+const printPcv = async (brcode, pcvnum) => {
   loading.value = true;
 
   try {
@@ -333,7 +346,7 @@ onMounted(async () => {
             align="center"
             class="q-mx-xs"
             v-if="props.row.posted == 0 && props.row.cancelled == 0"
-            @click="link.edit_page(props.row.pcvnum, props.row.brcode.trim())"
+            @click="confirmAction(`edit`, props.row.brcode, props.row.pcvnum)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Edit
@@ -348,7 +361,7 @@ onMounted(async () => {
             align="center"
             class="q-mx-xs"
             v-if="props.row.posted == 1 && props.row.cancelled == 0"
-            @click="handlePrint(props.row.brcode, props.row.pcvnum)"
+            @click="confirmAction(`print`, props.row.brcode, props.row.pcvnum)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Print
@@ -363,7 +376,7 @@ onMounted(async () => {
             align="center"
             class="q-mx-xs"
             v-if="props.row.posted == 0 && props.row.cancelled == 0"
-            @click="handlePostRRF(props.row.pcvnum)"
+            @click="confirmAction(`post`, props.row.brcode, props.row.pcvnum)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Post RPCF
