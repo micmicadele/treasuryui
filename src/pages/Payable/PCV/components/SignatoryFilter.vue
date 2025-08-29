@@ -76,8 +76,7 @@ const setModel = (val) => {
 <template>
   <q-select
     v-if="required"
-    filled
-    bg-color="green-1"
+    outlined
     :class="design"
     :options="options"
     :label="label"
@@ -104,9 +103,9 @@ const setModel = (val) => {
         `${label} is Required`,
     ]"
   >
-    <template v-if="icon != ''" v-slot:prepend>
+    <!-- <template v-if="icon != ''" v-slot:prepend>
       <q-icon :name="icon" />
-    </template>
+    </template> -->
 
     <template v-slot:no-option>
       <q-item>
@@ -117,8 +116,7 @@ const setModel = (val) => {
 
   <q-select
     v-else
-    filled
-    bg-color="green-1"
+    outlined
     :class="design"
     :options="options"
     :label="label"
@@ -140,9 +138,9 @@ const setModel = (val) => {
     :loading="loading"
     :readonly="loading || readonly"
   >
-    <template v-if="icon != ''" v-slot:prepend>
+    <!-- <template v-if="icon != ''" v-slot:prepend>
       <q-icon :name="icon" />
-    </template>
+    </template> -->
 
     <template v-slot:no-option>
       <q-item>

@@ -107,13 +107,15 @@ const addNew = (brcode) => {
   link.add_page(brcode);
 };
 
-const postRRF = async (brcode, pcvnum) => {
+const postRRF = async (data) => {
   const formData = {
-    pcvnum: pcvnum,
-    brcode: brcode.trim(),
+    ...data,
+    EmpId: authData.EmpId,
   };
 
-  const response = await pcvStore.postRRF(mybrcode, formData);
+  console.log(formData);
+
+  const response = await pcvStore.postRRF("003", formData);
   const { dvnumber } = response.data;
 
   if (dvnumber) {
@@ -127,7 +129,7 @@ const postRRF = async (brcode, pcvnum) => {
   }
 };
 
-const confirmAction = async (type, brcode, pcvnum) => {
+const confirmAction = async (type, brcode, pcvnum, row = null) => {
   dialog.show = true;
 
   switch (type) {
@@ -144,7 +146,7 @@ const confirmAction = async (type, brcode, pcvnum) => {
     case "post":
       dialog.icon = "post_add";
       dialog.title = "Do you want to post this PCV?";
-      dialog.action = () => postRRF(brcode, pcvnum);
+      dialog.action = () => postRRF(row);
       break;
   }
 };
@@ -376,7 +378,14 @@ onMounted(async () => {
             align="center"
             class="q-mx-xs"
             v-if="props.row.posted == 0 && props.row.cancelled == 0"
-            @click="confirmAction(`post`, props.row.brcode, props.row.pcvnum)"
+            @click="
+              confirmAction(
+                `post`,
+                props.row.brcode,
+                props.row.pcvnum,
+                props.row
+              )
+            "
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Post RPCF
