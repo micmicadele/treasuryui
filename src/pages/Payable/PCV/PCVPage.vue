@@ -114,9 +114,10 @@ const postRRF = async (data) => {
   };
 
   console.log(formData);
-
-  const response = await pcvStore.postRRF("003", formData);
-  const { dvnumber } = response.data;
+  // use "003" as temporary
+  // mybrcode
+  const post = await pcvStore.postRRF("003", formData);
+  const { dvnumber } = post;
 
   if (dvnumber) {
     $q.dialog({
@@ -126,6 +127,15 @@ const postRRF = async (data) => {
       color: "positive",
       persistent: true,
     });
+
+    const print = await pcvStore.printRRF("003", formData);
+    const { responseURL } = print.request;
+
+    window.open(
+      `${responseURL}`,
+      `post-rrf-printing`,
+      "status=1,toolbar=1,menubar=1"
+    );
   }
 };
 
@@ -225,7 +235,11 @@ onMounted(async () => {
       :filter="filter"
       :loading="loading"
       :rows-per-page-options="[10, 20]"
-      :no-data-label="loading ? 'Loading...' : 'No Records Available.'"
+      :no-data-label="
+        loading
+          ? 'Loading...'
+          : 'No Records Available. Try to using filter on the left side of `Search`'
+      "
       :selection="open_selection == true ? 'multiple' : 'none'"
       v-model:selected="selected"
     >
