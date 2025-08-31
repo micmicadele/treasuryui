@@ -3,16 +3,15 @@ import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import SelectDialog from "./components/SelectDialog.vue";
+import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
+import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
+import ChipStatus from "./components/ChipStatus.vue";
 import { SessionStorage, useQuasar } from "quasar";
 import { onMounted, ref, reactive, watch, computed } from "vue";
 import { pcv_columns, wout_action } from "./constants/columns";
 import { redirect } from "./constants/route-names.js";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
-import { useLibraryStore } from "src/stores/library-store/library-store";
 import { useNotify } from "src/hooks/useNotify";
-import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
-import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
-import ChipStatus from "./components/ChipStatus.vue";
 
 const selected_cols = ref(pcv_columns);
 const is_new = ref(false);
@@ -25,7 +24,6 @@ const notify = useNotify();
 const authStore = useAuthStore();
 const mybrcode = authStore.getSessionStorage().brcode;
 const dump_rows = ref([]);
-// const rows = ref([]);
 const $q = useQuasar();
 const loading = ref(true);
 const filter = ref("");
@@ -36,6 +34,7 @@ const today = new Date();
 const current_month = String(today.getMonth() + 1).padStart(2, "0");
 const current_year = String(today.getFullYear());
 const open_selection = ref(false);
+
 const dialog = reactive({
   show: false,
   title: "Select Branch",
@@ -44,44 +43,6 @@ const dialog = reactive({
   selected: null,
   uid: null,
 });
-
-const handlePrePostSelection = async () => {
-  open_selection.value = !open_selection.value;
-
-  if (open_selection.value == false) {
-    selected.value = [];
-    rows.value = [...dump_rows.value];
-    selected_cols.value = [...pcv_columns];
-  } else {
-    selected_cols.value = [...wout_action];
-  }
-};
-
-const handlePrePostRRF = async () => {
-  const mapped = selected.value.map((element) => element.pcvnum);
-  const brcode = selected.value[0].brcode.trim();
-  const formData = {
-    EmpId: authData.EmpId,
-    pcvnumbers: mapped,
-    brcode: brcode,
-  };
-
-  const post = await pcvStore.prePost(formData);
-  const { data } = post;
-
-  if (data) {
-    const print = await pcvStore.prePrint(authData.EmpId, brcode, mapped);
-    const { responseURL } = print.request;
-
-    window.open(
-      `${responseURL}`,
-      `pre-post-pcv-printing`,
-      "status=1,toolbar=1,menubar=1"
-    );
-
-    notify.showNotify("positive", `${data.message}`);
-  }
-};
 
 const handleNewDialog = () => {
   is_new.value = true;
@@ -106,7 +67,91 @@ const addNew = (brcode) => {
   link.add_page(brcode);
 };
 
-const postRRF = async (data) => {
+const handlePrePostSelection = async () => {
+  open_selection.value = !open_selection.value;
+
+  if (open_selection.value == false) {
+    selected.value = [];
+    rows.value = [...dump_rows.value];
+    selected_cols.value = [...pcv_columns];
+  } else {
+    selected_cols.value = [...wout_action];
+  }
+};
+
+const confirmAction = async (type, brcode, id, row = null) => {
+  dialog.show = true;
+
+  switch (type) {
+    case "pre-post":
+      dialog.icon = "print";
+      dialog.title = "Do you want to pre-post this PCV?";
+      dialog.action = () => prePostAndPrint();
+      break;
+    case "edit":
+      dialog.icon = "edit";
+      dialog.title = "Do you want to edit this PCV?";
+      dialog.action = () => link.edit_page(id, brcode.trim());
+      break;
+    case "post":
+      dialog.icon = "post_add";
+      dialog.title = "Do you want to post this PCV?";
+      dialog.action = () => postAndPrintRRF(row);
+      break;
+    case "print-pcv":
+      dialog.icon = "print";
+      dialog.title = "Do you want to print this PCV?";
+      dialog.action = () => printPCV(brcode.trim(), id);
+      break;
+    case "print-rrf":
+      dialog.icon = "print";
+      dialog.title = "Do you want to print this RRF?";
+      dialog.action = () => printRRF(brcode.trim(), id);
+      break;
+  }
+};
+
+const prePostAndPrint = async () => {
+  const mapped = selected.value.map((element) => element.pcvnum);
+  const brcode = selected.value[0].brcode.trim();
+  const formData = {
+    EmpId: authData.EmpId,
+    pcvnumbers: mapped,
+    brcode: brcode,
+  };
+
+  const post = await pcvStore.posting("pre-post1", formData);
+  const { data } = post;
+
+  if (data) {
+    const formPrint = {
+      EmpId: authData.EmpId,
+      brcode: brcode,
+      pcvnumbers: mapped,
+    };
+
+    const print = await pcvStore.printing("pre-print1", formPrint);
+    const { responseURL } = print.request;
+
+    window.open(
+      `${responseURL}`,
+      `pre-post-and-pre-printing`,
+      "status=1,toolbar=1,menubar=1"
+    );
+
+    notify.showNotify("positive", `${data.message}`);
+  }
+};
+
+const postAndPrintRRF = async (data) => {
+  let post_type = `post-2`;
+  let print_type = `print-2`;
+
+  if (mybrcode == "001") {
+    post_type = `post-ho`;
+    print_type = `print-ho`;
+  }
+
   const formData = {
     ...data,
     EmpId: authData.EmpId,
@@ -115,7 +160,7 @@ const postRRF = async (data) => {
   console.log(formData);
   // use "003" as temporary
   // mybrcode
-  const post = await pcvStore.postRRF("003", formData);
+  const post = await pcvStore.posting(post_type, formData);
   const { dvnumber } = post;
 
   if (dvnumber) {
@@ -127,52 +172,56 @@ const postRRF = async (data) => {
       persistent: true,
     });
 
-    const print = await pcvStore.printRRF("003", formData);
+    const print = await pcvStore.printing(print_type, formData);
     const { responseURL } = print.request;
 
     window.open(
       `${responseURL}`,
-      `post-rrf-printing`,
+      `post-rrf-and-printing`,
       "status=1,toolbar=1,menubar=1"
     );
   }
 };
 
-const confirmAction = async (type, brcode, pcvnum, row = null) => {
-  dialog.show = true;
-
-  switch (type) {
-    case "print":
-      dialog.icon = "print";
-      dialog.title = "Do you want to print this PCV?";
-      dialog.action = () => printPcv(brcode, pcvnum);
-      break;
-    case "edit":
-      dialog.icon = "edit";
-      dialog.title = "Do you want to edit this PCV?";
-      dialog.action = () => link.edit_page(pcvnum, brcode.trim());
-      break;
-    case "post":
-      dialog.icon = "post_add";
-      dialog.title = "Do you want to post this PCV?";
-      dialog.action = () => postRRF(row);
-      break;
-  }
-};
-
-const printPcv = async (brcode, pcvnum) => {
+const printPCV = async (brcode, pcvnum) => {
   loading.value = true;
 
+  const formPrint = {
+    brcode: brcode?.trim?.() ?? brcode,
+    pcvnum: pcvnum?.trim?.() ?? pcvnum,
+  };
+
   try {
-    const response = await pcvStore.printPCV(
-      brcode?.trim?.() ?? brcode,
-      pcvnum?.trim?.() ?? pcvnum
-    );
+    const response = await pcvStore.printing("print-pcv", formPrint);
     const { responseURL } = response.request;
 
     window.open(
       `${responseURL}`,
       `pcv-printing`,
+      "status=1,toolbar=1,menubar=1"
+    );
+  } catch (error) {
+    console.error("Error printing report:", error);
+  }
+
+  loading.value = false;
+};
+
+const printRRF = async (brcode, pcvnum) => {
+  loading.value = true;
+
+  const formPrint = {
+    brcode: brcode?.trim?.() ?? brcode,
+    pcvnum: pcvnum?.trim?.() ?? pcvnum,
+  };
+
+  try {
+    const response = await pcvStore.printing("print-3", formPrint);
+    const { responseURL } = response.request;
+
+    window.open(
+      `${responseURL}`,
+      `rrf-printing`,
       "status=1,toolbar=1,menubar=1"
     );
   } catch (error) {
@@ -282,7 +331,7 @@ onMounted(async () => {
             label="Print"
             icon="print"
             :disable="selected.length === 0"
-            @click="handlePrePostRRF"
+            @click="confirmAction(`pre-post`, null, null)"
           />
         </q-btn-group>
 
