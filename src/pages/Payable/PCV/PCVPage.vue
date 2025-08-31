@@ -4,8 +4,8 @@ import PageWrapper from "src/components/PageWrapper.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import SelectDialog from "./components/SelectDialog.vue";
 import { SessionStorage, useQuasar } from "quasar";
-import { onMounted, ref, reactive, watch } from "vue";
-import { pcv_columns } from "./constants/columns";
+import { onMounted, ref, reactive, watch, computed } from "vue";
+import { pcv_columns, wout_action } from "./constants/columns";
 import { redirect } from "./constants/route-names.js";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
 import { useLibraryStore } from "src/stores/library-store/library-store";
@@ -14,7 +14,7 @@ import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
 import ChipStatus from "./components/ChipStatus.vue";
 
-const pcvnum_ = ref(null);
+const selected_cols = ref(pcv_columns);
 const is_new = ref(false);
 const selected = ref([]);
 const dateFrom = ref(null);
@@ -25,7 +25,7 @@ const notify = useNotify();
 const authStore = useAuthStore();
 const mybrcode = authStore.getSessionStorage().brcode;
 const dump_rows = ref([]);
-const rows = ref([]);
+// const rows = ref([]);
 const $q = useQuasar();
 const loading = ref(true);
 const filter = ref("");
@@ -48,13 +48,12 @@ const dialog = reactive({
 const handlePrePostSelection = async () => {
   open_selection.value = !open_selection.value;
 
-  if (open_selection.value) {
-    rows.value = dump_rows.value.filter(
-      (item) => item.posted == 0 && item.cancelled == 0
-    );
-  } else {
+  if (open_selection.value == false) {
     selected.value = [];
     rows.value = [...dump_rows.value];
+    selected_cols.value = [...pcv_columns];
+  } else {
+    selected_cols.value = [...wout_action];
   }
 };
 
@@ -183,6 +182,26 @@ const printPcv = async (brcode, pcvnum) => {
   loading.value = false;
 };
 
+const rows = computed(() => {
+  let filtered = dump_rows.value;
+
+  if (open_selection.value) {
+    filtered = filtered.filter(
+      (item) => item.posted === "0" && item.cancelled === "0"
+    );
+  }
+
+  const selectedIds = selected.value.map((row) => row.pcvnum);
+  return filtered.slice().sort((a, b) => {
+    const aSelected = selectedIds.includes(a.pcvnum);
+    const bSelected = selectedIds.includes(b.pcvnum);
+
+    if (aSelected && !bSelected) return -1;
+    if (!aSelected && bSelected) return 1;
+    return 0;
+  });
+});
+
 watch(
   [brCode, dateFrom, dateTo],
   async ([newBrCode, newDateFrom, newDateTo]) => {
@@ -218,7 +237,6 @@ onMounted(async () => {
     current_month,
     current_year
   );
-  rows.value = [...dump_rows.value];
   branches.value = await pcvStore.getUserBranches(authData.EmpId);
   loading.value = false;
 });
@@ -230,7 +248,7 @@ onMounted(async () => {
     <q-table
       :dense="$q.screen.lt.md"
       :rows="rows"
-      :columns="pcv_columns"
+      :columns="selected_cols"
       row-key="pcvnum"
       :filter="filter"
       :loading="loading"
@@ -238,7 +256,7 @@ onMounted(async () => {
       :no-data-label="
         loading
           ? 'Loading...'
-          : 'No Records Available. Try to using filter on the left side of `Search`'
+          : 'No Records Available. Try using filter on the left side of `Search`'
       "
       :selection="open_selection == true ? 'multiple' : 'none'"
       v-model:selected="selected"
@@ -373,21 +391,6 @@ onMounted(async () => {
             dense
             round
             flat
-            icon="print"
-            align="center"
-            class="q-mx-xs"
-            v-if="props.row.posted == 1 && props.row.cancelled == 0"
-            @click="confirmAction(`print`, props.row.brcode, props.row.pcvnum)"
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Print
-            </q-tooltip>
-          </q-btn>
-
-          <q-btn
-            dense
-            round
-            flat
             icon="post_add"
             align="center"
             class="q-mx-xs"
@@ -405,6 +408,57 @@ onMounted(async () => {
               Post RPCF
             </q-tooltip>
           </q-btn>
+
+          <q-btn-dropdown class="q-ml-xs" outline color="dark" icon="print">
+            <!-- RRF -->
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                v-if="
+                  props.row.posted == 1 &&
+                  props.row.cancelled == 0 &&
+                  props.row.rrfnumber != 0
+                "
+                @click="
+                  confirmAction(`print-rrf`, props.row.brcode, props.row.rrfnum)
+                "
+              >
+                <q-item-section avatar>
+                  <q-avatar
+                    icon="adf_scanner"
+                    color="primary"
+                    text-color="white"
+                  />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>Print RRF</q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+            <!-- PCV -->
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                v-if="props.row.posted == 1 && props.row.cancelled == 0"
+                @click="
+                  confirmAction(`print-pcv`, props.row.brcode, props.row.pcvnum)
+                "
+              >
+                <q-item-section avatar>
+                  <q-avatar
+                    icon="receipt_long"
+                    color="primary"
+                    text-color="white"
+                  />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>Print PCV</q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-btn-dropdown>
         </q-td>
       </template>
 
