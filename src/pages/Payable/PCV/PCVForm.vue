@@ -135,6 +135,13 @@ const handleAcctCodeOnChange = (e) => {
   const account_details = e.AccountName.split("|");
   temp_val.acctname = account_details[1];
   temp_val.acctcode = account_details[0];
+
+  temp_val.paidto = "";
+  temp_val.taxdesc = "";
+  temp_val.purchase_type = "";
+  temp_val.gross = "";
+  temp_val.debit = "";
+  temp_val.credit = "";
 };
 
 const handleAddEntry = () => {
@@ -208,9 +215,7 @@ const handleAddEntry = () => {
         : "",
     taxdesc:
       temp_val.acctcode == WTPC || temp_val.acctcode == WTPE
-        ? temp_val.taxdesc
-          ? temp_val.taxdesc.atc_code
-          : ""
+        ? temp_val.taxdesc.atc_code
         : "",
     gross: temp_val.gross,
     debit: temp_val.debit,
@@ -228,7 +233,7 @@ const handleAddEntry = () => {
   atc_codes.value = [];
 };
 
-const handleAutoTax = (gross) => {
+const handleAutoTax = async (gross) => {
   let ITAX = "100 500-01";
   let WTPC = "200 500-03";
   let WTPE = "200 500-04";
@@ -246,36 +251,32 @@ const handleAutoTax = (gross) => {
     WTPE = "200 400-04";
   }
 
+  console.log(["Getting tax rate...", temp_val.taxdesc, temp_val.paidto]);
   if (temp_val.acctcode == WTPC || temp_val.acctcode == WTPE) {
     if (!isNaN(gross)) {
       var gross = parseFloat(gross);
 
-      const response = pcvStore.getRate(temp_val.taxdesc, temp_val.paidto);
+      const rate = await pcvStore.getRate(
+        temp_val.taxdesc.atc_code,
+        temp_val.paidtin
+      );
+      console.log(["rate", rate]);
 
-      if (response.status == 200) {
-        const { message, rate } = response;
-
+      if (rate.status == 200) {
         if (!rate) {
           focus_gross_field.value = true;
-          notify.showNotify("success", `${message}`);
+          notify.showNotify("warning", `Rate is not defined.`);
         } else {
           temp_val.credit = 0;
-          temp_val.credit = (
-            (gross * parseFloat(this.responseText)) /
-            100
-          ).toFixed(2);
+          temp_val.credit = ((gross * parseFloat(rate)) / 100).toFixed(2);
 
           if (temp_val.credit === "NaN") {
             temp_val.credit = 0;
           } else {
             temp_val.credit = 0;
-            temp_val.credit = (
-              (gross * parseFloat(this.responseText)) /
-              100
-            ).toFixed(2);
+            temp_val.credit = ((gross * parseFloat(rate)) / 100).toFixed(2);
           }
         }
-      } else {
       }
 
       temp_val.gross = parseFloat(rate).toFixed(2);

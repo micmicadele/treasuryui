@@ -59,14 +59,20 @@ const storePCV = async () => {
     EmpID: user_details.EmpId,
   };
 
+  SessionStorage.set("pcv-form", formData);
+
   try {
     const response = await pcvStore.storePCV(formData);
 
     notify.showNotify("positive", `${response.data.message}`);
+    SessionStorage.remove("pcv-form");
 
     link.dashboard_page();
   } catch (error) {
-    notify.showNotify("negative", `${error.response.data.message}`);
+    const message =
+      error?.response?.data?.message ||
+      "An error occurred while saving the form.";
+    notify.showNotify("negative", message);
   }
 };
 
@@ -150,18 +156,23 @@ const getPreviousSignatoriesName = async () => {
 };
 
 onMounted(async () => {
-  const date = new Date();
-  const formattedDate = `${date.getFullYear()}/${pad(
-    date.getMonth() + 1
-  )}/${pad(date.getDate())}`;
+  const session_form = SessionStorage.getItem("pcv-form");
+  if (session_form) {
+    Object.assign(data, session_form);
+  } else {
+    const date = new Date();
+    const formattedDate = `${date.getFullYear()}/${pad(
+      date.getMonth() + 1
+    )}/${pad(date.getDate())}`;
 
-  data.pcvdate = formattedDate;
-  data.brcode = get_params().brcode;
-  data.pcvnum = await pcvStore.getPCVNumber(get_params().brcode);
-  data.preparedby = user_details.wname.toUpperCase();
-  data.prepared_pos = user_details.Positn;
+    data.pcvdate = formattedDate;
+    data.brcode = get_params().brcode;
+    data.pcvnum = await pcvStore.getPCVNumber(get_params().brcode);
+    data.preparedby = user_details.wname.toUpperCase();
+    data.prepared_pos = user_details.Positn;
 
-  await getPreviousSignatoriesName();
+    await getPreviousSignatoriesName();
+  }
 });
 </script>
 <template>

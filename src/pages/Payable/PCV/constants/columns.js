@@ -93,11 +93,11 @@ export const acct_columns = [
     sortable: true,
   },
   {
-    name: "atc_code",
+    name: "taxdesc",
     required: true,
     label: "ATC Code",
     align: /** @type {"left"} */ ("left"),
-    field: "atc_code",
+    field: "taxdesc",
     format: (val) => `${val ?? ""}`,
     sortable: true,
   },
