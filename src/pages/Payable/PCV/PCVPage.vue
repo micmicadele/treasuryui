@@ -3,18 +3,17 @@ import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import SelectDialog from "./components/SelectDialog.vue";
-import { SessionStorage, useQuasar } from "quasar";
-import { onMounted, ref, reactive, watch } from "vue";
-import { pcv_columns } from "./constants/columns";
-import { redirect } from "./constants/route-names.js";
-import { usePCVStore } from "src/stores/Payables/pcv-store";
-import { useLibraryStore } from "src/stores/library-store/library-store";
-import { useNotify } from "src/hooks/useNotify";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
 import ChipStatus from "./components/ChipStatus.vue";
+import { SessionStorage, useQuasar } from "quasar";
+import { onMounted, ref, reactive, watch, computed } from "vue";
+import { pcv_columns, wout_action } from "./constants/columns";
+import { redirect } from "./constants/route-names.js";
+import { usePCVStore } from "src/stores/Payables/pcv-store";
+import { useNotify } from "src/hooks/useNotify";
 
-const pcvnum_ = ref(null);
+const selected_cols = ref(pcv_columns);
 const is_new = ref(false);
 const selected = ref([]);
 const dateFrom = ref(null);
@@ -25,7 +24,6 @@ const notify = useNotify();
 const authStore = useAuthStore();
 const mybrcode = authStore.getSessionStorage().brcode;
 const dump_rows = ref([]);
-const rows = ref([]);
 const $q = useQuasar();
 const loading = ref(true);
 const filter = ref("");
@@ -36,6 +34,7 @@ const today = new Date();
 const current_month = String(today.getMonth() + 1).padStart(2, "0");
 const current_year = String(today.getFullYear());
 const open_selection = ref(false);
+
 const dialog = reactive({
   show: false,
   title: "Select Branch",
@@ -44,36 +43,6 @@ const dialog = reactive({
   selected: null,
   uid: null,
 });
-
-const handlePrePostSelection = async () => {
-  open_selection.value = !open_selection.value;
-
-  if (open_selection.value) {
-    rows.value = dump_rows.value.filter(
-      (item) => item.posted == 0 && item.cancelled == 0
-    );
-  } else {
-    rows.value = [...dump_rows.value];
-  }
-};
-
-const handlePrePostRRF = async () => {
-  try {
-    const mapped = selected.value.map((element) => element.pcvnum);
-
-    const brcode = selected.value[0].brcode.trim();
-    const response = await pcvStore.prePostPrint(brcode, mapped);
-    const { responseURL } = response.request;
-
-    window.open(
-      `${responseURL}`,
-      `pre-post-pcv-printing`,
-      "status=1,toolbar=1,menubar=1"
-    );
-  } catch (error) {
-    notify.showNotify("negative", "Pre-Post failed.");
-  }
-};
 
 const handleNewDialog = () => {
   is_new.value = true;
@@ -98,43 +67,132 @@ const addNew = (brcode) => {
   link.add_page(brcode);
 };
 
-const handlePostRRF = (id) => {
-  pcvnum_.value = id;
-  dialog.show = true;
-  dialog.title = "Are you sure, you want to post this item?";
-  dialog.icon = "post_add";
+const handlePrePostSelection = async () => {
+  open_selection.value = !open_selection.value;
 
-  dialog.action = postRRF;
+  if (open_selection.value == false) {
+    selected.value = [];
+    rows.value = [...dump_rows.value];
+    selected_cols.value = [...pcv_columns];
+  } else {
+    selected_cols.value = [...wout_action];
+  }
 };
 
-const postRRF = async () => {
+const confirmAction = async (type, brcode, id, row = null) => {
+  dialog.show = true;
+
+  switch (type) {
+    case "pre-post":
+      dialog.icon = "print";
+      dialog.title = "Do you want to pre-post this PCV?";
+      dialog.action = () => prePostAndPrint();
+      break;
+    case "edit":
+      dialog.icon = "edit";
+      dialog.title = "Do you want to edit this PCV?";
+      dialog.action = () => link.edit_page(id, brcode.trim());
+      break;
+    case "post":
+      dialog.icon = "post_add";
+      dialog.title = "Do you want to post this PCV?";
+      dialog.action = () => postAndPrintRRF(row);
+      break;
+    case "print-pcv":
+      dialog.icon = "print";
+      dialog.title = "Do you want to print this PCV?";
+      dialog.action = () => printPCV(brcode.trim(), id);
+      break;
+    case "print-rrf":
+      dialog.icon = "print";
+      dialog.title = "Do you want to print this RRF?";
+      dialog.action = () => printRRF(brcode.trim(), id);
+      break;
+  }
+};
+
+const prePostAndPrint = async () => {
+  const mapped = selected.value.map((element) => element.pcvnum);
+  const brcode = selected.value[0].brcode.trim();
   const formData = {
-    pcvnum_: pcvnum_.value,
+    EmpId: authData.EmpId,
+    pcvnumbers: mapped,
+    brcode: brcode,
   };
 
-  try {
-    const response = await pcvStore.postRRF(mybrcode, formData);
+  const post = await pcvStore.posting("pre-post1", formData);
+  const { data } = post;
 
+  if (data) {
+    const formPrint = {
+      EmpId: authData.EmpId,
+      brcode: brcode,
+      pcvnumbers: mapped,
+    };
+
+    const print = await pcvStore.printing("pre-print1", formPrint);
+    const { responseURL } = print.request;
+
+    window.open(
+      `${responseURL}`,
+      `pre-post-and-pre-printing`,
+      "status=1,toolbar=1,menubar=1"
+    );
+
+    notify.showNotify("positive", `${data.message}`);
+  }
+};
+
+const postAndPrintRRF = async (data) => {
+  let post_type = `post-2`;
+  let print_type = `print-2`;
+
+  if (mybrcode == "001") {
+    post_type = `post-ho`;
+    print_type = `print-ho`;
+  }
+
+  const formData = {
+    ...data,
+    EmpId: authData.EmpId,
+  };
+
+  console.log(formData);
+  // use "003" as temporary
+  // mybrcode
+  const post = await pcvStore.posting(post_type, formData);
+  const { dvnumber } = post;
+
+  if (dvnumber) {
     $q.dialog({
       title: "Success",
-      message: "PLEASE EDIT & PRINT DV # " + response.data.dvnumber,
+      message: "PLEASE EDIT & PRINT DV # " + dvnumber,
       ok: true,
       color: "positive",
       persistent: true,
     });
-  } catch (error) {
-    notify.showNotify("negative", "Post failed.");
+
+    const print = await pcvStore.printing(print_type, formData);
+    const { responseURL } = print.request;
+
+    window.open(
+      `${responseURL}`,
+      `post-rrf-and-printing`,
+      "status=1,toolbar=1,menubar=1"
+    );
   }
 };
 
-const handlePrint = async (brcode, pcvnum) => {
+const printPCV = async (brcode, pcvnum) => {
   loading.value = true;
 
+  const formPrint = {
+    brcode: brcode?.trim?.() ?? brcode,
+    pcvnum: pcvnum?.trim?.() ?? pcvnum,
+  };
+
   try {
-    const response = await pcvStore.printPCV(
-      brcode?.trim?.() ?? brcode,
-      pcvnum?.trim?.() ?? pcvnum
-    );
+    const response = await pcvStore.printing("print-pcv", formPrint);
     const { responseURL } = response.request;
 
     window.open(
@@ -149,6 +207,50 @@ const handlePrint = async (brcode, pcvnum) => {
   loading.value = false;
 };
 
+const printRRF = async (brcode, pcvnum) => {
+  loading.value = true;
+
+  const formPrint = {
+    brcode: brcode?.trim?.() ?? brcode,
+    pcvnum: pcvnum?.trim?.() ?? pcvnum,
+  };
+
+  try {
+    const response = await pcvStore.printing("print-3", formPrint);
+    const { responseURL } = response.request;
+
+    window.open(
+      `${responseURL}`,
+      `rrf-printing`,
+      "status=1,toolbar=1,menubar=1"
+    );
+  } catch (error) {
+    console.error("Error printing report:", error);
+  }
+
+  loading.value = false;
+};
+
+const rows = computed(() => {
+  let filtered = dump_rows.value;
+
+  if (open_selection.value) {
+    filtered = filtered.filter(
+      (item) => item.posted === "0" && item.cancelled === "0"
+    );
+  }
+
+  const selectedIds = selected.value.map((row) => row.pcvnum);
+  return filtered.slice().sort((a, b) => {
+    const aSelected = selectedIds.includes(a.pcvnum);
+    const bSelected = selectedIds.includes(b.pcvnum);
+
+    if (aSelected && !bSelected) return -1;
+    if (!aSelected && bSelected) return 1;
+    return 0;
+  });
+});
+
 watch(
   [brCode, dateFrom, dateTo],
   async ([newBrCode, newDateFrom, newDateTo]) => {
@@ -158,6 +260,7 @@ watch(
     }
 
     loading.value = true;
+    rows.value = [];
 
     try {
       const formData = {
@@ -183,7 +286,6 @@ onMounted(async () => {
     current_month,
     current_year
   );
-  rows.value = [...dump_rows.value];
   branches.value = await pcvStore.getUserBranches(authData.EmpId);
   loading.value = false;
 });
@@ -195,12 +297,16 @@ onMounted(async () => {
     <q-table
       :dense="$q.screen.lt.md"
       :rows="rows"
-      :columns="pcv_columns"
+      :columns="selected_cols"
       row-key="pcvnum"
       :filter="filter"
       :loading="loading"
       :rows-per-page-options="[10, 20]"
-      no-data-label="No Records Available."
+      :no-data-label="
+        loading
+          ? 'Loading...'
+          : 'No Records Available. Try using filter on the left side of `Search`'
+      "
       :selection="open_selection == true ? 'multiple' : 'none'"
       v-model:selected="selected"
     >
@@ -222,10 +328,10 @@ onMounted(async () => {
           />
           <q-btn
             push
-            label="Pre-post Print"
+            label="Print"
             icon="print"
             :disable="selected.length === 0"
-            @click="handlePrePostRRF"
+            @click="confirmAction(`pre-post`, null, null)"
           />
         </q-btn-group>
 
@@ -323,25 +429,10 @@ onMounted(async () => {
             align="center"
             class="q-mx-xs"
             v-if="props.row.posted == 0 && props.row.cancelled == 0"
-            @click="link.edit_page(props.row.pcvnum, props.row.brcode.trim())"
+            @click="confirmAction(`edit`, props.row.brcode, props.row.pcvnum)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Edit
-            </q-tooltip>
-          </q-btn>
-
-          <q-btn
-            dense
-            round
-            flat
-            icon="print"
-            align="center"
-            class="q-mx-xs"
-            v-if="props.row.posted == 1 && props.row.cancelled == 0"
-            @click="handlePrint(props.row.brcode, props.row.pcvnum)"
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Print
             </q-tooltip>
           </q-btn>
 
@@ -353,13 +444,78 @@ onMounted(async () => {
             align="center"
             class="q-mx-xs"
             v-if="props.row.posted == 0 && props.row.cancelled == 0"
-            @click="handlePostRRF(props.row.pcvnum)"
+            @click="
+              confirmAction(
+                `post`,
+                props.row.brcode,
+                props.row.pcvnum,
+                props.row
+              )
+            "
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Post RPCF
             </q-tooltip>
           </q-btn>
+
+          <q-btn-dropdown class="q-ml-xs" outline color="dark" icon="print">
+            <!-- RRF -->
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                v-if="
+                  props.row.posted == 1 &&
+                  props.row.cancelled == 0 &&
+                  props.row.rrfnumber != 0
+                "
+                @click="
+                  confirmAction(`print-rrf`, props.row.brcode, props.row.rrfnum)
+                "
+              >
+                <q-item-section avatar>
+                  <q-avatar
+                    icon="adf_scanner"
+                    color="primary"
+                    text-color="white"
+                  />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>Print RRF</q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+            <!-- PCV -->
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                v-if="props.row.posted == 1 && props.row.cancelled == 0"
+                @click="
+                  confirmAction(`print-pcv`, props.row.brcode, props.row.pcvnum)
+                "
+              >
+                <q-item-section avatar>
+                  <q-avatar
+                    icon="receipt_long"
+                    color="primary"
+                    text-color="white"
+                  />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>Print PCV</q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-btn-dropdown>
         </q-td>
+      </template>
+
+      <!-- no records -->
+      <template v-slot:no-data="{ message }">
+        <div class="full-width row flex-center text-black q-gutter-sm">
+          <span> {{ message }} </span>
+        </div>
       </template>
     </q-table>
   </PageWrapper>

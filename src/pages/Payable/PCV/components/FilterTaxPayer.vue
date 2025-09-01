@@ -85,8 +85,7 @@ watch(
 <template>
   <q-select
     v-if="required"
-    filled
-    bg-color="green-1"
+    outlined
     :class="design"
     :options="options"
     :label="label"
@@ -113,9 +112,9 @@ watch(
     ]"
     :readonly="readonly"
   >
-    <template v-if="icon != ''" v-slot:prepend>
+    <!-- <template v-if="icon != ''" v-slot:prepend>
       <q-icon :name="icon" />
-    </template>
+    </template> -->
 
     <template v-slot:no-option>
       <q-item>
@@ -126,8 +125,7 @@ watch(
 
   <q-select
     v-else
-    filled
-    bg-color="green-1"
+    outlined
     :class="design"
     :options="options"
     :label="label"
@@ -150,9 +148,9 @@ watch(
     :loading="loading"
     :readonly="readonly"
   >
-    <template v-if="icon != ''" v-slot:prepend>
+    <!-- <template v-if="icon != ''" v-slot:prepend>
       <q-icon :name="icon" />
-    </template>
+    </template> -->
 
     <template v-slot:no-option>
       <q-item>

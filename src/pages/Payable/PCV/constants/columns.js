@@ -50,8 +50,56 @@ export const pcv_columns = [
   {
     name: "action",
     required: true,
-    label: " ",
+    label: "Actions",
     align: /** @type {"left"} */ ("left"),
+  },
+];
+
+export const wout_action = [
+  {
+    name: "pcvnum",
+    required: true,
+    label: "PCV No.",
+    align: /** @type {"left"} */ ("left"),
+    field: "pcvnum",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "pcvdate",
+    required: true,
+    label: "Date",
+    align: /** @type {"left"} */ ("left"),
+    field: "pcvdate",
+    format: (val) => `${val ? FullDate(val) : ""}`,
+    sortable: true,
+  },
+  {
+    name: "payee",
+    required: true,
+    label: "Payee",
+    align: /** @type {"left"} */ ("left"),
+    field: "payee",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "pcvamount",
+    required: true,
+    label: "Amount",
+    align: /** @type {"right"} */ ("right"),
+    field: "pcvamount",
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    sortable: true,
+  },
+  {
+    name: "status",
+    required: true,
+    label: "Status",
+    align: /** @type {"left"} */ ("left"),
+    field: "status",
+    format: (val) => `${val}`,
+    sortable: true,
   },
 ];
 
@@ -93,11 +141,11 @@ export const acct_columns = [
     sortable: true,
   },
   {
-    name: "atc_code",
+    name: "taxdesc",
     required: true,
     label: "ATC Code",
     align: /** @type {"left"} */ ("left"),
-    field: "atc_code",
+    field: "taxdesc",
     format: (val) => `${val ?? ""}`,
     sortable: true,
   },
