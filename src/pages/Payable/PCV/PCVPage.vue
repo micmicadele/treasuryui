@@ -81,6 +81,7 @@ const handlePrePostSelection = async () => {
 
 const confirmAction = async (type, brcode, id, row = null) => {
   dialog.show = true;
+  is_new.value = false;
 
   switch (type) {
     case "pre-post":
