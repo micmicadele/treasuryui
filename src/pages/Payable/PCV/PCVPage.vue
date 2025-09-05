@@ -44,12 +44,23 @@ const dialog = reactive({
   uid: null,
 });
 
-const handleNewDialog = () => {
+const handleNewDialog = (type) => {
   is_new.value = true;
   dialog.show = true;
-  dialog.title = "Select Branch";
-  dialog.branch_selection = true;
-  dialog.action = () => addNew(dialog.selected.brcode);
+
+  switch (type) {
+    case "post":
+      dialog.branch_selection = false;
+      dialog.title = "Enter Branch and Temporary RPCF #";
+      dialog.action = () =>
+        confirmAction("post", dialog.selected.brcode, dialog.uid, null);
+      break;
+    default:
+      dialog.branch_selection = true;
+      dialog.title = "Select Branch to Create New PCV";
+      dialog.action = () => addNew(dialog.selected.brcode);
+      break;
+  }
 };
 
 const addNew = (brcode) => {
@@ -97,13 +108,14 @@ const confirmAction = async (type, brcode, id, row = null) => {
     case "post":
       dialog.icon = "post_add";
       dialog.title = "Do you want to post this PCV?";
-      dialog.action = () => postAndPrintRRF(row);
+      dialog.action = () => postAndPrintRRF(brcode, id);
       break;
     case "print-pcv":
       dialog.icon = "print";
       dialog.title = "Do you want to print this PCV?";
       dialog.action = () => printPCV(brcode.trim(), id);
       break;
+    // re print rrf
     case "print-rrf":
       dialog.icon = "print";
       dialog.title = "Do you want to print this RRF?";
@@ -113,6 +125,8 @@ const confirmAction = async (type, brcode, id, row = null) => {
 };
 
 const prePostAndPrint = async () => {
+  notify.pageLoading(true, "Posting RPCF...");
+
   const mapped = selected.value.map((element) => element.pcvnum);
   const brcode = selected.value[0].brcode.trim();
   const formData = {
@@ -142,9 +156,13 @@ const prePostAndPrint = async () => {
 
     notify.showNotify("positive", `${data.message}`);
   }
+
+  notify.pageLoading(false);
 };
 
-const postAndPrintRRF = async (data) => {
+const postAndPrintRRF = async (brcode, id) => {
+  notify.pageLoading(true, "Posting RPCF...");
+
   let post_type = `post-2`;
   let print_type = `print-2`;
 
@@ -154,20 +172,21 @@ const postAndPrintRRF = async (data) => {
   }
 
   const formData = {
-    ...data,
+    brcode: brcode?.trim?.() ?? brcode,
+    rrfnum: id?.trim?.() ?? id,
     EmpId: authData.EmpId,
   };
 
-  console.log(formData);
   // use "003" as temporary
   // mybrcode
   const post = await pcvStore.posting(post_type, formData);
-  const { dvnumber } = post;
 
-  if (dvnumber) {
+  console.log([formData, post_type, post]);
+
+  if (post.status == 200) {
     $q.dialog({
       title: "Success",
-      message: "PLEASE EDIT & PRINT DV # " + dvnumber,
+      message: "PLEASE EDIT & PRINT DV # " + post.data.dvnumber,
       ok: true,
       color: "positive",
       persistent: true,
@@ -182,10 +201,12 @@ const postAndPrintRRF = async (data) => {
       "status=1,toolbar=1,menubar=1"
     );
   }
+
+  notify.pageLoading(false);
 };
 
 const printPCV = async (brcode, pcvnum) => {
-  loading.value = true;
+  notify.pageLoading(true, "Printing PCV...");
 
   const formPrint = {
     brcode: brcode?.trim?.() ?? brcode,
@@ -205,11 +226,11 @@ const printPCV = async (brcode, pcvnum) => {
     console.error("Error printing report:", error);
   }
 
-  loading.value = false;
+  notify.pageLoading(false);
 };
 
 const printRRF = async (brcode, pcvnum) => {
-  loading.value = true;
+  notify.pageLoading(true, "Re-Printing RRF...");
 
   const formPrint = {
     brcode: brcode?.trim?.() ?? brcode,
@@ -229,7 +250,7 @@ const printRRF = async (brcode, pcvnum) => {
     console.error("Error printing report:", error);
   }
 
-  loading.value = false;
+  notify.pageLoading(false);
 };
 
 const rows = computed(() => {
@@ -260,7 +281,7 @@ watch(
       return;
     }
 
-    loading.value = true;
+    notify.pageLoading(true, "Fetching filtered data...");
     rows.value = [];
 
     try {
@@ -277,17 +298,21 @@ watch(
       rows.value = [];
     }
 
-    loading.value = false;
+    notify.pageLoading(false);
   }
 );
 
 onMounted(async () => {
+  notify.pageLoading(true, "Loading...");
+
   dump_rows.value = await pcvStore.getAllPCV(
     mybrcode,
     current_month,
     current_year
   );
   branches.value = await pcvStore.getUserBranches(authData.EmpId);
+
+  notify.pageLoading(false);
   loading.value = false;
 });
 </script>
@@ -306,35 +331,43 @@ onMounted(async () => {
       :no-data-label="
         loading
           ? 'Loading...'
-          : 'No Records Available. Try using filter on the left side of `Search`'
+          : 'Try using filter on the right side of `Search`'
       "
       :selection="open_selection == true ? 'multiple' : 'none'"
       v-model:selected="selected"
     >
       <template v-slot:top>
-        <q-btn-group push>
+        <q-btn
+          push
+          label="New"
+          icon="add"
+          color="primary"
+          @click="handleNewDialog(`new`)"
+        />
+        <q-btn-group push class="q-mx-sm">
           <q-btn
             push
-            label="New"
-            icon="add"
-            color="primary"
-            @click="handleNewDialog"
-          />
-          <q-btn
-            push
-            label="Pre-Post"
-            icon="dynamic_feed"
+            label="Select PCV"
+            icon="select_all"
             :disable="rows.length === 0"
             @click="handlePrePostSelection"
           />
           <q-btn
             push
-            label="Print"
-            icon="print"
+            label="Pre-Post"
+            icon="dynamic_feed"
             :disable="selected.length === 0"
             @click="confirmAction(`pre-post`, null, null)"
           />
         </q-btn-group>
+
+        <q-btn
+          push
+          label="Post RPCF"
+          icon="send"
+          color="primary"
+          @click="handleNewDialog(`post`)"
+        />
 
         <q-space />
         <q-input
@@ -437,7 +470,7 @@ onMounted(async () => {
             </q-tooltip>
           </q-btn>
 
-          <q-btn
+          <!-- <q-btn
             dense
             round
             flat
@@ -457,7 +490,7 @@ onMounted(async () => {
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Post RPCF
             </q-tooltip>
-          </q-btn>
+          </q-btn> -->
 
           <q-btn-dropdown class="q-ml-xs" outline color="dark" icon="print">
             <!-- RRF -->
@@ -482,7 +515,7 @@ onMounted(async () => {
                   />
                 </q-item-section>
                 <q-item-section>
-                  <q-item-label>Print RRF</q-item-label>
+                  <q-item-label>Re-print RRF</q-item-label>
                 </q-item-section>
               </q-item>
             </q-list>
@@ -491,7 +524,7 @@ onMounted(async () => {
               <q-item
                 clickable
                 v-close-popup
-                v-if="props.row.posted == 1 && props.row.cancelled == 0"
+                v-if="props.row.posted == 0 && props.row.cancelled == 0"
                 @click="
                   confirmAction(`print-pcv`, props.row.brcode, props.row.pcvnum)
                 "

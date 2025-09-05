@@ -145,17 +145,17 @@ export const usePCVStore = defineStore(storeName, () => {
       const response = await api.get(
         `${baseUrl}/utilities/rate/taxcode-${taxcode}/tin-${tin}`
       );
+      console.log("fetch rate", response);
       return response.data;
     } catch (error) {
       console.log("Error fetching rate: " + error);
-      notify.showNotify("negative", "Error fetching rate: " + error);
     }
   };
 
   const getATC = async (tin) => {
     try {
       const response = await api.get(`${baseUrl}/utilities/atc/tin-${tin}`);
-      console.log("store", response);
+      console.log("fetch atc", response);
       return response.data;
     } catch (error) {
       console.log("Error fetching ATC: " + error);
