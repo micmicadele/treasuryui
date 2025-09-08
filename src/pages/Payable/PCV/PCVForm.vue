@@ -251,7 +251,6 @@ const handleAutoTax = async (gross) => {
     WTPE = "200 400-04";
   }
 
-  console.log(["Getting tax rate...", temp_val.taxdesc, temp_val.paidto]);
   if (temp_val.acctcode == WTPC || temp_val.acctcode == WTPE) {
     if (!isNaN(gross)) {
       var gross = parseFloat(gross);
@@ -260,26 +259,21 @@ const handleAutoTax = async (gross) => {
         temp_val.taxdesc.atc_code,
         temp_val.paidtin
       );
-      console.log(["rate", rate]);
 
-      if (rate.status == 200) {
-        if (!rate) {
-          focus_gross_field.value = true;
-          notify.showNotify("warning", `Rate is not defined.`);
+      if (!rate) {
+        focus_gross_field.value = true;
+        notify.showNotify("warning", `Rate is not defined.`);
+      } else {
+        temp_val.credit = 0;
+        temp_val.credit = ((gross * parseFloat(rate)) / 100).toFixed(2);
+
+        if (temp_val.credit === "NaN") {
+          temp_val.credit = 0;
         } else {
           temp_val.credit = 0;
           temp_val.credit = ((gross * parseFloat(rate)) / 100).toFixed(2);
-
-          if (temp_val.credit === "NaN") {
-            temp_val.credit = 0;
-          } else {
-            temp_val.credit = 0;
-            temp_val.credit = ((gross * parseFloat(rate)) / 100).toFixed(2);
-          }
         }
       }
-
-      temp_val.gross = parseFloat(rate).toFixed(2);
     }
   }
 
@@ -555,7 +549,7 @@ onMounted(async () => {
         @blur="handleAcctCodeBlur"
         :single="false"
         :required="false"
-        :loading="loading"
+        :loading="temp_acctcodes == 0"
         clearable
       />
       <q-input
@@ -582,7 +576,6 @@ onMounted(async () => {
         :single="false"
         :required="false"
         :readonly="disable_atccodes"
-        :loading="loading"
         @blur="handleTaxCodeOnBlur"
         clearable
       />
@@ -592,7 +585,7 @@ onMounted(async () => {
         icon="inventory_2"
         :single="false"
         :required="false"
-        :loading="loading"
+        :loading="ptype == 0"
         clearable
       />
       <q-input

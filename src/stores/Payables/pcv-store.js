@@ -145,17 +145,17 @@ export const usePCVStore = defineStore(storeName, () => {
       const response = await api.get(
         `${baseUrl}/utilities/rate/taxcode-${taxcode}/tin-${tin}`
       );
+      console.log("fetch rate", response);
       return response.data;
     } catch (error) {
       console.log("Error fetching rate: " + error);
-      notify.showNotify("negative", "Error fetching rate: " + error);
     }
   };
 
   const getATC = async (tin) => {
     try {
       const response = await api.get(`${baseUrl}/utilities/atc/tin-${tin}`);
-      console.log("store", response);
+      console.log("fetch atc", response);
       return response.data;
     } catch (error) {
       console.log("Error fetching ATC: " + error);
@@ -182,16 +182,18 @@ export const usePCVStore = defineStore(storeName, () => {
   };
 
   const printing = async (type, formData) => {
+    let new_base = `${baseUrl}/transactions/${type}`;
+
     const url = {
       // PRINT PCV, ref: PCV_PRINT.PHP
-      "print-pcv": `${baseUrl}/transactions/print-pcv/print/brcode-${formData.brcode}/pcvnum-${formData.pcvnum}`,
+      "print-pcv": `${new_base}/brcode-${formData.brcode}/pcvnum-${formData.pcvnum}`,
       // PRE-POST, ref: PCV_Post.php and PCV_Post1.php
-      "pre-print1": `${baseUrl}/transactions/pre-print1/empid-${formData.empid}/brcode-${formData.brcode}/pcv-numbers:${formData.pcv_numbers}`,
+      "pre-print1": `${new_base}/brcode-${formData.brcode}/empid-${formData.EmpId}/pcv-numbers:${formData.pcvnumbers}`,
       // POST RRF, ref: PCV_POST_HO.PHP AND PCV_POST2.PHP
-      "print-2": `${baseUrl}/transactions/print-2/brcode-${formData.brcode}/rrfnumber-${formData.rrfnum}`,
-      "print-ho": `${baseUrl}/transactions/print-ho/brcode-${formData.brcode}/rrfnumber-${formData.rrfnum}`,
+      "print-2": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnum}`,
+      "print-ho": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnum}`,
       // PRINT RRF, ref: PCV_PRINT3.PHP
-      "print-3": `${baseUrl}/transactions/print-rrf/brcode-${formData.brcode}/rrfnumber-${formData.rrfnumber}`,
+      "print-3": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnumber}`,
     };
 
     try {

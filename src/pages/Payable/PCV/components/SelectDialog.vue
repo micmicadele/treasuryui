@@ -39,6 +39,7 @@ const selectOptions = reactive({
           icon="inventory_2"
           :single="false"
           :required="false"
+          :loading="options.length == 0"
         />
         <q-input
           v-if="!dialog.branch_selection"
