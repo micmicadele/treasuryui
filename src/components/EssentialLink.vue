@@ -45,12 +45,13 @@ onMounted(async () => {
   user.value = getSessionStorage();
   // console.log(user.value.EmpId);
 
-  const menu_list = await authStore.getUserMenu(user.value?.EmpId);
+  const menu_list = await authStore.getUAC(user.value?.EmpId);
 
   //get the navCode from current login and nav code menu of navigation routes
+
   users_menu.value = menus.value.filter((item1) =>
     menu_list.some(
-      (item2) => item2.child_code === item1.meta.NavCode && item1.meta.show
+      (item2) => item2.code === item1.meta.NavCode && item1.meta.show
     )
   );
 
