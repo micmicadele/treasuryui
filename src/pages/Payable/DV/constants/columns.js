@@ -1,10 +1,10 @@
 export const bal_columns = [
   {
-    name: "OrNumber",
+    name: "dvnumber",
     required: true,
-    label: "OR #",
+    label: "DV #",
     align: "left",
-    field: "OrNumber",
+    field: "dvnumber",
     sortable: false,
   },
   {
@@ -16,11 +16,19 @@ export const bal_columns = [
     sortable: false,
   },
   {
-    name: "OrDate",
+    name: "dvdate",
     required: true,
-    label: "OR Date",
+    label: "DV Date",
     align: "left",
-    field: "OrDate",
+    field: "dvdate",
+    sortable: false,
+  },
+  {
+    name: "payee",
+    required: true,
+    label: "Payee",
+    align: "left",
+    field: "payee",
     sortable: false,
   },
   {

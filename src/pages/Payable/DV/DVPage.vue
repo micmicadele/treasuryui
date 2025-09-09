@@ -5,17 +5,17 @@ import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import { bal_columns } from "./constants/columns";
 import { onMounted, reactive } from "vue";
-import useOfficialReceiptStore from "src/stores/or-store/official-receipt";
 import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { redirect } from "./constants/route-names.js";
+import { useDVStore } from "src/stores/Payables/dv-store";
 
 const routeTo = redirect();
 const { success, danger } = useNotify();
 const authStore = useAuthStore();
 const currentUser = authStore.getSessionStorage();
-const { getORDetails, cancelOfficialReceipt, printOfficialReceipt } =
-  useOfficialReceiptStore();
+const { fetchData, submitForm, printReport } = useDVStore();
+
 const $q = useQuasar();
 
 const utility = reactive({
@@ -25,43 +25,44 @@ const utility = reactive({
 
 const data = reactive({
   rows: [],
-  row_val: { OrNumber: "", BrCode: "", UniqueId: "" },
+  row_val: { dvnumber: "", brcode: "", type: "" },
 });
 
-const getOR = async () => {
+const getDV = async () => {
   utility.loading = true;
 
   const formData = {
-    BrCode: null,
-    DatePeriods: null,
+    brcode: null,
+    empid: null,
+    fromDate: null,
+    toDate: null,
   };
 
   try {
-    const response = await getORDetails(formData);
+    const response = await fetchData(formData, "dv");
 
     data.rows = response;
-  } catch (error) {}
+  } catch (error) {
+    data.rows = [];
+  }
 
   utility.loading = false;
 };
 
-const printOR = async () => {
+const print = async () => {
   utility.loading = true;
 
   const formData = {
-    OrNumber: data.row_val?.OrNumber,
-    BrCode: data.row_val?.BrCode,
-    UniqueId: data.row_val?.UniqueId,
+    dvnumber: data.row_val?.dvnumber,
+    brcode: data.row_val?.brcode,
   };
 
   try {
-    const response = await printOfficialReceipt(formData);
-
-    const { responseURL } = response?.request;
+    const response = await printReport(formData, data.row_val?.type);
 
     window.open(
-      responseURL,
-      `OR-#${formData.OrNumber}`,
+      response,
+      `${data.row_val?.type}-#${formData.dvnumber}|${formData.brcode}`,
       "width=800,height=600"
     );
   } catch (error) {
@@ -72,23 +73,21 @@ const printOR = async () => {
   return;
 };
 
-const cancelOR = async () => {
+const cancelDV = async () => {
   utility.loading = true;
 
   const formData = {
-    OrNumber: data.row_val?.OrNumber,
-    BrCode: data.row_val?.BrCode,
-    UniqueId: data.row_val?.UniqueId,
-    UserID: currentUser.EmpId,
+    dvnumber: data.row_val?.dvnumber,
+    brcode: data.row_val?.brcode,
   };
 
   try {
-    const response = await cancelOfficialReceipt(formData);
+    const response = await submitForm(formData, "cancel-dv");
 
-    success(response?.data?.message || "OR cancelled successfully.");
+    success(response?.data?.message || "DV has been cancelled.");
     getOR();
   } catch (error) {
-    danger("Failed to cancel OR");
+    danger("Failed to cancel DV");
   }
 
   utility.loading = false;
@@ -101,7 +100,7 @@ const confirmAction = (action, rowValue) => {
 
   $q.dialog({
     title: "Confirm Action",
-    message: `Are you sure you want to ${action} this Official Receipt?`,
+    message: `Are you sure you want to ${action} this Disbursement Voucher?`,
     cancel: true,
     persistent: true,
     ok: {
@@ -110,22 +109,22 @@ const confirmAction = (action, rowValue) => {
       color: "green",
     },
   }).onOk(() => {
-    switch (action) {
-      case "cancel":
-        cancelOR();
-        break;
-      case "edit":
-        routeTo.edit_page(data.row_val?.UniqueId);
-        break;
-      case "print":
-        printOR();
-        break;
-    }
+    // switch (action) {
+    //   case "cancel":
+    //     cancelDV();
+    //     break;
+    //   case "edit":
+    //     routeTo.edit_page(data.row_val?.dvnumber, data.row_val?.brcode);
+    //     break;
+    //   case "print":
+    //     print();
+    //     break;
+    // }
   });
 };
 
 onMounted(() => {
-  getOR();
+  getDV();
 });
 </script>
 <template>
@@ -135,7 +134,7 @@ onMounted(() => {
       :dense="$q.screen.lt.md"
       :rows="data.rows"
       :columns="bal_columns"
-      row-key="UniqueId"
+      row-key="dvnumber"
       :filter="utility.filter"
       :loading="utility.loading"
       :rows-per-page-options="[
@@ -158,7 +157,7 @@ onMounted(() => {
           @click="routeTo.add_page()"
         >
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-            New Official Receipt
+            New DV
           </q-tooltip>
         </q-btn>
         <q-space />
@@ -192,7 +191,7 @@ onMounted(() => {
             @click="confirmAction('cancel', props.row)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Cancel Official Receipt
+              Cancel Disbursement Voucher
             </q-tooltip>
           </q-btn>
           <q-btn
@@ -203,7 +202,7 @@ onMounted(() => {
             @click="confirmAction('edit', props.row)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Edit Official Receipt
+              Edit Disbursement Voucher
             </q-tooltip>
           </q-btn>
           <q-btn
@@ -214,7 +213,7 @@ onMounted(() => {
             @click="confirmAction('print', props.row)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Print Official Receipt
+              Print Disbursement Voucher
             </q-tooltip>
           </q-btn>
         </q-td>
