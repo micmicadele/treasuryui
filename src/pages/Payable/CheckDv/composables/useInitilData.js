@@ -1,12 +1,25 @@
 import { reactive, ref } from "vue";
 import { status } from "../constants/initial-data";
+import useAuthStore from "src/stores/auth-user/auth-store";
 
 export const useInitialData = () => {
+  const { getSessionStorage } = useAuthStore();
+
+  const user = getSessionStorage();
   const formdata = reactive({
+    acctnum: "",
+    empid: user.EmpId,
+    bank: "",
     various: false,
     dvchck: [],
   });
-  const select = reactive({ brcode: "1234", status: 0 });
+  const select = reactive({
+    brcode: "1234",
+    status: 0,
+    datefrom: "",
+    dateto: "",
+    empid: user?.EmpId,
+  });
   const branch = ref([]);
   const rows = ref([]);
   const tablerow = ref([]);

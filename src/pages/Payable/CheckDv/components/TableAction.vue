@@ -20,14 +20,12 @@ const handleAction = async (index) => {
 </script>
 
 <template>
-  <div class="row">
-    <BaseButton
-      v-for="(item, index) in action_buttons"
-      color="black"
-      :key="index"
-      :icon="item.icon"
-      :tooltip="item.label"
-      @click="handleAction(index)"
-    />
-  </div>
+  <BaseButton
+    v-for="(item, index) in action_buttons"
+    color="black"
+    :key="index"
+    :icon="item.icon"
+    :tooltip="item.label"
+    @click="handleAction(index)"
+  />
 </template>
