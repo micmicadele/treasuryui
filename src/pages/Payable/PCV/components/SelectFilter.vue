@@ -35,7 +35,7 @@ const props = defineProps({
   },
   fontSize: {
     type: String,
-    default: "text-body1",
+    default: "text-h6", // default font size
   },
 });
 const { label, options, optionClone, optionLabel, optionValue, model, key } =
