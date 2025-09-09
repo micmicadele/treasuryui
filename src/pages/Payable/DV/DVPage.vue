@@ -149,11 +149,10 @@ onMounted(() => {
     >
       <template v-slot:top>
         <q-btn
-          dense
-          flat
+          push
+          label="New"
           icon="add"
-          label="New OR"
-          color="green"
+          color="primary"
           @click="routeTo.add_page()"
         >
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">

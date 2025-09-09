@@ -27,9 +27,7 @@ const userStore = {
 
 const populateMenus = async () => {
   let targetMenu = routes[0].children.filter(
-    (route) =>
-      typeof route.meta?.role === "string" &&
-      route.meta?.role.indexOf(userStore.role) > -1
+    (route) => route.meta?.role.indexOf(userStore.role) > -1
   );
   menus.value = targetMenu.filter((item) => item.children !== undefined);
 
