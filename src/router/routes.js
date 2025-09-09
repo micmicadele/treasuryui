@@ -1,8 +1,8 @@
 import { other_routes } from "./other-routes";
-
 import { receivables } from "./Receivables/receivables.routes";
 import { payables } from "./Payables/payables.routes";
 import { libraries } from "./Libraries/libraries.routes";
+
 const routes = [
   {
     path: "/",
@@ -27,47 +27,6 @@ const routes = [
       },
       //bank
       ...(libraries.routes ?? []),
-      {
-        path: "deposit",
-        name: "treasury-route-deposit-dashboard",
-
-        meta: {
-          // requiresAuth: true,
-          role: "treasury",
-          groupName: "Transaction",
-          show: true,
-          linkLabel: "Branch Deposits",
-          icon: "post_add",
-          title: "Branch Deposits List",
-          NavCode: "002-01",
-        },
-        component: () =>
-          import("pages/Transactions/BranchDeposit/DepositPage.vue"),
-      },
-      {
-        path: "deposit",
-        name: "treasury-route-deposit-add",
-        meta: {
-          // requiresAuth: true,
-          title: "Add Deposit",
-          role: "treasury",
-          NavCode: "002-01",
-        },
-        component: () =>
-          import("pages/Transactions/BranchDeposit/DepositAdd.vue"),
-      },
-      {
-        path: "deposit/:id",
-        name: "treasury-route-deposit-edit",
-        meta: {
-          // requiresAuth: true,
-          title: "Edit Deposit",
-          role: "treasury",
-          NavCode: "002-01",
-        },
-        component: () =>
-          import("pages/Transactions/BranchDeposit/DepositEdit.vue"),
-      },
 
       // payables
       ...(payables.routes ?? []),
@@ -79,6 +38,7 @@ const routes = [
         name: "treasury-route-switch-user",
         meta: {
           // requiresAuth: true,
+          show: false,
           role: "treasury",
           NavCode: "000-00",
         },

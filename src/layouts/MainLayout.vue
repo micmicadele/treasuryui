@@ -2,6 +2,7 @@
 import { ref, onMounted } from "vue";
 import EssentialLink from "components/EssentialLink.vue";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
+import SelectRoute from "src/components/Selector/SelectRoute.vue";
 
 // import NotifBanner from "src/components/NotifBanner.vue";
 
@@ -20,8 +21,12 @@ const toggleDrawer = () => {
       <q-toolbar>
         <q-btn flat round dense icon="menu" @click="toggleDrawer"> </q-btn>
         <q-toolbar-title>Treasury</q-toolbar-title>
-
-        <!-- <NotifBanner /> -->
+        <q-space />
+        <SelectRoute v-bind:class="'mobile-hide'" /> <q-space />
+        <q-space />
+        <!-- <q-toolbar-title class="text-right">
+          <NotifBanner />
+        </q-toolbar-title> -->
       </q-toolbar>
     </q-header>
 

@@ -1,77 +1,85 @@
 <script setup>
 import PageWrapper from "src/components/PageWrapper.vue";
 import PageTitle from "src/components/PageTitle.vue";
-import { useQuasar } from "quasar";
+import { useQuasar, SessionStorage } from "quasar";
 import { onMounted, ref, reactive, watch } from "vue";
-import { menu_columns, branch_columns } from "./constants/columns";
-import EmployeeSelectorVue from "src/components/Selectors/EmployeeSelector.vue";
 import routes from "src/router/routes";
-import { useAuthStore } from "src/stores/auth/auth-store";
+import {
+  menu_columns,
+  branch_columns,
+} from "src/pages/UAC/MenuCreator/constants/columns";
+import useAuthStore from "src/stores/auth-user/auth-store";
+import EmployeeSelector from "src/components/Selector/EmployeeSelector.vue";
 import LoadingComponent from "src/components/LoadingComponent.vue";
-import { useUtilityStore } from "src/stores/Utilities/utility-store";
+import CardContainer from "src/components/CardContainer.vue";
+import { useLibraryStore } from "src/stores/library-store/library-store";
 
+const menu_access = ref([]);
+const br_access = ref([]);
+
+const selected_menu = ref([]);
+const selected_br = ref([]);
 const $q = useQuasar();
 const authStore = useAuthStore();
-const utilityStore = useUtilityStore();
-
-const util = reactive({
-  menu_row: [],
-  selected_menu: [],
-  branch_row: [],
-  selected_branch: [],
-  filter: "",
-  loading: true,
-  tab: "menu",
-});
-
-const menus = ref(null);
-const filtered_menu = ref(null);
+const libraryStore = useLibraryStore();
+const isSubmitting = ref(false);
+const tab = ref("Menu");
+const currentUser = authStore.getSessionStorage();
 
 const userStore = {
   role: "treasury",
 };
 
+const menus = ref();
+
 const initialValue = {
   codes: "",
   Employee: "",
-  Branches: null,
-  PayFreq: null,
+  branches: [],
   user_access: 0,
+  modified_by: currentUser?.EmpId,
 };
 
 const data = reactive(initialValue);
 
 const getDetails = async () => {
-  const response = await utilityStore.getAllBranches("all");
-  util.branch_row = response;
-  return;
+  isSubmitting.value = true;
+  const response = await libraryStore.getBranches();
+
+  br_access.value = response;
+  isSubmitting.value = false;
 };
 
 const saveMenu = async () => {
-  util.loading = true;
-  let arr = util.selected_menu.map((value) => value.menu_code);
-  data.codes = arr.join(",");
+  isSubmitting.value = true;
 
-  data.Branches = data.Branches?.length > 0 ? data.Branches.join(",") : null;
+  let arr = selected_menu.value.map((value) => value.menu_code);
+
+  data.codes = arr.join(",");
 
   if (data.codes == "") {
     $q.notify({
       type: "negative",
-      message: `Please select an item.`,
+      message: "Please select an item.",
     });
     return;
   }
 
-  if (data.Employee == undefined && data.Employee == "") {
+  if (data.Employee == undefined && data?.Employee == null) {
     $q.notify({
       type: "negative",
-      message: `Please select an employee.`,
+      message: "Please select an employee.",
     });
     return;
   }
 
+  data.branches = selected_br.value.map((value) => value.BrCode);
   try {
-    const response = await authStore.saveMenu(data);
+    const response = await authStore.saveMenu({
+      ...data,
+      program: "treasury",
+      company: "EGMPC",
+    });
 
     $q.notify({
       type: "positive",
@@ -84,7 +92,7 @@ const saveMenu = async () => {
     });
   }
 
-  util.loading = false;
+  isSubmitting.value = false;
 };
 
 const getUAC = async (empid) => {
@@ -95,147 +103,138 @@ watch(
   () => data.Employee,
   async (newVal, oldVal) => {
     if (newVal !== undefined && newVal !== "") {
-      util.loading = true;
-      util.selected_menu = [];
+      isSubmitting.value = true;
+      selected_menu.value = [];
       const arr = await getUAC(newVal);
+      const branch = await authStore.getBranchAccess(newVal);
 
-      const { codes, branches, pay_freq, access_level } = arr;
-
-      codes.forEach((existing) => {
-        const matchingItem = rows.value.find(
-          (all) => all.menu_code == existing.code
+      branch.forEach((existing) => {
+        const matchingItem = br_access.value.find(
+          (all) => all.BrCode == existing.branch_code
         );
+
         if (matchingItem) {
-          util.selected_menu.push(matchingItem);
+          selected_br.value.push(matchingItem);
         }
       });
 
-      data.Branches = branches;
-      data.PayFreq = pay_freq;
-      data.user_access = +access_level;
-      util.loading = false;
+      arr.forEach((existing) => {
+        const matchingItem = menu_access.value.find(
+          (all) => all.menu_code == existing.code
+        );
+
+        if (matchingItem) {
+          selected_menu.value.push(matchingItem);
+        }
+      });
+      isSubmitting.value = false;
     }
   }
 );
 
 const populateMenus = () => {
-  let targetMenu = routes.filter(
-    (route) => route.name?.indexOf(userStore.role) > -1
+  isSubmitting.value = true;
+  const role = userStore?.role;
+
+  let targetMenu = routes[0].children.filter(
+    (route) => route.meta?.role.indexOf(role) > -1 || route.meta?.role === "all"
   );
 
-  menus.value = targetMenu.filter(
-    (item) => item.children !== undefined
-  )[0]?.children;
+  menus.value = targetMenu;
 
-  filtered_menu.value = menus.value.filter(
-    (item) => item.meta.MenuCode !== undefined && item.meta.MenuCode !== null
+  const filteredMenus = menus.value.filter(
+    (item) =>
+      item.meta.NavCode !== undefined &&
+      item.meta.NavCode !== null &&
+      item.meta.show == true
   );
 
-  util.menu_row = filtered_menu.value.map((item, index) => ({
+  menu_access.value = filteredMenus.map((item, index) => ({
     no: index + 1,
     menu_title: item.meta.title,
-    menu_code: item.meta.MenuCode,
+    menu_code: item.meta.NavCode,
   }));
 
-  util.loading = false;
+  isSubmitting.value = false;
 };
 
 onMounted(async () => {
   await populateMenus();
+  await getDetails();
+  data.Employee = data.modified_by = currentUser?.EmpId;
 });
 </script>
 <template>
   <PageWrapper>
     <PageTitle />
-    <div class="row q-gutter-md">
-      <EmployeeSelectorVue
-        :data="data"
-        :css="'col-xs-12 col-md-6'"
-        :customLabel="'Employee'"
-        type="uac"
-      />
+    <CardContainer>
+      <div class="row">
+        <EmployeeSelector
+          :data="data"
+          :css="'col-xs-12 col-md-6 q-pa-md'"
+          :label="'Select Employee'"
+        />
 
-      <q-btn
-        :disable="util.selected_menu.length === 0"
-        dense
-        class="col-xs-12 col-md-2"
-        icon="save"
-        label="Save"
-        color="primary"
-        @click="saveMenu"
-      />
-
-      <div class="col-12 q-pa-md">
-        <q-tabs v-model="util.tab" narrow-indicator dense class="text-primary">
-          <q-tab :ripple="{ color: 'primary' }" name="menu" label="Menu" />
+        <div class="col-xs-12 col-md-1" align="right">
+          <q-btn
+            :disable="selected_menu.length == 0"
+            class="q-ma-md q-pa-md"
+            icon="save"
+            color="primary"
+            @click="saveMenu"
+            >SAVE<q-tooltip v-if="selected_menu?.length == 0">{{
+              "Please select atleast one (1) item."
+            }}</q-tooltip></q-btn
+          >
+        </div>
+      </div>
+      <div class="q-px-md">
+        <q-tabs v-model="tab" dense align="justify" class="text-black">
           <q-tab
-            :ripple="{ color: 'primary' }"
-            name="branch"
+            :ripple="{ color: 'amber' }"
+            icon="menu"
+            name="Menu"
+            label="Menu Access"
+          />
+          <q-tab
+            :ripple="{ color: 'amber' }"
+            icon="location_on"
+            name="Branch"
             label="Branch Access"
           />
         </q-tabs>
       </div>
-    </div>
+    </CardContainer>
+    <!-- Menu -->
     <q-table
-      v-if="util.tab === 'menu'"
+      v-if="tab == 'Menu'"
       :dense="$q.screen.lt.md"
-      :rows="util.menu_row"
+      :rows="menu_access"
       selection="multiple"
-      v-model:selected="util.selected_menu"
+      v-model:selected="selected_menu"
       :columns="menu_columns"
       row-key="menu_code"
+      :loading="isSubmitting"
       :hide-pagination="true"
       :rows-per-page-options="[0]"
       no-data-label="No Items Available."
     >
-      <template v-slot:top>
-        <div class="col-12 q-px-md">
-          <fieldset class="custom-fieldset">
-            <legend class="custom-legend">Access Level</legend>
-            <q-radio
-              keep-color
-              v-model="data.user_access"
-              :val="0"
-              label="General Access"
-              color="teal"
-              ><q-tooltip>For Regular Employees</q-tooltip></q-radio
-            >
-            <q-radio
-              keep-color
-              v-model="data.user_access"
-              :val="2"
-              label="Intermediate Access"
-              color="orange"
-              ><q-tooltip
-                >Can access some reports, but with limited controls.</q-tooltip
-              ></q-radio
-            >
-            <q-radio
-              keep-color
-              v-model="data.user_access"
-              :val="1"
-              label="Full Access"
-              color="red"
-              ><q-tooltip>Full Access and Control</q-tooltip></q-radio
-            >
-          </fieldset>
-        </div>
-      </template>
     </q-table>
-
+    <!-- Branch -->
     <q-table
-      v-if="util.tab === 'branch'"
+      v-if="tab == 'Branch'"
       :dense="$q.screen.lt.md"
-      :rows="util.branch_row"
+      :rows="br_access"
       selection="multiple"
-      v-model:selected="util.selected_branch"
+      v-model:selected="selected_br"
       :columns="branch_columns"
-      row-key="brcode"
+      row-key="BrCode"
+      :loading="isSubmitting"
       :hide-pagination="true"
       :rows-per-page-options="[0]"
       no-data-label="No Items Available."
-    />
-
-    <LoadingComponent :isSubmitting="util.loading" />
+    >
+    </q-table>
+    <LoadingComponent :isSubmitting="isSubmitting" />
   </PageWrapper>
 </template>

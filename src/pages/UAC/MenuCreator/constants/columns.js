@@ -21,20 +21,20 @@ export const menu_columns = [
 
 export const branch_columns = [
   {
-    name: "brloc",
+    name: "BrLoc",
     required: true,
     label: "Branch Name",
     align: "left",
-    field: "brloc",
+    field: "BrLoc",
     format: (val) => `${val}`,
     sortable: true,
   },
   {
-    name: "brcode",
+    name: "BrCode",
     required: true,
     label: "Branch Code",
     align: "left",
-    field: "brcode",
+    field: "BrCode",
     format: (val) => `${val}`,
     sortable: true,
   },

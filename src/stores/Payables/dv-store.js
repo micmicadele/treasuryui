@@ -18,5 +18,5 @@ export const useDVStore = defineStore(storeName, () => {
     return [];
   };
 
-  return {};
+  return { getDV };
 });
