@@ -66,11 +66,9 @@ export default route(function (/* { store, ssrContext } */) {
     } else {
       // If logged in is true
       if (menu_code.value.length == 0) {
-        const getUserMenu = async () =>
-          await authStore.getUserMenu(EmpId.value);
+        const getUserMenu = async () => await authStore.getUAC(EmpId.value);
 
         menu_code.value = await getUserMenu();
-
         // console.log(menu_code.value);
       }
 
@@ -78,7 +76,7 @@ export default route(function (/* { store, ssrContext } */) {
         // console.log(menu_code.value);
         // Check if the user's menu code allows access to the route
         const result = menu_code.value.filter(
-          (menu) => menu.child_code === to.meta.NavCode
+          (menu) => menu.code === to.meta.NavCode
         );
         if (result.length > 0) {
           next();

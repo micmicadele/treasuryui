@@ -83,18 +83,6 @@ export const usePCVStore = defineStore(storeName, () => {
     }
   };
 
-  const printPCV = async (brcode, pcvnum) => {
-    try {
-      const response = await api.get(
-        `${baseUrl}/transactions/print/brcode-${brcode}/pcvnum-${pcvnum}`
-      );
-      return response;
-    } catch (error) {
-      console.log("Error printing PCV: " + error);
-      notify.showNotify("negative", "Error printing PCV: " + error);
-    }
-  };
-
   const getPreviousSignatory = async (brcode) => {
     try {
       const response = await api.get(
@@ -157,17 +145,17 @@ export const usePCVStore = defineStore(storeName, () => {
       const response = await api.get(
         `${baseUrl}/utilities/rate/taxcode-${taxcode}/tin-${tin}`
       );
+      console.log("fetch rate", response);
       return response.data;
     } catch (error) {
       console.log("Error fetching rate: " + error);
-      notify.showNotify("negative", "Error fetching rate: " + error);
     }
   };
 
   const getATC = async (tin) => {
     try {
       const response = await api.get(`${baseUrl}/utilities/atc/tin-${tin}`);
-      console.log("store", response);
+      console.log("fetch atc", response);
       return response.data;
     } catch (error) {
       console.log("Error fetching ATC: " + error);
@@ -175,35 +163,45 @@ export const usePCVStore = defineStore(storeName, () => {
     }
   };
 
-  const postRRF = async (head_office = null, formData) => {
+  const posting = async (type, formData) => {
+    const url = {
+      // POST RRF, ref: PCV_POST_HO.PHP AND PCV_POST2.PHP
+      "post-2": `${baseUrl}/transactions/post-2`,
+      "post-ho": `${baseUrl}/transactions/post-ho`,
+      // PRE POST, ref: PCV_Post.php and PCV_Post1.php
+      "pre-post1": `${baseUrl}/transactions/pre-post1`,
+    };
+
     try {
-      let post_type = `post-2`;
-
-      if (head_office == "001") {
-        post_type = `post-ho`;
-      }
-
-      const response = await api.post(
-        `${baseUrl}/transactions/${post_type}`,
-        formData
-      );
-
+      const response = await api.post(`${url[type]}`, formData);
       return response;
     } catch (error) {
-      console.log("Error posting RRF: " + error);
-      notify.showNotify("negative", "Error posting RRF: " + error);
+      console.log("Error posting: " + error);
+      notify.showNotify("negative", "Error posting: " + error);
     }
   };
 
-  const prePostPrint = async (brcode, pcv_numbers) => {
+  const printing = async (type, formData) => {
+    let new_base = `${baseUrl}/transactions/${type}`;
+
+    const url = {
+      // PRINT PCV, ref: PCV_PRINT.PHP
+      "print-pcv": `${new_base}/brcode-${formData.brcode}/pcvnum-${formData.pcvnum}`,
+      // PRE-POST, ref: PCV_Post.php and PCV_Post1.php
+      "pre-print1": `${new_base}/brcode-${formData.brcode}/empid-${formData.EmpId}/pcv-numbers:${formData.pcvnumbers}`,
+      // POST RRF, ref: PCV_POST_HO.PHP AND PCV_POST2.PHP
+      "print-2": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnum}`,
+      "print-ho": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnum}`,
+      // PRINT RRF, ref: PCV_PRINT3.PHP
+      "print-3": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnumber}`,
+    };
+
     try {
-      const response = await api.get(
-        `${baseUrl}/transactions/pre-post-print/brcode-${brcode}/pcv-numbers:${pcv_numbers}`
-      );
+      const response = await api.get(`${url[type]}`);
       return response;
     } catch (error) {
-      console.log("Error in prePostPrint: " + error);
-      notify.showNotify("negative", "Error in Pre-post printing: " + error);
+      console.log("Error printing: " + error);
+      notify.showNotify("negative", "Error printing: " + error);
     }
   };
 
@@ -213,7 +211,6 @@ export const usePCVStore = defineStore(storeName, () => {
     editPCV,
     storePCV,
     updatePCV,
-    postRRF,
     getRate,
     getATC,
     getOtherCOA,
@@ -221,7 +218,7 @@ export const usePCVStore = defineStore(storeName, () => {
     getUserBranches,
     getTaxPayers,
     getPreviousSignatory,
-    prePostPrint,
-    printPCV,
+    posting,
+    printing,
   };
 });

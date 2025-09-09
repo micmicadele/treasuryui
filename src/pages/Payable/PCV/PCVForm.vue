@@ -1,7 +1,7 @@
 <script setup>
 import { onMounted, ref, reactive, toRefs, watch, computed } from "vue";
 
-import SelectFilter from "src/components/QForms/SelectFilter.vue";
+import SelectFilter from "./components/SelectFilter.vue";
 import InputForm from "src/components/QForms/InputForm.vue";
 import DialogForm from "src/components/QForms/DialogForm.vue";
 import CardContainer from "src/components/CardContainer.vue";
@@ -135,6 +135,13 @@ const handleAcctCodeOnChange = (e) => {
   const account_details = e.AccountName.split("|");
   temp_val.acctname = account_details[1];
   temp_val.acctcode = account_details[0];
+
+  temp_val.paidto = "";
+  temp_val.taxdesc = "";
+  temp_val.purchase_type = "";
+  temp_val.gross = "";
+  temp_val.debit = "";
+  temp_val.credit = "";
 };
 
 const handleAddEntry = () => {
@@ -208,9 +215,7 @@ const handleAddEntry = () => {
         : "",
     taxdesc:
       temp_val.acctcode == WTPC || temp_val.acctcode == WTPE
-        ? temp_val.taxdesc
-          ? temp_val.taxdesc.atc_code
-          : ""
+        ? temp_val.taxdesc.atc_code
         : "",
     gross: temp_val.gross,
     debit: temp_val.debit,
@@ -228,7 +233,7 @@ const handleAddEntry = () => {
   atc_codes.value = [];
 };
 
-const handleAutoTax = (gross) => {
+const handleAutoTax = async (gross) => {
   let ITAX = "100 500-01";
   let WTPC = "200 500-03";
   let WTPE = "200 500-04";
@@ -250,35 +255,25 @@ const handleAutoTax = (gross) => {
     if (!isNaN(gross)) {
       var gross = parseFloat(gross);
 
-      const response = pcvStore.getRate(temp_val.taxdesc, temp_val.paidto);
+      const rate = await pcvStore.getRate(
+        temp_val.taxdesc.atc_code,
+        temp_val.paidtin
+      );
 
-      if (response.status == 200) {
-        const { message, rate } = response;
+      if (!rate) {
+        focus_gross_field.value = true;
+        notify.showNotify("warning", `Rate is not defined.`);
+      } else {
+        temp_val.credit = 0;
+        temp_val.credit = ((gross * parseFloat(rate)) / 100).toFixed(2);
 
-        if (!rate) {
-          focus_gross_field.value = true;
-          notify.showNotify("success", `${message}`);
+        if (temp_val.credit === "NaN") {
+          temp_val.credit = 0;
         } else {
           temp_val.credit = 0;
-          temp_val.credit = (
-            (gross * parseFloat(this.responseText)) /
-            100
-          ).toFixed(2);
-
-          if (temp_val.credit === "NaN") {
-            temp_val.credit = 0;
-          } else {
-            temp_val.credit = 0;
-            temp_val.credit = (
-              (gross * parseFloat(this.responseText)) /
-              100
-            ).toFixed(2);
-          }
+          temp_val.credit = ((gross * parseFloat(rate)) / 100).toFixed(2);
         }
-      } else {
       }
-
-      temp_val.gross = parseFloat(rate).toFixed(2);
     }
   }
 
@@ -428,62 +423,72 @@ onMounted(async () => {
 <template>
   <CardContainer title="Basic Information">
     <div class="row">
-      <InputForm
-        design="col-xs-12 col-md-6 q-px-sm q-py-sm"
+      <q-input
+        outlined
+        class="col-xs-12 col-md-6 q-px-sm q-py-sm"
         label="PCV Number"
-        :model="data"
+        v-model="data.pcvnum"
         id="pcvnum"
-        :required="true"
-        icon="tag"
         readonly
       />
-      <InputForm
-        design="col-xs-12 col-md-6 q-px-sm q-py-sm"
+      <q-input
+        outlined
+        class="col-xs-12 col-md-6 q-px-sm q-py-sm"
         label="CFP Number"
-        :model="data"
-        id="cfpnum"
-        :required="false"
-        icon="tag"
+        v-model="data.cfpnum"
       />
-      <InputForm
-        design="col-xs-12 col-md-6 q-px-sm q-py-sm"
+      <q-input
+        outlined
+        class="col-xs-12 col-md-6 q-px-sm q-py-sm"
         label="Branch"
-        :model="data"
+        v-model="data.brcode"
         id="brcode"
-        :required="true"
-        icon="location_on"
         readonly
       />
 
-      <DatePicker
-        design="col-xs-12 col-md-6 q-px-sm q-py-sm"
-        :model="data"
-        id="pcvdate"
+      <q-input
+        outlined
+        class="col-xs-12 col-md-6 q-px-sm q-py-sm"
+        v-model="data.pcvdate"
+        mask="date"
         label="Date"
-        icon="date_range"
-      />
+        readonly
+      >
+        <template v-slot:prepend>
+          <q-icon name="date_range" class="cursor-pointer">
+            <q-popup-proxy
+              cover
+              transition-show="scale"
+              transition-hide="scale"
+            >
+              <q-date v-model="data.pcvdate">
+                <div class="row items-center justify-end">
+                  <q-btn v-close-popup label="Close" color="primary" flat />
+                </div>
+              </q-date>
+            </q-popup-proxy>
+          </q-icon>
+        </template>
+      </q-input>
     </div>
 
     <div class="row">
       <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Pay To</p>
 
-      <InputForm
-        design="col-xs-12 col-md-6 q-pa-sm "
+      <q-input
+        outlined
+        class="col-xs-12 col-md-6 q-pa-sm"
         label="Name"
-        :model="data"
-        id="payto"
+        v-model="data.payto"
         @blur="handlePayToOnBlur"
-        :required="false"
-        icon="person"
         readonly
       />
-      <InputForm
-        design="col-xs-12 col-md-4 q-pa-sm "
+
+      <q-input
+        outlined
+        class="col-xs-12 col-md-4 q-pa-sm"
         label="Tin"
-        :model="data"
-        id="paytin"
-        :required="false"
-        icon="badge"
+        v-model="data.paytin"
         readonly
       />
 
@@ -499,24 +504,20 @@ onMounted(async () => {
       </div>
 
       <q-input
-        filled
+        outlined
         class="col-xs-12 col-md-12 q-px-sm q-pt-lg"
         type="textarea"
         label="Particulars"
         v-model="data.particular"
-        input-class="text-h5"
-        bg-color="green-1"
         rows="3"
       />
 
-      <InputForm
-        design="col-xs-12 col-md-8 q-px-sm  q-pt-lg"
+      <q-input
+        outlined
+        class="col-xs-12 col-md-8 q-px-sm q-pt-lg"
         label="Amount"
-        :model="data"
+        v-model="data.pcvamount"
         placeholder="0"
-        id="pcvamount"
-        :required="false"
-        icon="local_atm"
       />
 
       <div class="col-xs-12 col-md-2 q-pa-sm" align="center">
@@ -546,19 +547,16 @@ onMounted(async () => {
         :optionProps="optionAcctCode"
         :action="handleAcctCodeOnChange"
         @blur="handleAcctCodeBlur"
-        icon="data_object"
         :single="false"
         :required="false"
-        :loading="loading"
+        :loading="temp_acctcodes == 0"
         clearable
       />
-      <InputForm
-        design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
+      <q-input
+        outlined
+        class="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
         label="Account Name"
-        :model="temp_val"
-        id="acctname"
-        :required="false"
-        icon="account_circle"
+        v-model="temp_val.acctname"
         readonly
       />
       <FilterTaxPayer
@@ -572,13 +570,12 @@ onMounted(async () => {
         clearable
       />
       <SelectFilter
-        design="col-xs-12 col-md-3 q-px-sm text-h1 q-pt-md q-py-md"
+        design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
         :optionProps="optionATC"
         icon="receipt"
         :single="false"
         :required="false"
         :readonly="disable_atccodes"
-        :loading="loading"
         @blur="handleTaxCodeOnBlur"
         clearable
       />
@@ -588,39 +585,35 @@ onMounted(async () => {
         icon="inventory_2"
         :single="false"
         :required="false"
-        :loading="loading"
+        :loading="ptype == 0"
         clearable
       />
-      <InputForm
-        design="col-xs-12 col-md-3 q-px-sm text-h1 q-pt-md q-py-md"
+      <q-input
+        outlined
+        class="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
         label="Gross"
         placeholder="0"
-        :model="temp_val"
+        v-model="temp_val.gross"
         :autofocus="focus_gross_field"
         @blur="handleAutoTax(temp_val.gross)"
-        id="gross"
-        :required="false"
-        icon="local_atm"
       />
-      <InputForm
-        design="col-xs-12 col-md-2 q-px-sm text-h1 q-pt-md q-py-md"
+      <q-input
+        outlined
+        class="col-xs-12 col-md-2 q-px-sm q-pt-md q-py-md"
         label="Debit"
         placeholder="0"
-        :model="temp_val"
+        v-model="temp_val.debit"
         id="debit"
         :readonly="!!temp_val.credit"
-        :required="false"
-        icon="local_atm"
       />
-      <InputForm
-        design="col-xs-12 col-md-2 q-px-sm text-h1 q-pt-md q-py-md"
+      <q-input
+        outlined
+        class="col-xs-12 col-md-2 q-px-sm q-pt-md q-py-md"
         label="Credit"
         placeholder="0"
         :readonly="!!temp_val.debit"
-        :model="temp_val"
+        v-model="temp_val.credit"
         id="credit"
-        :required="false"
-        icon="local_atm"
       />
       <div class="col-1 q-mt-sm q-pa-sm" align="center">
         <q-btn
@@ -687,19 +680,17 @@ onMounted(async () => {
       <div class="row col-xs-12 col-md-3">
         <SignatoryFilter
           :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm text-h1 q-py-md"
+          design="col-xs-12 col-md-12 q-px-sm q-py-md"
           :optionProps="optionPrep"
           icon="person_pin"
           :required="false"
           readonly
         />
-        <InputForm
-          :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm text-h1 q-pt-md q-py-md"
+        <q-input
+          outlined
+          class="col-xs-12 col-md-12 q-px-sm q-pt-md q-py-md"
           label="Position"
-          :model="data"
-          id="prepared_pos"
-          :required="false"
+          v-model="data.prepared_pos"
           readonly
         />
       </div>
@@ -707,19 +698,17 @@ onMounted(async () => {
       <div class="row col-xs-12 col-md-3">
         <SignatoryFilter
           :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm text-h1 q-py-md"
+          design="col-xs-12 col-md-12 q-px-sm q-py-md"
           :optionProps="optionChk"
           icon="person_pin"
           :required="false"
           clearable
         />
-        <InputForm
-          :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm text-h1 q-pt-md q-py-md"
+        <q-input
+          outlined
+          class="col-xs-12 col-md-12 q-px-sm q-pt-md q-py-md"
           label="Position"
-          :model="data"
-          id="checked_pos"
-          :required="false"
+          v-model="data.checked_pos"
           readonly
         />
       </div>
@@ -727,19 +716,17 @@ onMounted(async () => {
       <div class="row col-xs-12 col-md-3">
         <SignatoryFilter
           :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm text-h1 q-py-md"
+          design="col-xs-12 col-md-12 q-px-sm q-py-md"
           :optionProps="optionAud"
           icon="person_pin"
           :required="false"
           clearable
         />
-        <InputForm
-          :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm text-h1 q-pt-md q-py-md"
+        <q-input
+          outlined
+          class="col-xs-12 col-md-12 q-px-sm q-pt-md q-py-md"
           label="Position"
-          :model="data"
-          id="audited_pos"
-          :required="false"
+          v-model="data.audited_pos"
           readonly
         />
       </div>
@@ -747,19 +734,17 @@ onMounted(async () => {
       <div class="row col-xs-12 col-md-3">
         <SignatoryFilter
           :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm text-h1 q-py-md"
+          design="col-xs-12 col-md-12 q-px-sm q-py-md"
           :optionProps="optionApp"
           icon="person_pin"
           :required="false"
           clearable
         />
-        <InputForm
-          :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm text-h1 q-pt-md q-py-md"
+        <q-input
+          outlined
+          class="col-xs-12 col-md-12 q-px-sm q-pt-md q-py-md"
           label="Position"
-          :model="data"
-          id="approved_pos"
-          :required="false"
+          v-model="data.approved_pos"
           readonly
         />
       </div>

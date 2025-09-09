@@ -21,9 +21,10 @@ export const libraries = {
       name: "treasury-route-banklist-add",
       meta: {
         // requiresAuth: true,
+        show: false,
+        NavCode: "001-01",
         title: "Add Bank",
         role: "treasury",
-        NavCode: "001-01",
       },
       component: () => import("pages/Libraries/BankList/ListAdd.vue"),
     },
@@ -33,9 +34,10 @@ export const libraries = {
       name: "treasury-route-banklist-edit",
       meta: {
         // requiresAuth: true,
+        show: false,
+        NavCode: "001-01",
         title: "Edit Bank",
         role: "treasury",
-        NavCode: "001-01",
       },
       component: () => import("pages/Libraries/BankList/ListEdit.vue"),
     },
@@ -53,7 +55,7 @@ export const libraries = {
 
         icon: "library_books",
         title: "Bank List",
-        NavCode: "001-01",
+        NavCode: "001-02",
       },
       component: () => import("pages/Libraries/Bank/AccountPage.vue"),
     },
@@ -63,9 +65,10 @@ export const libraries = {
       name: "treasury-route-bank-add",
       meta: {
         // requiresAuth: true,
+        show: false,
+        NavCode: "001-02",
         title: "Add Bank Account",
         role: "treasury",
-        NavCode: "001-01",
       },
       component: () => import("pages/Libraries/Bank/AccountAdd.vue"),
     },
@@ -74,9 +77,10 @@ export const libraries = {
       name: "treasury-route-bank-edit",
       meta: {
         // requiresAuth: true,
+        show: false,
+        NavCode: "001-02",
         title: "Edit Bank Account",
         role: "treasury",
-        NavCode: "001-01",
       },
       component: () => import("pages/Libraries/Bank/AccountEdit.vue"),
     },
@@ -92,7 +96,7 @@ export const libraries = {
         linkLabel: "OR Series",
         icon: "library_books",
         title: "OR Series",
-        NavCode: "002-01",
+        NavCode: "001-03",
       },
       component: () =>
         import("pages/Receivables/OfficialReceipt/Series/ORSeriesPage.vue"),
@@ -102,9 +106,10 @@ export const libraries = {
       name: "treasury-route-or-series-add",
       meta: {
         // requiresAuth: true,
+        show: false,
+        NavCode: "001-03",
         title: "New OR Series",
         role: "treasury",
-        NavCode: "002-01",
       },
       component: () =>
         import("pages/Receivables/OfficialReceipt/Series/ORSeriesAdd.vue"),
@@ -114,12 +119,57 @@ export const libraries = {
       name: "treasury-route-or-series-edit",
       meta: {
         // requiresAuth: true,
+        show: false,
+        NavCode: "001-03",
         title: "Edit OR Series",
         role: "treasury",
-        NavCode: "002-01",
       },
       component: () =>
         import("pages/Receivables/OfficialReceipt/Series/ORSeriesEdit.vue"),
+    },
+    // deposit
+    {
+      path: "deposit",
+      name: "treasury-route-deposit-dashboard",
+
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        groupName: "Transaction",
+        show: true,
+        linkLabel: "Branch Deposits",
+        icon: "post_add",
+        title: "Branch Deposits List",
+        NavCode: "001-04",
+      },
+      component: () =>
+        import("pages/Transactions/BranchDeposit/DepositPage.vue"),
+    },
+    {
+      path: "deposit",
+      name: "treasury-route-deposit-add",
+      meta: {
+        // requiresAuth: true,
+        show: false,
+        title: "Add Deposit",
+        role: "treasury",
+        NavCode: "001-04",
+      },
+      component: () =>
+        import("pages/Transactions/BranchDeposit/DepositAdd.vue"),
+    },
+    {
+      path: "deposit/:id",
+      name: "treasury-route-deposit-edit",
+      meta: {
+        // requiresAuth: true,
+        show: false,
+        title: "Edit Deposit",
+        role: "treasury",
+        NavCode: "001-04",
+      },
+      component: () =>
+        import("pages/Transactions/BranchDeposit/DepositEdit.vue"),
     },
   ],
 };

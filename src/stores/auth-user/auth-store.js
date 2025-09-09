@@ -2,14 +2,16 @@ import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
 import { SessionStorage } from "quasar";
 
-const storeName = "auth-user";
+const storeName = "auth-user-treasury";
 
 export const useAuthStore = defineStore(storeName, () => {
   const getUser = async (EmpId) => {
+    //fetch user info
     const response = await api.get(`/user/${EmpId}`);
 
     SessionStorage.remove(storeName); //to clear the previous value of session storage
     if (response.status === 200) {
+      //save to sessionstorage for easy access of data in any component
       SessionStorage.set(storeName, response.data);
       return response;
     }
@@ -20,6 +22,43 @@ export const useAuthStore = defineStore(storeName, () => {
     const response = await api.get(`user/menu/${EmpId}/${system}`);
     // console.log(response.data);
     return response.data;
+  };
+
+  const getUAC = async (empid) => {
+    const response = await api.post(`/menu/user`, {
+      empid: empid,
+      program: "treasury",
+      company: "EGMPC",
+    });
+
+    const { data } = response;
+
+    if (data.length > 0) {
+      const result = data.map((uac) => ({
+        ...uac,
+      }));
+
+      return result;
+    }
+    return [];
+  };
+
+  const getBranchAccess = async (EmpId) => {
+    const response = await api.get(`/menu/branches-treasury/${EmpId}`);
+
+    const { data } = response;
+    if (data.length > 0) {
+      const result = data.map((br) => ({
+        branch_code: br,
+      }));
+      return result;
+    }
+    return [];
+  };
+
+  const saveMenu = async (formData) => {
+    const response = await api.post("/menu/user/save", formData);
+    return response;
   };
 
   const getSessionStorage = () => {
@@ -37,6 +76,8 @@ export const useAuthStore = defineStore(storeName, () => {
 
   const fetchBranchAccess = async () => {
     const EmpId = getSessionStorage()?.EmpId;
+
+    if (!EmpId) return [];
 
     const response = await api.get(`/user/branch-access/${EmpId}`);
 
@@ -60,6 +101,9 @@ export const useAuthStore = defineStore(storeName, () => {
     getSessionStorage,
     isAuthenticated,
     fetchBranchAccess,
+    saveMenu,
+    getBranchAccess,
+    getUAC,
   };
 });
 
