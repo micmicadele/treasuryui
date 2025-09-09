@@ -43,7 +43,6 @@ export const tempval = {
 
 export const required_fields = {
   pcvnum: "PCV Number",
-  cfpnum: "CFP Number",
   pcvamount: "PCV Amount",
   particular: "Particular",
   pcvbody: "Entries",

@@ -8,7 +8,15 @@ export const usePCVStore = defineStore(storeName, () => {
   const notify = useNotify();
   const baseUrl = "/accounts-payable/petty-cash-voucher";
 
-  const getAllPCV = async (brcode, month, year) => {
+  const handleApiError = (error, defaultMessage = "An error occurred.") => {
+    const message =
+      error?.response?.data?.message || error?.message || defaultMessage;
+    console.log(message);
+    notify.showNotify("negative", message);
+    return;
+  };
+
+  const getPCVByBranchMonthYear = async (brcode, month, year) => {
     try {
       const response = await api.get(
         `${baseUrl}/brcode-${brcode}/month-${month}/year-${year}`
@@ -21,7 +29,23 @@ export const usePCVStore = defineStore(storeName, () => {
       }));
       return result;
     } catch (error) {
-      console.log("Error fetching PCV: " + error);
+      handleApiError(error, "Error fetching PCV by branch, month, and year.");
+      return [];
+    }
+  };
+
+  const getCurrentDayPCV = async () => {
+    try {
+      const response = await api.get(`${baseUrl}/`);
+      const { data } = response;
+
+      const result = data.map((pcv, index) => ({
+        No: ++index,
+        ...pcv,
+      }));
+      return result;
+    } catch (error) {
+      handleApiError(error, "Error fetching PCV");
       return [];
     }
   };
@@ -31,8 +55,7 @@ export const usePCVStore = defineStore(storeName, () => {
       const response = await api.post(`${baseUrl}/filter-dashboard`, formData);
       return response.data;
     } catch (error) {
-      console.log("Error filtering PCV: " + error);
-      notify.showNotify("negative", "Error filtering PCV Dashboard");
+      handleApiError(error, "Error filtering PCV");
     }
   };
 
@@ -43,8 +66,7 @@ export const usePCVStore = defineStore(storeName, () => {
       );
       return response.data.pcvnumber;
     } catch (error) {
-      console.log("Error fetching PCV number: " + error);
-      notify.showNotify("negative", "Error fetching PCV number");
+      handleApiError(error, "Error fetching PCV number");
     }
   };
 
@@ -53,33 +75,30 @@ export const usePCVStore = defineStore(storeName, () => {
       const response = await api.post(`${baseUrl}/transactions/save`, formData);
       return response;
     } catch (error) {
-      console.log("Error storing PCV: " + error);
-      notify.showNotify("negative", "Error saving PCV");
+      handleApiError(error, "Error storing PCV");
     }
   };
 
-  const editPCV = async (id) => {
+  const editPCV = async (brcode, id) => {
     try {
       const response = await api.get(
-        `${baseUrl}/transactions/edit/pcvnum-${id}`
+        `${baseUrl}/transactions/edit/brcode-${brcode}/pcvnum-${id}`
       );
       return response;
     } catch (error) {
-      console.log("Error editing PCV: " + error);
-      notify.showNotify("negative", "Error editing PCV: " + error);
+      handleApiError(error, "Error editing PCV");
     }
   };
 
-  const updatePCV = async (formData, id) => {
+  const updatePCV = async (formData, brcode, id) => {
     try {
       const response = await api.patch(
-        `${baseUrl}/transactions/update/pcvnum-${id}`,
+        `${baseUrl}/transactions/update/brcode-${brcode}/pcvnum-${id}`,
         formData
       );
       return response;
     } catch (error) {
-      console.log("Error updating PCV: " + error);
-      notify.showNotify("negative", "Error updating PCV: " + error);
+      handleApiError(error, "Error updating PCV");
     }
   };
 
@@ -90,11 +109,7 @@ export const usePCVStore = defineStore(storeName, () => {
       );
       return response.data;
     } catch (error) {
-      console.log("Error fetching previous signatory of PCV: " + error);
-      notify.showNotify(
-        "negative",
-        "Error fetching PCV previous signatory: " + error
-      );
+      handleApiError(error, "Error fetching previous signatory of PCV");
     }
   };
 
@@ -107,21 +122,8 @@ export const usePCVStore = defineStore(storeName, () => {
 
       return { tax_payers, atc_codes };
     } catch (error) {
-      console.log("Error fetching tax payers: " + error);
-      notify.showNotify("negative", "Error fetching tax payers");
+      handleApiError(error, "Error fetching tax payers");
       return { tax_payers: [], atc_codes: [] };
-    }
-  };
-
-  const getUserBranches = async (empid) => {
-    try {
-      const response = await api.get(
-        `${baseUrl}/utilities/branches/empid-${empid}`
-      );
-      return response.data;
-    } catch (error) {
-      console.log("Error fetching user branch: " + error);
-      notify.showNotify("negative", "Error fetching user branch: " + error);
     }
   };
 
@@ -132,11 +134,7 @@ export const usePCVStore = defineStore(storeName, () => {
       );
       return response.data;
     } catch (error) {
-      console.log("Error fetching other COA: " + error);
-      notify.showNotify(
-        "negative",
-        "Error fetching other COA. Please contact ITD"
-      );
+      handleApiError(error, "Error fetching other COA");
     }
   };
 
@@ -148,7 +146,7 @@ export const usePCVStore = defineStore(storeName, () => {
       console.log("fetch rate", response);
       return response.data;
     } catch (error) {
-      console.log("Error fetching rate: " + error);
+      handleApiError(error, "Error fetching rate");
     }
   };
 
@@ -158,8 +156,7 @@ export const usePCVStore = defineStore(storeName, () => {
       console.log("fetch atc", response);
       return response.data;
     } catch (error) {
-      console.log("Error fetching ATC: " + error);
-      notify.showNotify("negative", "Error fetching ATC: " + error);
+      handleApiError(error, "Error fetching ATC");
     }
   };
 
@@ -176,8 +173,7 @@ export const usePCVStore = defineStore(storeName, () => {
       const response = await api.post(`${url[type]}`, formData);
       return response;
     } catch (error) {
-      console.log("Error posting: " + error);
-      notify.showNotify("negative", "Error posting: " + error);
+      handleApiError(error, "Error posting");
     }
   };
 
@@ -200,13 +196,12 @@ export const usePCVStore = defineStore(storeName, () => {
       const response = await api.get(`${url[type]}`);
       return response;
     } catch (error) {
-      console.log("Error printing: " + error);
-      notify.showNotify("negative", "Error printing: " + error);
+      handleApiError(error, "Error printing");
     }
   };
 
   return {
-    getAllPCV,
+    getCurrentDayPCV,
     pcvFilter,
     editPCV,
     storePCV,
@@ -215,10 +210,10 @@ export const usePCVStore = defineStore(storeName, () => {
     getATC,
     getOtherCOA,
     getPCVNumber,
-    getUserBranches,
     getTaxPayers,
     getPreviousSignatory,
     posting,
     printing,
+    getPCVByBranchMonthYear,
   };
 });

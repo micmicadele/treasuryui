@@ -10,6 +10,10 @@ const props = defineProps({
     default: () => {},
   },
 
+  hint: {
+    type: String,
+    default: "",
+  },
   design: {
     type: String,
     default: "col-xs-12 col-md-12 q-px-sm",
@@ -36,7 +40,7 @@ const props = defineProps({
   },
   fontSize: {
     type: String,
-    default: "text-h5",
+    default: "text-h6",
   },
 });
 
@@ -79,6 +83,7 @@ const setModel = (val) => {
     outlined
     :class="design"
     :options="options"
+    :hint="hint"
     :label="label"
     use-input
     hide-selected
@@ -103,10 +108,6 @@ const setModel = (val) => {
         `${label} is Required`,
     ]"
   >
-    <!-- <template v-if="icon != ''" v-slot:prepend>
-      <q-icon :name="icon" />
-    </template> -->
-
     <template v-slot:no-option>
       <q-item>
         <q-item-section class="text-grey"> No results </q-item-section>
@@ -121,6 +122,7 @@ const setModel = (val) => {
     :options="options"
     :label="label"
     use-input
+    :hint="hint"
     hide-selected
     :input-class="fontSize"
     :popup-content-class="fontSize"
@@ -138,10 +140,6 @@ const setModel = (val) => {
     :loading="loading"
     :readonly="loading || readonly"
   >
-    <!-- <template v-if="icon != ''" v-slot:prepend>
-      <q-icon :name="icon" />
-    </template> -->
-
     <template v-slot:no-option>
       <q-item>
         <q-item-section class="text-grey"> No results </q-item-section>

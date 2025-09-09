@@ -6,7 +6,7 @@ import SelectDialog from "./components/SelectDialog.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
 import ChipStatus from "./components/ChipStatus.vue";
-import { SessionStorage, useQuasar } from "quasar";
+import { useQuasar } from "quasar";
 import { onMounted, ref, reactive, watch, computed } from "vue";
 import { pcv_columns, wout_action } from "./constants/columns";
 import { redirect } from "./constants/route-names.js";
@@ -19,11 +19,9 @@ const selected = ref([]);
 const dateFrom = ref(null);
 const dateTo = ref(null);
 const brCode = ref(null);
-const authData = SessionStorage.getItem("auth-user").user;
 const notify = useNotify();
 const authStore = useAuthStore();
-// const mybrcode = "002";
-const mybrcode = authStore.getSessionStorage().brcode;
+const auth_user = authStore.getSessionStorage();
 const dump_rows = ref([]);
 const $q = useQuasar();
 const loading = ref(true);
@@ -35,6 +33,7 @@ const today = new Date();
 const current_month = String(today.getMonth() + 1).padStart(2, "0");
 const current_year = String(today.getFullYear());
 const open_selection = ref(false);
+const no_post = ref(null);
 
 const dialog = reactive({
   show: false,
@@ -54,12 +53,12 @@ const handleNewDialog = (type) => {
       dialog.branch_selection = false;
       dialog.title = "Enter Branch and Temporary RPCF #";
       dialog.action = () =>
-        confirmAction("post", dialog.selected.brcode, dialog.uid, null);
+        confirmAction("post", dialog.selected.value, dialog.uid, null);
       break;
     default:
       dialog.branch_selection = true;
-      dialog.title = "Select Branch to Create New PCV";
-      dialog.action = () => addNew(dialog.selected.brcode);
+      dialog.title = "Select branch to create new PCV";
+      dialog.action = () => addNew(dialog.selected.value);
       break;
   }
 };
@@ -84,10 +83,14 @@ const handlePrePostSelection = async () => {
 
   if (open_selection.value == false) {
     selected.value = [];
-    rows.value = [...dump_rows.value];
     selected_cols.value = [...pcv_columns];
   } else {
     selected_cols.value = [...wout_action];
+    if (rows.value.length == 0) {
+      no_post.value = "No available record to pre-post.";
+    } else {
+      no_post.value = null;
+    }
   }
 };
 
@@ -126,22 +129,22 @@ const confirmAction = async (type, brcode, id, row = null) => {
 };
 
 const prePostAndPrint = async () => {
-  notify.pageLoading(true, "Posting RPCF...");
+  notify.pageLoading(true, "Pre-posting RPCF...");
 
   const mapped = selected.value.map((element) => element.pcvnum);
   const brcode = selected.value[0].brcode.trim();
   const formData = {
-    EmpId: authData.EmpId,
+    EmpId: auth_user.EmpId,
     pcvnumbers: mapped,
     brcode: brcode,
   };
 
   const post = await pcvStore.posting("pre-post1", formData);
-  const { data } = post;
+  notify.showNotify("positive", `${post.data.message}`);
 
-  if (data) {
+  if (post.status == 200) {
     const formPrint = {
-      EmpId: authData.EmpId,
+      EmpId: auth_user.EmpId,
       brcode: brcode,
       pcvnumbers: mapped,
     };
@@ -154,9 +157,11 @@ const prePostAndPrint = async () => {
       `pre-post-and-pre-printing`,
       "status=1,toolbar=1,menubar=1"
     );
-
-    notify.showNotify("positive", `${data.message}`);
   }
+
+  dump_rows.value = await pcvStore.getCurrentDayPCV();
+  selected.value = [];
+  open_selection.value = false;
 
   notify.pageLoading(false);
 };
@@ -167,7 +172,7 @@ const postAndPrintRRF = async (brcode, id) => {
   let post_type = `post-2`;
   let print_type = `print-2`;
 
-  if (mybrcode == "001") {
+  if (auth_user.brcode == "001") {
     post_type = `post-ho`;
     print_type = `print-ho`;
   }
@@ -175,12 +180,10 @@ const postAndPrintRRF = async (brcode, id) => {
   const formData = {
     brcode: brcode?.trim?.() ?? brcode,
     rrfnum: id?.trim?.() ?? id,
-    EmpId: authData.EmpId,
+    EmpId: auth_user.EmpId,
   };
 
   const post = await pcvStore.posting(post_type, formData);
-
-  console.log("response url", [mybrcode, print_type, post]);
 
   if (post.status == 200) {
     $q.dialog({
@@ -203,6 +206,10 @@ const postAndPrintRRF = async (brcode, id) => {
       "status=1,toolbar=1,menubar=1"
     );
   }
+
+  dump_rows.value = await pcvStore.getCurrentDayPCV();
+  selected.value = [];
+  open_selection.value = false;
 
   notify.pageLoading(false);
 };
@@ -288,11 +295,12 @@ watch(
 
     try {
       const formData = {
-        brCode: newBrCode,
+        brcode: newBrCode,
         dateFrom: newDateFrom,
         dateTo: newDateTo,
       };
 
+      open_selection.value = false;
       dump_rows.value = await pcvStore.pcvFilter(formData);
       rows.value = [...dump_rows.value];
     } catch (e) {
@@ -307,12 +315,8 @@ watch(
 onMounted(async () => {
   notify.pageLoading(true, "Loading...");
 
-  dump_rows.value = await pcvStore.getAllPCV(
-    mybrcode,
-    current_month,
-    current_year
-  );
-  branches.value = await pcvStore.getUserBranches(authData.EmpId);
+  dump_rows.value = await pcvStore.getCurrentDayPCV();
+  branches.value = await authStore.fetchBranchAccess(auth_user.EmpId);
 
   notify.pageLoading(false);
   loading.value = false;
@@ -331,7 +335,9 @@ onMounted(async () => {
       :loading="loading"
       :rows-per-page-options="[10, 20]"
       :no-data-label="
-        loading
+        no_post
+          ? no_post
+          : loading
           ? 'Loading...'
           : 'Try using filter on the right side of `Search`'
       "
@@ -394,8 +400,8 @@ onMounted(async () => {
                 clearable
                 v-model="brCode"
                 :options="branches"
-                option-label="brloc"
-                option-value="brcode"
+                option-label="label"
+                option-value="value"
                 emit-value
                 map-options
                 label="Select Branch"

@@ -2,7 +2,7 @@ export const payables = {
   routes: [
     // PCV
     {
-      path: "petty-cash-voucher",
+      path: "petty-cash-voucher-dashboard",
       name: "treasury-route-petty-cash-voucher-dashboard",
       meta: {
         // requiresAuth: true,
