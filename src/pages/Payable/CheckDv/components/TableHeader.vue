@@ -1,11 +1,8 @@
 <script setup>
-import BaseButton from "src/components/Base/BaseButton.vue";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
-import TransmitDialog from "../components/TransmitDialog.vue";
+import DateRange from "src/components/QForms/DateRange.vue";
 import { reactive, ref, toRefs } from "vue";
-import { useAction } from "../composables/useAction";
 import { useInitialData } from "../composables/useInitilData";
-import { useCheckDVStore } from "src/stores/check-store/check-dv-store";
 
 const props = defineProps({
   formdata: Object,
@@ -14,7 +11,7 @@ const props = defineProps({
 });
 
 const { formdata, years, branches } = toRefs(props);
-const { checklist, stats } = useInitialData();
+const { stats } = useInitialData();
 
 const optionYearsProps = reactive({
   label: "Year",
@@ -48,52 +45,30 @@ const optionStatusProps = reactive({
 
 const selectProps = ref([
   optionBranchesProps,
-  optionYearsProps,
+  // optionYearsProps,
   optionStatusProps,
 ]);
-
-const { handleForRelease } = useAction();
-const { getTransmital } = useCheckDVStore();
-
-const handleClearTransit = () => {
-  checklist.value = [];
-};
-
-const handleGetTransit = async () => {
-  checklist.value = await getTransmital();
-};
 </script>
 
 <template>
-  <SelectFilter
-    v-for="(select, index) in selectProps"
-    :key="index"
-    dense
-    outlined
-    fontSize="caption-1"
-    icon=""
-    design="q-px-sm"
-    :optionProps="select"
-  />
-  <div style="width: 100%" class="row q-px-xs">
-    <BaseButton
-      :flat="false"
-      :round="false"
-      :dense="true"
-      design="col-6 q-px-xs"
-      label="For Release"
-      @click="handleForRelease"
-    />
-    <BaseButton
-      :flat="false"
-      :round="false"
-      :dense="true"
-      design="col-6 q-px-xs"
-      color="green-8"
-      label="Transit DV"
-      @click="handleGetTransit"
-    />
-  </div>
-
-  <TransmitDialog :row="checklist" @close="handleClearTransit" />
+  <q-card style="min-width: 250px">
+    <q-card-section class="q-gutter-sm">
+      <q-select
+        v-for="(select, index) in selectProps"
+        :key="index"
+        dense
+        outlined
+        clearable
+        v-model="select.model[select.key]"
+        :options="select.options"
+        :option-label="select.optionLabel"
+        :option-value="select.optionValue"
+        emit-value
+        map-options
+        :label="select.label"
+        :null-value="null"
+      />
+      <DateRange :dates="formdata" />
+    </q-card-section>
+  </q-card>
 </template>
