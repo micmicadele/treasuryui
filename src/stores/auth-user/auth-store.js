@@ -44,12 +44,12 @@ export const useAuthStore = defineStore(storeName, () => {
   };
 
   const getBranchAccess = async (EmpId) => {
-    const response = await api.get(`/menu/branches-treasury/${EmpId}`);
+    const response = await api.get(`/user/branch-access/${EmpId}`);
 
     const { data } = response;
     if (data.length > 0) {
       const result = data.map((br) => ({
-        branch_code: br,
+        branch_code: br.branch_code,
       }));
       return result;
     }
