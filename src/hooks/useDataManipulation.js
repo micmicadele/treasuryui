@@ -1,20 +1,52 @@
-import { NumberFormat } from "vue-i18n";
+import { Notify } from "quasar";
 
 export const checkData = (str) => {
   if (typeof str === "string") return str ?? "";
   if (typeof str === "number") return ParseCurrency(str);
 };
 
-const ParseCurrency = (str) => {
-  if (str) {
-    const data = parseFloat(str).toFixed(2); // Convert to float and round off to 2 decimal places
+const ParseCurrency = (num) => {
+  if (
+    num === undefined ||
+    num === NaN ||
+    num === "" ||
+    num === undefined ||
+    typeof num === NaN
+  )
+    return `0.00`;
 
-    const formatted = parseFloat(data).toLocaleString("en-US", {
-      minimumFractionDigits: 2,
-      maximumFractionDigits: 2,
-    }); // Format with commas and retain 2 decimal places
+  const formatter = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "PHP",
+  });
 
-    return `₱ ${formatted}`;
+  return formatter.format(num);
+};
+
+export const truncateData = (content, limiter) => {
+  if (content.length > limiter) {
+    const truncatedContent = content.slice(0, limiter);
+    return truncatedContent + "...";
   }
-  return `₱ 0.00`;
+  return content;
+};
+
+export const copyText = (text) => {
+  navigator.clipboard.writeText(text);
+
+  Notify.create({ type: "positive", message: "Copied to clipboard!" });
+};
+
+export const joinArrayOfStrings = (arr_of_string = []) => {
+  return arr_of_string.filter((e) => e !== "" && e !== null).join(", ");
+};
+
+export const checkTypeOf = (input) => {
+  if (typeof input === "string") {
+    return input;
+  } else if (typeof input === "object" && input !== null) {
+    return input.label;
+  } else {
+    return "";
+  }
 };
