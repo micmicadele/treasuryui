@@ -41,7 +41,7 @@ const props = defineProps({
   },
   fontSize: {
     type: String,
-    default: "text-h5",
+    default: "text-h6",
   },
 
   model: Object,
@@ -64,7 +64,6 @@ const { model, id, label, design, required } = toRefs(props);
     lazy-rules
     :rules="[(val) => (val && val.length > 0) || `${label} is Required`]"
     :readonly="readonly"
-    bg-color="green-1"
   >
     <template v-slot:prepend>
       <q-icon :name="icon" />
@@ -73,14 +72,13 @@ const { model, id, label, design, required } = toRefs(props);
 
   <q-input
     v-else
-    bg-color="green-1"
     outlined
     :class="design"
     :label="label"
     :input-class="fontSize"
     v-model="model[id]"
     :readonly="readonly"
-    popup-content-class="text-h5"
+    popup-content-class="text-h6"
   >
     <template v-slot:prepend>
       <q-icon :name="icon" />
