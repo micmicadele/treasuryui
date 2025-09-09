@@ -2,25 +2,15 @@
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import { redirect } from "./constants/route-names";
-import ORForm from "./DVForm.vue";
 import { reactive, ref } from "vue";
 import { useRoute } from "vue-router";
+import DVForm from "./DVForm.vue";
 
 const route = useRoute();
 const { dashboard_page } = redirect();
-const UniqueId = route.params.UniqueId;
+const { dvnumber, brcode } = route.options.history.state;
 
-const details = reactive({
-  BrCode: "",
-  OrNumber: "",
-  OrDate: "",
-  CheckNumber: "",
-  CheckDate: "",
-  BankName: "",
-  RefDoc: "",
-  VAT: 0.12,
-  Accounts: [],
-});
+const details = reactive({});
 </script>
 <template>
   <PageWrapper>
@@ -39,6 +29,6 @@ const details = reactive({
       </div>
     </div>
 
-    <ORForm :details="details" />
+    <DVForm :details="details" />
   </PageWrapper>
 </template>

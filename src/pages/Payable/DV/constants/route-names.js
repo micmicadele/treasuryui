@@ -4,17 +4,17 @@ export const redirect = () => {
   const router = useRouter();
 
   const dashboard_page = () => {
-    return router.push({ name: "treasury-route-official-receipt-dashboard" });
+    return router.push({ name: "treasury-route-dv-dashboard" });
   };
 
   const add_page = () => {
-    return router.push({ name: "treasury-route-official-receipt-add" });
+    return router.push({ name: "treasury-route-dv-add" });
   };
 
-  const edit_page = (id) => {
+  const edit_page = (dvnum, branch_code) => {
     return router.push({
-      name: "treasury-route-official-receipt-edit",
-      params: { UniqueId: id },
+      name: "treasury-route-dv-edit",
+      state: { dvnumber: dvnum, brcode: branch_code },
     });
   };
   return { dashboard_page, add_page, edit_page };

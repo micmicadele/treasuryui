@@ -97,7 +97,7 @@ export const payables = {
     // DV
     {
       path: "disbursement-voucher",
-      name: "treasury-route-dv",
+      name: "treasury-route-dv-dashboard",
       meta: {
         // requiresAuth: true,
         role: "treasury",
