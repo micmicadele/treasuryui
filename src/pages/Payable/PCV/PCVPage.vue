@@ -22,6 +22,7 @@ const brCode = ref(null);
 const authData = SessionStorage.getItem("auth-user").user;
 const notify = useNotify();
 const authStore = useAuthStore();
+// const mybrcode = "002";
 const mybrcode = authStore.getSessionStorage().brcode;
 const dump_rows = ref([]);
 const $q = useQuasar();
@@ -177,11 +178,9 @@ const postAndPrintRRF = async (brcode, id) => {
     EmpId: authData.EmpId,
   };
 
-  // use "003" as temporary
-  // mybrcode
   const post = await pcvStore.posting(post_type, formData);
 
-  console.log([formData, post_type, post]);
+  console.log("response url", [mybrcode, print_type, post]);
 
   if (post.status == 200) {
     $q.dialog({
@@ -192,7 +191,10 @@ const postAndPrintRRF = async (brcode, id) => {
       persistent: true,
     });
 
-    const print = await pcvStore.printing(print_type, formData);
+    const print = await pcvStore.printing(print_type, {
+      ...formData,
+      dvnumber: post.data.dvnumber,
+    });
     const { responseURL } = print.request;
 
     window.open(

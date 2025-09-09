@@ -191,7 +191,7 @@ export const usePCVStore = defineStore(storeName, () => {
       "pre-print1": `${new_base}/brcode-${formData.brcode}/empid-${formData.EmpId}/pcv-numbers:${formData.pcvnumbers}`,
       // POST RRF, ref: PCV_POST_HO.PHP AND PCV_POST2.PHP
       "print-2": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnum}`,
-      "print-ho": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnum}`,
+      "print-ho": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnum}/dvnumber-${formData.dvnumber}`,
       // PRINT RRF, ref: PCV_PRINT3.PHP
       "print-3": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnumber}`,
     };

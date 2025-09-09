@@ -4,11 +4,40 @@ import { api } from "src/boot/axios";
 const storeName = "report-store";
 
 export const useReportStore = defineStore(storeName, () => {
+  const latestRfvNum = async (brcode) => {
+    try {
+      const response = await api.post(`/treasury/latestRFV/${brcode}`);
+      return response.data;
+    } catch (error) {
+      console.log(error);
+      return "";
+    }
+  };
   const getBranches = async (id) => {
     try {
       const response = await api.get(`/user/branch-access/${id}`);
       return response.data;
     } catch (error) {
+      return [];
+    }
+  };
+  const searchRFV = async (empid, rfvnum) => {
+    try {
+      console.log(rfvnum);
+
+      const response = await api.post(`/treasury/search/${empid}/${rfvnum}`);
+      console.log(response);
+
+      if (response.data && response.data.length > 0) {
+        return response.data.map((item, index) => ({
+          ...item,
+          No: index + 1,
+        }));
+      }
+
+      return [];
+    } catch (error) {
+      console.error("Search RFV API error:", error);
       return [];
     }
   };
@@ -95,6 +124,8 @@ export const useReportStore = defineStore(storeName, () => {
     }
   };
   const getBankDetails = async (brCode) => {
+    console.log(brCode);
+
     try {
       const response = await api.post(`/treasury/getBankDetails/${brCode}`);
       return response.data;
@@ -158,6 +189,7 @@ export const useReportStore = defineStore(storeName, () => {
   };
 
   return {
+    searchRFV,
     getAccountDetials,
     getBranches,
     newRfv,
@@ -171,5 +203,6 @@ export const useReportStore = defineStore(storeName, () => {
     save,
     fetchRowData,
     updateRFV,
+    latestRfvNum,
   };
 });

@@ -2,9 +2,9 @@
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import { computed, onMounted, ref, watch, reactive } from "vue";
-import { useReportStore } from "src/stores/rfv-store/rfv-store";
+import { useReportStore } from "src/stores/Payables/rfv-store";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
-import { useQuasar } from "quasar";
+import { useQuasar, date } from "quasar";
 import { columns } from "./constants/columns";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { redirect } from "./constants/route-name";
@@ -106,6 +106,31 @@ watch(
     }
   }
 );
+watch(filter, async (newVal) => {
+  if (
+    newVal &&
+    filter.value.length > 0 &&
+    !brCode.value &&
+    !dateFrom.value &&
+    !dateTo.value
+  ) {
+    rows.value = await reportStore.searchRFV(empid.value, filter.value);
+  }
+  if (!filter.value && !brCode.value && !dateFrom.value && !dateTo.value) {
+    rows.value = [...initialRows];
+  }
+});
+watch(dateFrom, (newVal) => {
+  if (newVal && !dateTo.value) {
+    const endOfMonth = date.endOfDate(newVal, "month");
+    dateTo.value = date.formatDate(endOfMonth, "YYYY-MM-DD");
+  }
+});
+watch(dateTo, (newVal) => {
+  if (newVal && !dateFrom.value) {
+    dateFrom.value = newVal;
+  }
+});
 onMounted(async () => {
   await getBranches();
   initialRows = await reportStore.fetchAllData(empid.value);
@@ -117,7 +142,6 @@ onMounted(async () => {
 <template>
   <PageContainer>
     <q-table
-      style="height: 550px"
       :dense="$q.screen.lt.md"
       :rows="filteredRows"
       :columns="columns"
@@ -125,7 +149,11 @@ onMounted(async () => {
       :filter="filter"
       :loading="loading"
       :rows-per-page-options="[20, 30, 40, 50]"
-      no-data-label="No Records Available."
+      :no-data-label="
+        loading
+          ? 'Loading...'
+          : 'Try using filter on the right side of `Search`'
+      "
     >
       <template v-slot:top>
         <div class="row items-center justify-between full-width">
@@ -134,12 +162,12 @@ onMounted(async () => {
             dense
             flat
             icon="add"
-            label="New RFV"
+            label="New"
             color="green"
             @click="routeTo.add_page()"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              New Revolving Fund Voucher
+              Add New Revolving Fund Voucher
             </q-tooltip>
           </q-btn>
 
@@ -162,6 +190,25 @@ onMounted(async () => {
             <!-- Filter Button -->
             <BaseTableFilter>
               <q-card style="min-width: 250px">
+                <q-card-actions align="right" class="q-pa-sm">
+                  <q-btn
+                    flat
+                    dense
+                    round
+                    color="red"
+                    icon="close"
+                    v-close-popup
+                  >
+                    <q-tooltip
+                      content-class="bg-grey-9 text-white"
+                      :offset="[5, 5]"
+                    >
+                      Close Filter
+                    </q-tooltip>
+                  </q-btn>
+                </q-card-actions>
+
+                <!-- Filter Content -->
                 <q-card-section class="q-gutter-sm">
                   <!-- Branch Code -->
                   <q-select

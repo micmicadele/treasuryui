@@ -6,7 +6,7 @@ import RFVForm from "./RFVForm.vue";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { redirect } from "./constants/route-name";
 import { useRoute } from "vue-router";
-import { useReportStore } from "src/stores/rfv-store/rfv-store";
+import { useReportStore } from "src/stores/Payables/rfv-store";
 import { useQuasar } from "quasar";
 import useAuthStore from "src/stores/auth-user/auth-store";
 

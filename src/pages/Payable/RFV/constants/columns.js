@@ -111,6 +111,8 @@ export const addColumns = [
     label: "Debit",
     align: /** @type {"left"} */ ("left"),
     field: "debit",
+    format: (val) =>
+      val != null && !isNaN(val) ? Number(val).toFixed(2) : "0.00",
   },
   {
     name: "credit",
@@ -118,6 +120,8 @@ export const addColumns = [
     label: "Credit",
     align: /** @type {"left"} */ ("left"),
     field: "credit",
+    format: (val) =>
+      val != null && !isNaN(val) ? Number(val).toFixed(2) : "0.00",
   },
   {
     name: "actions",
@@ -125,5 +129,7 @@ export const addColumns = [
     label: "Actions",
     align: /** @type {"left"} */ ("left"),
     field: "actions",
+    format: (val) =>
+      val != null && !isNaN(val) ? Number(val).toFixed(2) : "0.00",
   },
 ];

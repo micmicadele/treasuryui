@@ -5,7 +5,7 @@ import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { useQuasar } from "quasar";
-import { useReportStore } from "src/stores/rfv-store/rfv-store";
+import { useReportStore } from "src/stores/Payables/rfv-store";
 import { addColumns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
@@ -33,41 +33,31 @@ const acctDetails = ref([]);
 const filteredAcctDetails = ref([]);
 const tableData = ref([]);
 const totaldebit = computed(() =>
-  tableData.value.reduce((acc, curr) => acc + (Number(curr.debit) || 0), 0)
+  tableData.value
+    .reduce((acc, curr) => acc + (Number(curr.debit) || 0), 0)
+    .toFixed(2)
 );
 
 const totalcredit = computed(() =>
-  tableData.value.reduce((acc, curr) => acc + (Number(curr.credit) || 0), 0)
+  tableData.value
+    .reduce((acc, curr) => acc + (Number(curr.credit) || 0), 0)
+    .toFixed(2)
 );
-const total = computed(() => totaldebit.value + totalcredit.value);
 
-watch(totaldebit, (val) => {
-  details.value.totaldebit = val;
-  details.value.total = val;
-});
-
-watch(totalcredit, (val) => {
-  details.value.totalcredit = val;
-  details.value.total = val;
-});
-watch(total, (val) => {
-  details.value.total = val;
-});
-watch(
-  details.value.total,
-  (val) => {
-    details.value.total = val;
-  },
-  { immediate: true }
+const total = computed(() =>
+  (parseFloat(totaldebit.value) + parseFloat(totalcredit.value)).toFixed(2)
 );
-const computedTotal = computed(() => {
-  return totaldebit.value + totalcredit.value;
+
+watch([totaldebit, totalcredit, total], ([debit, credit, t]) => {
+  details.value.totaldebit = debit;
+  details.value.totalcredit = credit;
+  details.value.total = t;
 });
 
-watch(computedTotal, (val) => {
-  details.value.total = val;
-});
-
+const formatDecimal = (val) => {
+  if (val === null || val === undefined || val === "") return null;
+  return parseFloat(val).toFixed(2); // always 2 decimal places
+};
 ///Accounts
 const newAccount = reactive({
   gross: "",
@@ -305,8 +295,8 @@ const getSignatories = async () => {
   details.value.approvedbypos = signatories.data.approvedpos || "";
   return signatories;
 };
-const getBankDetails = async () => {
-  const response = await reportStore.getBankDetails(details.value.brcode);
+const getBankDetails = async (brcode) => {
+  const response = await reportStore.getBankDetails(brcode);
   bankDetails.value = response;
 };
 const getPayTo = async () => {
@@ -424,25 +414,31 @@ const filterEmpFn = (val, update) => {
     );
   });
 };
+watch(
+  () => details.value.chkbookcode,
+  async (newVal) => {
+    await getBankDetails(newVal);
+  }
+);
 
 watch(
-  () => details.value.brcode,
-  (newVal) => {
+  async () => details.value.brcode,
+  async (newVal) => {
     if (!newVal) {
       details.value.Accounts = [];
-      details.value.bankname = null;
-      bankDetails.value = [];
+      // details.value.bankname = null;
+      // bankDetails.value = [];
       return;
     }
-
-    getSignatories(details.value.brcode);
-    getBankDetails(details.value.brcode);
+    ///RFV number
+    details.value.rfvnum = await reportStore.latestRfvNum(details.value.brcode);
+    await getSignatories(details.value.brcode);
   }
 );
 
 watch(
   () => details.value.chkbookname,
-  (newVal) => {
+  async (newVal) => {
     if (!newVal) {
       details.value.chkbookcode = "";
       return;
@@ -476,6 +472,7 @@ watch(
     }
   }
 );
+
 onMounted(async () => {
   getDetails();
   getPayTo();
@@ -494,12 +491,34 @@ onMounted(async () => {
 <template>
   <CardContainer>
     <q-form class="q-gutter-md" @submit.prevent>
-      <div class="flex justify-between items-center">
-        <div class="flex items-center">
-          <p class="text-subtitle1 text-bold">Revolving Fund Voucher</p>
-        </div>
+      <div class="row items-center q-gutter-md q-pa-sm">
+        <!-- Title -->
+        <p class="text-subtitle1 text-bold q-mb-none">Revolving Fund Voucher</p>
+
+        <!-- Toggle -->
+        <q-checkbox
+          label="Vatable"
+          v-model="details.vatable"
+          :true-value="1"
+          :false-value="0"
+          color="primary"
+          @update:model-value="
+            (val) => {
+              details.vatable = val ? 1 : 0;
+              updateVat(props.row.rfvnum, props.row.vatable);
+            }
+          "
+        />
       </div>
+
       <div class="row">
+        <q-input
+          class="col-xs-6 col-md-4 q-pa-sm"
+          label="RFV Number"
+          outlined
+          :disable="true"
+          v-model="details.rfvnum"
+        />
         <q-select
           class="col-xs-6 col-md-4 q-pa-sm"
           label="Branch Name"
@@ -519,14 +538,7 @@ onMounted(async () => {
           :options="initValues.branches.main"
           v-model="details.brcode"
         />
-        <q-select
-          class="col-xs-6 col-md-4 q-pa-sm"
-          label="Branch Code"
-          outlined
-          :options="[details.brcode]"
-          :disable="true"
-          v-model="details.brcode"
-        />
+
         <q-input
           class="col-xs-12 col-md-4 q-pa-sm"
           type="date"
@@ -536,9 +548,10 @@ onMounted(async () => {
           readonly
         />
       </div>
+
       <div class="row">
         <q-select
-          class="col-xs-4 col-md-4 q-pa-sm"
+          class="col-xs-4 col-md-3 q-pa-sm"
           label="Choose Check Book"
           outlined
           :clearable="true"
@@ -557,39 +570,7 @@ onMounted(async () => {
           v-model="details.chkbookname"
         />
         <q-select
-          class="col-xs-4 col-md-2 q-pa-sm"
-          label="BrCode"
-          outlined
-          :options="[details.chkbookname]"
-          :disable="true"
-          v-model="details.chkbookcode"
-        />
-        <q-select
-          class="col-xs-4 col-md-6 q-pa-sm"
-          label="Pay To"
-          outlined
-          clearable
-          use-input
-          input-debounce="0"
-          option-label="RegName"
-          option-value="RegName"
-          emit-value
-          map-options
-          :options="filteredPayTo"
-          @filter="filterPayTo"
-          v-model="details.payto"
-        />
-      </div>
-      <div class="row">
-        <q-input
-          class="col-xs-2 col-sm-2 q-pa-sm"
-          label="TIN"
-          outlined
-          readonly
-          v-model="details.tin"
-        />
-        <q-select
-          class="col-xs-6 col-md-4 q-pa-sm"
+          class="col-xs-6 col-md-3 q-pa-sm"
           label="Bank Information"
           outlined
           :clearable="true"
@@ -605,64 +586,66 @@ onMounted(async () => {
           v-model="details.bankname"
         />
         <q-input
-          class="col-xs-4 col-md-2 q-pa-sm"
-          label="CV Number"
-          placeholder="###-######"
-          outlined
-          v-model="details.cvnumber"
-        />
-
-        <q-input
-          class="col-xs-4 col-sm- q-pa-sm"
+          class="col-xs-4 col-sm-3 q-pa-sm"
           label="CheckNumber"
           outlined
           readonly
           v-model="details.chknumber"
         />
-      </div>
-      <div class="row">
         <q-input
-          class="col-xs-4 col-md-2 q-pa-sm"
+          class="col-xs-4 col-md-3 q-pa-sm"
           type="date"
           label="Check Date"
           outlined
           v-model="details.chkdate"
         />
+        <q-select
+          :hint="details.payto ? `TIN #: ${details.tin}` : ''"
+          class="col-xs-4 col-md-3 q-pa-sm"
+          label="Pay To"
+          outlined
+          clearable
+          use-input
+          fill-input
+          hide-selected
+          input-debounce="0"
+          option-label="RegName"
+          option-value="RegName"
+          emit-value
+          map-options
+          :options="filteredPayTo"
+          @filter="filterPayTo"
+          v-model="details.payto"
+        />
         <q-input
-          class="col-xs-4 col-sm-6 q-pa-sm"
+          class="col-xs-4 col-md-3 q-pa-sm"
+          label="CV Number"
+          placeholder="###-######"
+          outlined
+          v-model="details.cvnumber"
+        />
+        <q-input
+          class="col-xs-4 col-sm-3 q-pa-sm"
           label="Description"
           outlined
           v-model="details.description"
         />
         <q-input
-          class="col-xs-4 col-sm-2 q-pa-sm"
+          class="col-xs-4 col-sm-3 q-pa-sm"
           label="Total"
           outlined
           readonly
-          v-model="total"
-        />
-        <q-toggle
-          class="col-xs-4 col-sm-2 q-pa-sm"
-          label="Vatable"
-          v-model="details.vatable"
-          :true-value="1"
-          :false-value="0"
-          color="primary"
-          @update:model-value="
-            (val) => {
-              details.vatable = val ? 1 : 0;
-              updateVat(props.row.rfvnum, props.row.vatable);
-            }
-          "
+          :model-value="total"
         />
       </div>
     </q-form>
   </CardContainer>
   <CardContainer>
     <q-form class="q-gutter-md" @submit.prevent>
+      <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Accounts</p>
       <div class="row">
         <q-select
-          class="col-xs-6 col-md-6 q-pa-sm"
+          class="col-xs-6 col-md-4 q-pa-sm"
           label="Paid To"
           outlined
           clearable
@@ -678,7 +661,7 @@ onMounted(async () => {
         />
 
         <q-select
-          class="col-xs-6 col-md-6 q-pa-sm"
+          class="col-xs-6 col-md-4 q-pa-sm"
           label="Account Code"
           outlined
           clearable
@@ -693,13 +676,12 @@ onMounted(async () => {
           v-model="newAccount.accountcode"
         />
         <q-input
-          class="col-xs-6 col-md-6 q-pa-sm"
+          class="col-xs-6 col-md-4 q-pa-sm"
           outlined
           readonly=""
           v-model="newAccount.accountname"
           label="Account Name"
         />
-
         <q-select
           class="col-xs-6 col-sm-4 q-pa-sm"
           label="Particulars"
@@ -724,43 +706,34 @@ onMounted(async () => {
           :options="taxOption"
           v-model="newAccount.atc_code"
         />
-      </div>
-      <div class="row">
         <q-input
-          class="col-xs-6 col-sm-4 q-pa-sm"
+          class="col-xs-6 col-sm-2 q-pa-sm"
           label="Gross"
           outlined
           type="number"
+          step="0.01"
           v-model.number="newAccount.gross"
-          @input="
-            newAccount.gross = newAccount.gross
-              ?.toString()
-              .replace(/[^0-9.]/g, '')
-          "
+          @blur="newAccount.gross = formatDecimal(newAccount.gross)"
         />
+
         <q-input
-          class="col-xs-6 col-sm-4 q-pa-sm"
+          class="col-xs-6 col-sm-2 q-pa-sm"
           label="Debit"
           outlined
           type="number"
+          step="0.01"
           v-model.number="newAccount.debit"
-          @input="
-            newAccount.debit = newAccount.debit
-              ?.toString()
-              .replace(/[^0-9.]/g, '')
-          "
+          @blur="newAccount.debit = formatDecimal(newAccount.debit)"
         />
+
         <q-input
-          class="col-xs-6 col-sm-4 q-pa-sm"
+          class="col-xs-6 col-sm-2 q-pa-sm"
           label="Credit"
           outlined
           type="number"
+          step="0.01"
           v-model.number="newAccount.credit"
-          @input="
-            newAccount.credit = newAccount.credit
-              ?.toString()
-              .replace(/[^0-9.]/g, '')
-          "
+          @blur="newAccount.credit = formatDecimal(newAccount.credit)"
         />
       </div>
       <div class="col-xs-12 col-sm-2 q-pa-sm flex justify-end">
@@ -796,21 +769,21 @@ onMounted(async () => {
           <div class="row q-pa-sm items-center justify-end full-width">
             <div class="text-weight-bold q-mr-md">TOTAL</div>
             <q-input
-              v-model="totaldebit"
+              :model-value="totaldebit"
               readonly
               label="Total Debit"
               outlined
               dense
-              style="width: 100px; text-align: right"
+              style="width: 200px; text-align: right"
               class="q-mr-sm text-weight-bold"
             />
             <q-input
-              v-model="totalcredit"
+              :model-value="totalcredit"
               readonly
               label="Total Credit"
               outlined
               dense
-              style="width: 100px; text-align: right"
+              style="width: 200px; text-align: right"
               class="q-mr-sm text-weight-bold"
             />
           </div>
@@ -819,6 +792,7 @@ onMounted(async () => {
     </q-form>
   </CardContainer>
   <CardContainer>
+    <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Signatories</p>
     <div class="row">
       <q-input
         class="col-xs-6 col-sm-6 q-pa-sm"
