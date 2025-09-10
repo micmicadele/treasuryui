@@ -22,9 +22,9 @@ export const payables = {
       meta: {
         // requiresAuth: true,
         show: false,
-        NavCode: "002-01",
         title: "Petty Cash Voucher",
         role: "treasury",
+        NavCode: "002-01",
       },
       component: () => import("pages/Payable/PCV/PCVAdd.vue"),
     },
@@ -34,23 +34,11 @@ export const payables = {
       meta: {
         // requiresAuth: true,
         show: false,
-        NavCode: "002-01",
         title: "Petty Cash Voucher",
         role: "treasury",
+        NavCode: "002-01",
       },
       component: () => import("pages/Payable/PCV/PCVEdit.vue"),
-    },
-    {
-      path: "petty-cash-voucher-posting/brcode-:brcode/no-:id",
-      name: "treasury-route-petty-cash-voucher-posting",
-      meta: {
-        // requiresAuth: true,
-        show: false,
-        NavCode: "002-01",
-        title: "Petty Cash Replenishment",
-        role: "treasury",
-      },
-      component: () => import("pages/Payable/PCV/PCVPostingPage.vue"),
     },
 
     // RFV
