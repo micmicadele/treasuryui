@@ -4,26 +4,19 @@ export const redirect = () => {
   const router = useRouter();
 
   const dashboard_page = () => {
-    return router.push({ name: "treasury-route-petty-cash-voucher-dashboard" });
+    return router.push({ name: "treasury-route-debit-credit-memo-dashboard" });
   };
 
   const add_page = (brcode) => {
     return router.push({
-      name: "treasury-route-petty-cash-voucher-add",
+      name: "treasury-route-debit-credit-memo-add",
       params: { brcode: brcode },
     });
   };
 
   const edit_page = (id, brcode) => {
     return router.push({
-      name: "treasury-route-petty-cash-voucher-edit",
-      params: { id: id, brcode: brcode },
-    });
-  };
-
-  const posting_page = (id, brcode) => {
-    return router.push({
-      name: "treasury-route-petty-cash-voucher-posting",
+      name: "treasury-route-debit-credit-memo-edit",
       params: { id: id, brcode: brcode },
     });
   };
@@ -35,5 +28,5 @@ export const redirect = () => {
     };
   };
 
-  return { dashboard_page, add_page, edit_page, posting_page, get_params };
+  return { dashboard_page, add_page, edit_page, get_params };
 };

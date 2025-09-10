@@ -51,7 +51,7 @@ const handleNewDialog = (type) => {
   switch (type) {
     case "post":
       dialog.branch_selection = false;
-      dialog.title = "Enter Branch and Temporary RPCF #";
+      dialog.title = "Enter branch and temporary RPCF #";
       dialog.action = () =>
         confirmAction("post", dialog.selected.value, dialog.uid, null);
       break;

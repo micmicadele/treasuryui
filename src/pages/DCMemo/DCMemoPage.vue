@@ -22,7 +22,6 @@ const brCode = ref(null);
 const authData = SessionStorage.getItem("auth-user").user;
 const notify = useNotify();
 const authStore = useAuthStore();
-// const mybrcode = "002";
 const mybrcode = authStore.getSessionStorage().brcode;
 const dump_rows = ref([]);
 const $q = useQuasar();
@@ -58,7 +57,7 @@ const handleNewDialog = (type) => {
       break;
     default:
       dialog.branch_selection = true;
-      dialog.title = "Select Branch to Create New PCV";
+      dialog.title = "Select branch to create new PCV";
       dialog.action = () => addNew(dialog.selected.brcode);
       break;
   }
@@ -81,13 +80,15 @@ const addNew = (brcode) => {
 
 const handlePrePostSelection = async () => {
   open_selection.value = !open_selection.value;
-
+  console.log(open_selection.value);
   if (open_selection.value == false) {
     selected.value = [];
     rows.value = [...dump_rows.value];
     selected_cols.value = [...pcv_columns];
+    console.log(open_selection.value);
   } else {
     selected_cols.value = [...wout_action];
+    console.log(open_selection.value);
   }
 };
 
@@ -312,7 +313,8 @@ onMounted(async () => {
     current_month,
     current_year
   );
-  branches.value = await pcvStore.getUserBranches(authData.EmpId);
+  branches.value = await authStore.fetchBranchAccess(authData.EmpId);
+  console.log("branches", branches.value);
 
   notify.pageLoading(false);
   loading.value = false;
@@ -394,8 +396,8 @@ onMounted(async () => {
                 clearable
                 v-model="brCode"
                 :options="branches"
-                option-label="brloc"
-                option-value="brcode"
+                option-label="label"
+                option-value="value"
                 emit-value
                 map-options
                 label="Select Branch"
