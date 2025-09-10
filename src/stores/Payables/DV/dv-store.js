@@ -1,38 +1,40 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import useAuthStore from "src/stores/auth-user/auth-store";
 
 const storeName = "dv-store";
 
 export const useDVStore = defineStore(storeName, () => {
+  const authStore = useAuthStore();
+
+  const baseURL = "/accounts-payable/disbursement-voucher";
+  const user = authStore.getSessionStorage();
+
   const printReport = async (formData, type) => {
     let route = "";
 
-    if (route == "") {
+    if (type == "") {
       return;
     }
 
     switch (type) {
       case "dv":
-        report = "dv-print";
+        route = "dv-print";
         break;
       case "dv-detail":
-        report = "dv-detailed-print";
+        route = "dv-detailed-print";
         break;
       case "2307":
-        report = "2307-print";
+        route = "2307-print";
         break;
     }
 
-    const response = await api.post(
-      `/accounts-payable/disbursement-voucher/reports/${route}`,
-      formData,
-      {
-        responseType: "blob",
-        headers: {
-          Accept: "application/pdf",
-        },
-      }
-    );
+    const response = await api.post(`${baseURL}/reports/${route}`, formData, {
+      responseType: "blob",
+      headers: {
+        Accept: "application/pdf",
+      },
+    });
 
     const { data } = response;
 
@@ -45,21 +47,23 @@ export const useDVStore = defineStore(storeName, () => {
   const fetchData = async (formData, type) => {
     let route = "";
 
-    if (route == "") {
+    if (type == "") {
       return;
     }
 
+    formData.empid = user?.EmpId;
+
     switch (type) {
       case "dv":
-        report = "fetch-dv";
+        route = "fetch-dv";
         break;
       case "dv-detail":
-        report = "fetch-dv-details";
+        route = "fetch-dv-details";
         break;
     }
 
     const response = await api.post(
-      `/accounts-payable/disbursement-voucher/transactions/${route}`,
+      `${baseURL}/transactions/${route}`,
       formData
     );
 
@@ -69,18 +73,23 @@ export const useDVStore = defineStore(storeName, () => {
   const submitForm = async (formData, type) => {
     let route = "";
 
-    if (route == "") {
+    if (type == "") {
       return;
     }
 
+    formData.empid = user?.EmpId;
+
     switch (type) {
       case "save-dv":
-        report = "save-dv";
+        route = "save-dv";
+        break;
+      case "cancel-dv":
+        route = "cancel-dv";
         break;
     }
 
     const response = await api.post(
-      `/accounts-payable/disbursement-voucher/transactions/${route}`,
+      `${baseURL}/transactions/${route}`,
       formData
     );
 

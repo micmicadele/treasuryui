@@ -2,6 +2,7 @@ import { other_routes } from "./other-routes";
 import { receivables } from "./Receivables/receivables.routes";
 import { payables } from "./Payables/payables.routes";
 import { libraries } from "./Libraries/libraries.routes";
+import { transaction } from "./Transactions/transactions.routes";
 
 const routes = [
   {
@@ -25,13 +26,14 @@ const routes = [
         },
         component: () => import("pages/Dashboard/DashboardPage.vue"),
       },
-      //bank
-      ...(libraries.routes ?? []),
 
       // payables
       ...(payables.routes ?? []),
       // Receivables
       ...(receivables.routes ?? []),
+
+      //transactions
+      ...(transaction.routes ?? []),
       // USER
       {
         path: "user/:id",
@@ -44,6 +46,9 @@ const routes = [
         },
         component: () => import("pages/Developer/SwitchUser.vue"),
       },
+      //bank
+      ...(libraries.routes ?? []),
+
       ...(other_routes ?? []),
     ],
   },
