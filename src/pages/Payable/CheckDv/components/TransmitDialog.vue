@@ -24,7 +24,7 @@ const optionYearsProps = reactive({
 });
 
 const optionCheckListProps = reactive({
-  label: "Dv Number",
+  label: "DV Number",
   options: row.value,
   optionClone: row,
   optionLabel: "dvnumber",

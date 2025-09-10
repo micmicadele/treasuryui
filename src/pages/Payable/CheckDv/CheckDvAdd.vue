@@ -5,18 +5,23 @@ import { useInitialData } from "./composables/useInitilData";
 import { useCheckDVStore } from "src/stores/check-store/check-dv-store";
 import { redirect } from "./constants/route-names";
 import { useNotify } from "src/hooks/useNotify";
+import { reactive } from "vue";
 
 const { formdata } = useInitialData();
+const select = reactive({});
 const { dashboard_page } = redirect();
 const { saveTransmit } = useCheckDVStore();
 const { pageLoading, showNotify } = useNotify();
 
-const handleAdd = (row) => {
-  formdata.dvchck.push(row);
+const handleAdd = () => {
+  formdata.dvchck.push(select);
 };
 
-const handleDelete = (row) => {
-  formdata.dvchck = formdata.dvchck.filter((obj) => obj.payee !== row.payee);
+const handleDelete = () => {
+  formdata.dvchck = formdata.dvchck.filter(
+    (obj) =>
+      obj.dvnumber !== select.dvnumber && obj.checknumber !== select.checknumber
+  );
 };
 
 const handleSave = async () => {
@@ -41,6 +46,7 @@ const handleSave = async () => {
       @delete="handleDelete"
       @save="handleSave"
       :formdata="formdata"
+      :select="select"
     />
   </PageContainer>
 </template>

@@ -9,8 +9,9 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
 
   const getDashboard = async (formdata) => {
     try {
-      const { brcode, year } = formdata;
-      const { data } = await api.get(`${baseUrl}/dashboard/${brcode}/${year}`);
+      const { data } = await api.get(`${baseUrl}/dashboard`, {
+        params: formdata,
+      });
       if (data.length <= 0) return [];
       return data.map((info, index) => {
         return {
@@ -65,6 +66,18 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
     }
   };
 
+  const checkForm = async (formdata) => {
+    const { data } = await api.get(`${baseUrl}/check-form`, {
+      params: formdata,
+    });
+    return data;
+  };
+
+  const getDv = async (brcode, dvnumber) => {
+    const { data } = await api.get(`${baseUrl}/dv/${brcode}/${dvnumber}`);
+    return data;
+  };
+
   const getTransmital = async () => {
     try {
       const { data } = await api.get(`${baseUrl}/transmit`);
@@ -112,7 +125,9 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
   };
 
   return {
+    checkForm,
     getDashboard,
+    getDv,
     getBank,
     getCheckData,
     getPrintData,

@@ -5,17 +5,17 @@ import FormHeader from "./components/FormHeader.vue";
 import FormTable from "./components/FormTable.vue";
 import { toRefs } from "vue";
 
-const props = defineProps({ formdata: Object });
+const props = defineProps({ formdata: Object, select: Object });
 const { formdata } = toRefs(props);
 
 const emits = defineEmits(["add", "delete", "save"]);
 
-const handleAdd = (select) => {
-  emits("add", select);
+const handleAdd = () => {
+  emits("add");
 };
 
 const handleDelete = (row) => {
-  emits("delete", row);
+  emits("delete");
 };
 
 const handleSave = async () => {
@@ -24,8 +24,8 @@ const handleSave = async () => {
 </script>
 
 <template>
-  <FormHeader :formdata="formdata" />
-  <FormBody :formdata="formdata" @add="handleAdd" />
+  <FormHeader :formdata="formdata" :select="select" />
+  <FormBody :formdata="formdata" :select="select" @add="handleAdd" />
   <FormTable :formdata="formdata" @delete="handleDelete" />
   <div align="right">
     <BaseButton
