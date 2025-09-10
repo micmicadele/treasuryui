@@ -245,7 +245,12 @@ onMounted(() => {
           />
 
           <!-- learning -->
-          <q-btn push label="Pro Forma Entry (Utilities)" icon="dynamic_feed" />
+          <q-btn
+            push
+            disable
+            label="Pro Forma Entry (Utilities)"
+            icon="dynamic_feed"
+          />
         </q-btn-group>
         <q-space />
         <q-input
