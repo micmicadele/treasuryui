@@ -27,7 +27,6 @@ const routes = [
       },
       //bank
       ...(libraries.routes ?? []),
-
       // payables
       ...(payables.routes ?? []),
       // Receivables
