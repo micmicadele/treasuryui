@@ -1,6 +1,6 @@
 <script setup>
 import moment from "moment";
-import { useQuasar } from "quasar";
+import { date, useQuasar } from "quasar";
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import { bal_columns } from "./constants/columns";
@@ -9,6 +9,7 @@ import useOfficialReceiptStore from "src/stores/or-store/official-receipt";
 import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { redirect } from "./constants/route-names.js";
+import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 
 const routeTo = redirect();
 const { success, danger } = useNotify();
@@ -20,6 +21,9 @@ const $q = useQuasar();
 
 const utility = reactive({
   filter: "",
+  brcode: "",
+  dateFrom: "",
+  dateTo: "",
   loading: false,
 });
 
@@ -61,7 +65,7 @@ const printOR = async () => {
 
     window.open(
       responseURL,
-      `OR-#${formData.OrNumber}`,
+      `OR-#${formData.OrNumber}|${formData.BrCode}`,
       "width=800,height=600"
     );
   } catch (error) {
@@ -150,11 +154,10 @@ onMounted(() => {
     >
       <template v-slot:top>
         <q-btn
-          dense
-          flat
+          push
+          label="New"
           icon="add"
-          label="New OR"
-          color="green"
+          color="primary"
           @click="routeTo.add_page()"
         >
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
@@ -174,6 +177,67 @@ onMounted(() => {
             <q-icon name="search" />
           </template>
         </q-input>
+
+        <BaseTableFilter>
+          <q-card style="min-width: 250px">
+            <q-card-section class="q-gutter-sm">
+              <!-- Branch Code -->
+              <q-select
+                dense
+                outlined
+                clearable
+                :options="[]"
+                option-label="brloc"
+                option-value="brcode"
+                emit-value
+                map-options
+                label="Select Branch"
+                :null-value="null"
+              />
+
+              <!-- Date From -->
+              <q-input
+                clearable
+                dense
+                outlined
+                mask="####-##-##"
+                placeholder="Date From"
+              >
+                <template v-slot:append>
+                  <q-icon name="event" class="cursor-pointer">
+                    <q-popup-proxy
+                      transition-show="scale"
+                      transition-hide="scale"
+                    >
+                      <q-date mask="YYYY-MM-DD" />
+                    </q-popup-proxy>
+                  </q-icon>
+                </template>
+              </q-input>
+
+              <!-- Date To -->
+              <q-input
+                clearable
+                dense
+                outlined
+                mask="####-##-##"
+                placeholder="Date To"
+              >
+                <template v-slot:append>
+                  <q-icon name="event" class="cursor-pointer">
+                    <q-popup-proxy
+                      transition-show="scale"
+                      transition-hide="scale"
+                    >
+                      <q-date mask="YYYY-MM-DD" />
+                    </q-popup-proxy>
+                  </q-icon>
+                </template>
+              </q-input>
+            </q-card-section>
+            <q-separator />
+          </q-card>
+        </BaseTableFilter>
       </template>
 
       <template v-slot:body-cell-OrDate="props">
@@ -218,6 +282,13 @@ onMounted(() => {
             </q-tooltip>
           </q-btn>
         </q-td>
+      </template>
+
+      <!-- no records -->
+      <template v-slot:no-data="{ message }">
+        <div class="full-width row flex-center text-black q-gutter-sm">
+          <span> {{ message }} </span>
+        </div>
       </template>
     </q-table>
   </PageWrapper>

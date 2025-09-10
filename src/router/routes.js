@@ -3,6 +3,7 @@ import { receivables } from "./Receivables/receivables.routes";
 import { payables } from "./Payables/payables.routes";
 import { libraries } from "./Libraries/libraries.routes";
 import { dcmemo } from "./DCMemo/dcmemo.routes";
+import { transaction } from "./Transactions/transactions.routes";
 
 const routes = [
   {
@@ -35,7 +36,8 @@ const routes = [
       ...(receivables.routes ?? []),
       // DC Memo
       ...(dcmemo.routes ?? []),
-
+      //transactions
+      ...(transaction.routes ?? []),
       // USER
       {
         path: "user/:id",
@@ -48,6 +50,9 @@ const routes = [
         },
         component: () => import("pages/Developer/SwitchUser.vue"),
       },
+      //bank
+      ...(libraries.routes ?? []),
+
       ...(other_routes ?? []),
     ],
   },

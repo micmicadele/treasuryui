@@ -11,5 +11,6 @@ defineProps({
     <q-menu :anchor="anchor" :self="self">
       <slot />
     </q-menu>
+    <q-tooltip> Filter Records </q-tooltip>
   </q-btn>
 </template>
