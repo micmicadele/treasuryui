@@ -32,15 +32,20 @@ const filteredPayTo = ref([]);
 const filteredPaidTo = ref([]);
 const acctDetails = ref([]);
 const filteredAcctDetails = ref([]);
-const tableData = ref([]);
+const totalgross = computed(() =>
+  (details.value?.tableData ?? [])
+    .reduce((acc, curr) => acc + (Number(curr.gross) || 0), 0)
+    .toFixed(2)
+);
+
 const totaldebit = computed(() =>
-  tableData.value
+  (details.value?.tableData ?? [])
     .reduce((acc, curr) => acc + (Number(curr.debit) || 0), 0)
     .toFixed(2)
 );
 
 const totalcredit = computed(() =>
-  tableData.value
+  (details.value?.tableData ?? [])
     .reduce((acc, curr) => acc + (Number(curr.credit) || 0), 0)
     .toFixed(2)
 );
@@ -138,7 +143,7 @@ const addDetails = () => {
     credit: Number(newAccount.credit),
   };
 
-  tableData.value.push(accountEntry);
+  details.value.tableData.push(accountEntry);
   details.value.Accounts.push(accountEntry);
 
   Object.keys(newAccount).forEach((key) => (newAccount[key] = ""));
@@ -147,7 +152,7 @@ const addDetails = () => {
 const fillTable = () => {
   if (!details.value.Accounts || !details.value.Accounts.length) return;
 
-  tableData.value = details.value.Accounts.map((acct, index) => ({
+  details.value.tableData = details.value.Accounts.map((acct, index) => ({
     acctcode: acct.acctcode || "",
     acctname: acct.acctname || "",
     paidto: acct.paidto || "",
@@ -195,9 +200,12 @@ const confirmAction = async (action, row) => {
         loading.value = false;
         break;
       case "save":
-        loading.value = true;
-        props.action(details);
-        loading.value = false;
+        if (validateDetailsBeforeSave()) {
+          loading.value = true;
+          props.action(details);
+          loading.value = false;
+        }
+
         break;
     }
   });
@@ -206,7 +214,7 @@ const confirmAction = async (action, row) => {
 const removeRow = (row) => {
   const rowIndex = row.rowIndex;
   if (rowIndex !== undefined) {
-    tableData.value.splice(rowIndex, 1);
+    details.value.tableData.splice(rowIndex, 1);
 
     if (details.value.Accounts && details.value.Accounts.length > rowIndex) {
       details.value.Accounts.splice(rowIndex, 1);
@@ -239,50 +247,19 @@ const validateDetailsBeforeSave = () => {
   return true;
 };
 
-const resetForm = () => {
-  const today = new Date().toISOString().split("T")[0];
-
-  Object.assign(details.value, {
-    brcode: "",
-    rfvdate: today,
-    chknumber: "",
-    chkdate: today,
-    total: 0,
-    chkbookcode: "",
-    chkbookname: "",
-    bankname: "",
-    cvnumber: "",
-    tin: "",
-    vatable: 0,
-    preparedby: "",
-    preparedbypos: "",
-    checkedby: "",
-    checkedbypos: "",
-    approvedby: "",
-    approvedbypos: "",
-    auditedby: "",
-    auditedbypos: "",
-    totaldebit: 0,
-    totalcredit: 0,
-    description: "",
-    Accounts: [],
-    payto: "",
-  });
-
-  tableData.value = [];
-};
-
 const getSignatories = async () => {
-  if (props.label != "Update") {
-    const current_user = await authStore.getSessionStorage();
-    details.value.preparedby = current_user.wname;
-    details.value.preparedbypos = current_user.Positn;
-    Employee.value = await getEmployees();
-    allEmployees.value = Employee.value;
-  }
   Employee.value = await getEmployees();
   allEmployees.value = Employee.value;
-  const signatories = await reportStore.getSignatories(details.value.brcode);
+  var current_user = "";
+  if (props.label != "Update") {
+    current_user = await authStore.getSessionStorage();
+    details.value.preparedby = current_user.wname;
+    details.value.preparedbypos = current_user.Positn;
+  }
+  const signatories = await reportStore.getSignatories(
+    details.value.brcode != "" ? details.value.brcode : current_user.brcode
+  );
+
   if (props.label === "Update") {
     details.value.preparedby = signatories.data.preparedby || "";
     details.value.preparedbypos = signatories.data.preparedpos || "";
@@ -358,8 +335,6 @@ watch(
 watch(
   () => newAccount.accountcode,
   (newVal) => {
-    console.log("newval", newVal);
-
     const selected = acctDetails.value.find(
       (acc) => acc.cde.trim() === newVal?.trim()
     );
@@ -419,22 +394,28 @@ const filterEmpFn = (val, update) => {
 watch(
   () => details.value.chkbookcode,
   async (newVal) => {
-    await getBankDetails(newVal);
+    if (newVal) {
+      await getBankDetails(newVal);
+    }
   }
 );
 
 watch(
   async () => details.value.brcode,
   async (newVal) => {
-    if (!newVal) {
-      details.value.Accounts = [];
-      // details.value.bankname = null;
-      // bankDetails.value = [];
+    getSignatories();
+    if (newVal) {
+      ///RFV number
+      details.value.rfvnum = await reportStore.latestRfvNum(
+        details.value.brcode
+      );
+
       return;
+    } else {
+      details.value.Accounts = [];
+      // details.value.bankname = "";
+      // bankDetails.value = [];
     }
-    ///RFV number
-    details.value.rfvnum = await reportStore.latestRfvNum(details.value.brcode);
-    await getSignatories(details.value.brcode);
   }
 );
 
@@ -458,7 +439,7 @@ watch(
 );
 
 watch(
-  () => [details.value.bankname, details.value.brcode],
+  () => [details.value.bankname, details.value.chkbookcode],
   async ([bankName, brCode]) => {
     if (!bankName || !brCode) {
       details.value.chknumber = "";
@@ -748,7 +729,7 @@ onMounted(async () => {
       bordered
       :columns="addColumns"
       row-key="id"
-      :rows="tableData"
+      :rows="details.tableData"
       :loading="loading"
       :rows-per-page-options="[0]"
       :pagination="{ rowsPerPage: 0 }"
@@ -772,7 +753,10 @@ onMounted(async () => {
 
       <template v-slot:bottom-row>
         <q-tr>
-          <q-td colspan="6" class="text-bold text-right">TOTAL: </q-td>
+          <q-td colspan="5" class="text-bold text-right">TOTAL: </q-td>
+          <q-td width="100px" class="text-right text-bold">
+            {{ totalgross }}
+          </q-td>
           <q-td width="100px" class="text-right text-bold">
             {{ totaldebit }}
           </q-td>
@@ -788,7 +772,7 @@ onMounted(async () => {
       <q-input
         class="col-xs-12 col-md-3 q-px-sm q-py-md"
         label="Prepared By"
-        :hint="details.preparedpos"
+        :hint="details.preparedbypos"
         outlined
         v-model="details.preparedby"
         readonly
@@ -800,7 +784,7 @@ onMounted(async () => {
         outlined
         v-model="details.checkedby"
         :options="Employee"
-        :hint="details.checkedpos"
+        :hint="details.checkedbypos"
         option-label="wname"
         option-value="wname"
         use-input
@@ -813,7 +797,7 @@ onMounted(async () => {
         @update:model-value="
           (val) => {
             const emp = Employee.find((e) => e.wname === val);
-            details.checkedpos = emp ? emp.Positn : '';
+            details.checkedbypos = emp.Positn ?? '';
           }
         "
       />
@@ -825,7 +809,7 @@ onMounted(async () => {
         hide-selected
         v-model="details.approvedby"
         :options="Employee"
-        :hint="details.approvedpos"
+        :hint="details.approvedbypos"
         option-label="wname"
         option-value="wname"
         use-input
@@ -837,7 +821,7 @@ onMounted(async () => {
             const emp = Employee.find((e) => e.wname === val);
             console.log(emp.Positn);
 
-            details.approvedpos = emp ? emp.Positn : '';
+            details.approvedbypos = emp.Positn ?? '';
             console.log(details.approvedbypos);
           }
         "
@@ -851,7 +835,7 @@ onMounted(async () => {
         outlined
         hide-selected
         v-model="details.auditedby"
-        :hint="details.auditedpos"
+        :hint="details.auditedbypos"
         :options="Employee"
         option-label="wname"
         option-value="wname"
@@ -862,7 +846,8 @@ onMounted(async () => {
         @update:model-value="
           (val) => {
             const emp = Employee.find((e) => e.wname === val);
-            details.auditedpos = emp ? emp.Positn : '';
+
+            details.auditedbypos = emp.Positn ?? '';
           }
         "
         emit-value

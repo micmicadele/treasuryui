@@ -24,7 +24,6 @@ const fetchDetails = async () => {
   const rfvnumber = route.query.rfvnum;
   const rfvdate = route.query.rfvdate;
   const brcode = route.query.brcode;
-  console.log(route.query);
 
   try {
     const response = await reportStore.fetchRowData({

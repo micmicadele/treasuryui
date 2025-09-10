@@ -78,27 +78,20 @@ export const useReportStore = defineStore(storeName, () => {
   };
   const printRfv = async (rfvNum, brCode) => {
     try {
-      const response = await api.post(
+      const { data } = await api.post(
         `/treasury/printrfv/${rfvNum}/${brCode}`,
         {},
-        { responseType: "blob" }
+        {
+          responseType: "blob",
+          headers: {
+            Accept: "application/pdf",
+          },
+        }
       );
 
-      const blob = new Blob([response.data], { type: "application/pdf" });
+      const blob = new Blob([data], { type: "application/pdf" });
       const url = window.URL.createObjectURL(blob);
-      const filename = `RFV_${brCode}_${rfvNum}.pdf`;
-
-      const newTab = window.open(url, "_blank");
-
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      a.style.display = "none";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-
-      setTimeout(() => window.URL.revokeObjectURL(url), 10000);
+      window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
     } catch (error) {
       console.error("Print error:", error);
     }

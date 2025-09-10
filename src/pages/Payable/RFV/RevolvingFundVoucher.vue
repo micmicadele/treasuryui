@@ -148,7 +148,7 @@ onMounted(async () => {
       row-key="id"
       :filter="filter"
       :loading="loading"
-      :rows-per-page-options="[20, 30, 40, 50]"
+      :rows-per-page-options="[10, 20]"
       :no-data-label="
         loading
           ? 'Loading...'

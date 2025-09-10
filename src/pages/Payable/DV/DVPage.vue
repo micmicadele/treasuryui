@@ -4,44 +4,108 @@ import { useQuasar } from "quasar";
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import { bal_columns } from "./constants/columns";
-import { onMounted, reactive } from "vue";
+import { onMounted, reactive, watch } from "vue";
 import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { redirect } from "./constants/route-names.js";
-import { useDVStore } from "src/stores/Payables/dv-store";
+import { useDVStore } from "src/stores/Payables/DV/dv-store";
+import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
+import { printPopUp } from "src/hooks/printUtility";
+import LoadingComponent from "src/components/LoadingComponent.vue";
+import CFPPopup from "./components/CFPPopup.vue";
 
 const routeTo = redirect();
 const { success, danger } = useNotify();
 const authStore = useAuthStore();
-const currentUser = authStore.getSessionStorage();
 const { fetchData, submitForm, printReport } = useDVStore();
+const { fetchLibrary } = useLibrariesStore();
+const currentDate = moment().format("YYYY-MM-DD");
 
 const $q = useQuasar();
 
 const utility = reactive({
   filter: "",
+  brcode: "",
+  fromDate: currentDate,
+  toDate: currentDate,
   loading: false,
+});
+
+const dialog = reactive({
+  show: false,
 });
 
 const data = reactive({
   rows: [],
+  branches: [],
+  dump_branches: [],
   row_val: { dvnumber: "", brcode: "", type: "" },
 });
+
+//onchange of from and to date to auto set
+watch(
+  () => [utility.fromDate, utility.toDate],
+  ([newFrom, newTo]) => {
+    if (newFrom) {
+      if (!newTo) {
+        utility.toDate = newFrom;
+      } else if (moment(newTo).isBefore(moment(newFrom))) {
+        utility.toDate = newFrom;
+      }
+    }
+
+    if (newTo) {
+      if (!newFrom) {
+        utility.fromDate = newTo;
+      } else if (moment(newFrom).isAfter(moment(newTo))) {
+        utility.fromDate = newTo;
+      }
+    }
+  }
+);
+
+//for select filter
+const filterFn = (val, update, abort) => {
+  update(() => {
+    const needle = val.toLocaleLowerCase();
+    data.branches = data.dump_branches.filter(
+      (v) =>
+        v["branch_location"].toLocaleLowerCase().indexOf(needle) > -1 ||
+        v["branch_code"].toLocaleLowerCase().indexOf(needle) > -1
+    );
+  });
+};
+
+const getDetails = async () => {
+  utility.loading = true;
+  try {
+    const res = await fetchLibrary({}, "branches");
+
+    const { data: brData } = res;
+
+    data.branches = data.dump_branches = brData;
+  } catch (e) {
+    data.branches = data.dump_branches = [];
+  }
+
+  utility.loading = false;
+};
 
 const getDV = async () => {
   utility.loading = true;
 
   const formData = {
-    brcode: null,
+    brcode: utility.brcode,
     empid: null,
-    fromDate: null,
-    toDate: null,
+    fromDate: utility.fromDate,
+    toDate: utility.toDate,
   };
 
   try {
     const response = await fetchData(formData, "dv");
 
-    data.rows = response;
+    data.rows = response.data;
   } catch (error) {
     data.rows = [];
   }
@@ -60,13 +124,12 @@ const print = async () => {
   try {
     const response = await printReport(formData, data.row_val?.type);
 
-    window.open(
-      response,
+    printPopUp(
       `${data.row_val?.type}-#${formData.dvnumber}|${formData.brcode}`,
-      "width=800,height=600"
+      response
     );
   } catch (error) {
-    danger(`${error?.response?.data?.message || "Failed to print OR"}`);
+    danger(`${error?.response?.data?.message || "Failed to print DV"}`);
   }
 
   utility.loading = false;
@@ -85,9 +148,9 @@ const cancelDV = async () => {
     const response = await submitForm(formData, "cancel-dv");
 
     success(response?.data?.message || "DV has been cancelled.");
-    getOR();
+    getDV();
   } catch (error) {
-    danger("Failed to cancel DV");
+    danger(error?.response?.data?.message || "Failed to cancel DV");
   }
 
   utility.loading = false;
@@ -109,22 +172,30 @@ const confirmAction = (action, rowValue) => {
       color: "green",
     },
   }).onOk(() => {
-    // switch (action) {
-    //   case "cancel":
-    //     cancelDV();
-    //     break;
-    //   case "edit":
-    //     routeTo.edit_page(data.row_val?.dvnumber, data.row_val?.brcode);
-    //     break;
-    //   case "print":
-    //     print();
-    //     break;
-    // }
+    switch (action) {
+      case "cancel":
+        cancelDV();
+        break;
+      case "edit":
+        routeTo.edit_page(data.row_val?.dvnumber, data.row_val?.brcode);
+        break;
+      case "print":
+        print();
+        break;
+    }
   });
 };
 
+watch(
+  () => [utility.brcode, utility.fromDate, utility.toDate],
+  () => {
+    getDV();
+  }
+);
+
 onMounted(() => {
   getDV();
+  getDetails();
 });
 </script>
 <template>
@@ -143,9 +214,13 @@ onMounted(() => {
         30,
         40,
         50,
-        data?.rows?.length ? data?.rows.length : 100,
+        data?.rows?.length > 50 ? data?.rows.length : 100,
       ]"
-      no-data-label="No Records Available."
+      :no-data-label="
+        utility.loading
+          ? 'Loading...'
+          : 'Try using filter on the right side of `Search`'
+      "
     >
       <template v-slot:top>
         <q-btn
@@ -159,6 +234,19 @@ onMounted(() => {
             New DV
           </q-tooltip>
         </q-btn>
+
+        <q-btn-group push class="q-mx-sm">
+          <!-- Open Popup for cfp editing -->
+          <q-btn
+            push
+            label="Edit CFP Entries"
+            @click="() => (dialog.show = true)"
+            icon="edit"
+          />
+
+          <!-- learning -->
+          <q-btn push label="Pro Forma Entry (Utilities)" icon="dynamic_feed" />
+        </q-btn-group>
         <q-space />
         <q-input
           v-model="utility.filter"
@@ -172,6 +260,75 @@ onMounted(() => {
             <q-icon name="search" />
           </template>
         </q-input>
+
+        <BaseTableFilter>
+          <q-card style="min-width: 250px">
+            <q-card-section class="q-gutter-sm">
+              <!-- Branch Code -->
+              <q-select
+                dense
+                outlined
+                clearable
+                fill-input
+                hide-selected
+                class="text-h6"
+                v-model="utility.brcode"
+                use-input
+                @filter="filterFn"
+                :options="data.branches"
+                option-label="branch_location"
+                option-value="branch_code"
+                emit-value
+                map-options
+                label="Select Branch"
+                :null-value="null"
+              />
+
+              <!-- Date From -->
+              <q-input
+                clearable
+                dense
+                outlined
+                v-model="utility.fromDate"
+                mask="####-##-##"
+                placeholder="Date From"
+              >
+                <template v-slot:append>
+                  <q-icon name="event" class="cursor-pointer">
+                    <q-popup-proxy
+                      transition-show="scale"
+                      transition-hide="scale"
+                    >
+                      <q-date v-model="utility.fromDate" mask="YYYY-MM-DD" />
+                    </q-popup-proxy>
+                  </q-icon>
+                </template>
+              </q-input>
+
+              <!-- Date To -->
+              <q-input
+                clearable
+                dense
+                outlined
+                v-model="utility.toDate"
+                mask="####-##-##"
+                placeholder="Date To"
+              >
+                <template v-slot:append>
+                  <q-icon name="event" class="cursor-pointer">
+                    <q-popup-proxy
+                      transition-show="scale"
+                      transition-hide="scale"
+                    >
+                      <q-date v-model="utility.toDate" mask="YYYY-MM-DD" />
+                    </q-popup-proxy>
+                  </q-icon>
+                </template>
+              </q-input>
+            </q-card-section>
+            <q-separator />
+          </q-card>
+        </BaseTableFilter>
       </template>
 
       <template v-slot:body-cell-OrDate="props">
@@ -209,7 +366,7 @@ onMounted(() => {
             icon="print"
             dense
             flat
-            @click="confirmAction('print', props.row)"
+            @click="confirmAction('print', { ...props.row, type: 'dv' })"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Print Disbursement Voucher
@@ -217,6 +374,16 @@ onMounted(() => {
           </q-btn>
         </q-td>
       </template>
+
+      <!-- no records -->
+      <template v-slot:no-data="{ message }">
+        <div class="full-width row flex-center text-black q-gutter-sm">
+          <span> {{ message }} </span>
+        </div>
+      </template>
     </q-table>
+
+    <CFPPopup :dialog="dialog" />
+    <LoadingComponent :isSubmitting="utility.loading" />
   </PageWrapper>
 </template>

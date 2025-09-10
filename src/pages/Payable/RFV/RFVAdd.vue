@@ -42,12 +42,13 @@ const details = reactive({
   description: "",
   Accounts: [],
   chkbookcode: "",
+  tableData: [],
 });
 
 const resetForm = () => {
   const today = new Date().toISOString().split("T")[0];
 
-  Object.assign(details.value, {
+  Object.assign(details, {
     brcode: "",
     rfvdate: today,
     chknumber: "",
@@ -72,16 +73,17 @@ const resetForm = () => {
     description: "",
     Accounts: [],
     payto: "",
+    tableData: [],
   });
-
-  tableData.value = [];
 };
 const SaveDetails = async () => {
-  // loading.value = true;
+  loading.value = true;
 
   const current_user = await authStore.getSessionStorage();
   details.empid = current_user.EmpId;
-  // const response = await reportStore.save(details);
+  console.log(details);
+
+  const response = await reportStore.save(details);
 
   try {
     if (response?.message === "RFV saved successfully!") {
