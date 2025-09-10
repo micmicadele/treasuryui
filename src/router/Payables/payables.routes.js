@@ -162,5 +162,21 @@ export const payables = {
       },
       component: () => import("pages/Payable/CheckDv/CheckDvAdd.vue"),
     },
+
+    // Advances Liquidation
+    {
+      path: "al",
+      name: "treasury-route-al",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "Advances Liquidation",
+        icon: "add_card",
+        title: "Advances Liquidation",
+        NavCode: "002-05",
+      },
+      component: () => import("pages/Payable/AL/ALPage.vue"),
+    },
   ],
 };
