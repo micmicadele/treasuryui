@@ -2,6 +2,7 @@ import { other_routes } from "./other-routes";
 import { receivables } from "./Receivables/receivables.routes";
 import { payables } from "./Payables/payables.routes";
 import { libraries } from "./Libraries/libraries.routes";
+import { dcmemo } from "./DCMemo/dcmemo.routes";
 
 const routes = [
   {
@@ -25,12 +26,16 @@ const routes = [
         },
         component: () => import("pages/Dashboard/DashboardPage.vue"),
       },
+
       //bank
       ...(libraries.routes ?? []),
       // payables
       ...(payables.routes ?? []),
       // Receivables
       ...(receivables.routes ?? []),
+      // DC Memo
+      ...(dcmemo.routes ?? []),
+
       // USER
       {
         path: "user/:id",

@@ -2,7 +2,6 @@
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
-import SelectDialog from "./components/SelectDialog.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
 import ChipStatus from "./components/ChipStatus.vue";
@@ -19,10 +18,9 @@ const selected = ref([]);
 const dateFrom = ref(null);
 const dateTo = ref(null);
 const brCode = ref(null);
-const authData = SessionStorage.getItem("auth-user").user;
-const notify = useNotify();
 const authStore = useAuthStore();
-const mybrcode = authStore.getSessionStorage().brcode;
+const auth_user = authStore.getSessionStorage();
+const notify = useNotify();
 const dump_rows = ref([]);
 const $q = useQuasar();
 const loading = ref(true);
@@ -132,7 +130,7 @@ const prePostAndPrint = async () => {
   const mapped = selected.value.map((element) => element.pcvnum);
   const brcode = selected.value[0].brcode.trim();
   const formData = {
-    EmpId: authData.EmpId,
+    EmpId: auth_user.EmpId,
     pcvnumbers: mapped,
     brcode: brcode,
   };
@@ -142,7 +140,7 @@ const prePostAndPrint = async () => {
 
   if (data) {
     const formPrint = {
-      EmpId: authData.EmpId,
+      EmpId: auth_user.EmpId,
       brcode: brcode,
       pcvnumbers: mapped,
     };
@@ -168,15 +166,10 @@ const postAndPrintRRF = async (brcode, id) => {
   let post_type = `post-2`;
   let print_type = `print-2`;
 
-  if (mybrcode == "001") {
-    post_type = `post-ho`;
-    print_type = `print-ho`;
-  }
-
   const formData = {
     brcode: brcode?.trim?.() ?? brcode,
     rrfnum: id?.trim?.() ?? id,
-    EmpId: authData.EmpId,
+    EmpId: auth_user.EmpId,
   };
 
   const post = await pcvStore.posting(post_type, formData);
@@ -308,12 +301,8 @@ watch(
 onMounted(async () => {
   notify.pageLoading(true, "Loading...");
 
-  dump_rows.value = await pcvStore.getAllPCV(
-    mybrcode,
-    current_month,
-    current_year
-  );
-  branches.value = await authStore.fetchBranchAccess(authData.EmpId);
+  dump_rows.value = [];
+  branches.value = await authStore.fetchBranchAccess(auth_user.EmpId);
   console.log("branches", branches.value);
 
   notify.pageLoading(false);
@@ -346,31 +335,7 @@ onMounted(async () => {
           label="New"
           icon="add"
           color="primary"
-          @click="handleNewDialog(`new`)"
-        />
-        <q-btn-group push class="q-mx-sm">
-          <q-btn
-            push
-            label="Select PCV"
-            icon="select_all"
-            :disable="rows.length === 0"
-            @click="handlePrePostSelection"
-          />
-          <q-btn
-            push
-            label="Pre-Post"
-            icon="dynamic_feed"
-            :disable="selected.length === 0"
-            @click="confirmAction(`pre-post`, null, null)"
-          />
-        </q-btn-group>
-
-        <q-btn
-          push
-          label="Post RPCF"
-          icon="send"
-          color="primary"
-          @click="handleNewDialog(`post`)"
+          @click="link.add_page()"
         />
 
         <q-space />
@@ -558,6 +523,5 @@ onMounted(async () => {
     </q-table>
   </PageWrapper>
 
-  <SelectDialog :dialog="dialog" :options="branches" v-if="is_new" />
   <ConfirmationDialog :dialog="dialog" :options="branches" v-if="!is_new" />
 </template>

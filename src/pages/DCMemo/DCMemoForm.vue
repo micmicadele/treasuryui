@@ -1,22 +1,18 @@
 <script setup>
 import { onMounted, ref, reactive, toRefs, watch, computed } from "vue";
 
-import SelectFilter from "./components/SelectFilter.vue";
-import InputForm from "src/components/QForms/InputForm.vue";
 import DialogForm from "src/components/QForms/DialogForm.vue";
+import SignatoryFilter from "./components/SelectFilter.vue";
+import SelectFilter from "./components/SelectFilter.vue";
 import CardContainer from "src/components/CardContainer.vue";
-import DatePicker from "src/components/QForms/DatePicker.vue";
-import TaxPayersDialog from "./components/TaxPayersDialog.vue";
-import FilterTaxPayer from "./components/FilterTaxPayer.vue";
-import { ptype } from "./constants/options";
-import { acct_columns, pcv_columns } from "./constants/columns";
+import { particular_type, ref_type } from "./constants/options";
+import { body_columns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
-import { tempval } from "./constants/intialval";
+import { tempval } from "./constants/initialval";
 import { redirect } from "./constants/route-names";
-import { usePCVStore } from "src/stores/Payables/pcv-store";
-import { useNotify } from "src/hooks/useNotify";
+import { useDCMemoStore } from "src/stores/dcmemo-store/dcmemo-store";
 import { formatData } from "src/hooks/DataFormatter";
-import SignatoryFilter from "./components/SignatoryFilter.vue";
+import { useNotify } from "src/hooks/useNotify";
 
 const temp_acctcodes = ref([]);
 const disable_atccodes = ref(true);
@@ -27,13 +23,12 @@ const temp_val = reactive({ ...tempval });
 const { get_params } = redirect();
 const brcode = get_params().brcode;
 const libStore = useLibraryStore();
-const pcvStore = usePCVStore();
+const dcmemoStore = useDCMemoStore();
 const emps = ref([]);
 const rows = ref([]);
 const acctcodes = ref([]);
 const ho_accounts = ref([]);
 const loading = ref(false);
-const taxpayers = ref([]);
 const branches = ref([]);
 const dump_emps = ref([]);
 const focus_gross_field = ref(false);
@@ -43,51 +38,51 @@ const props = defineProps({
   data: Object,
   action: Function,
   form_dialog: Object,
-  pageLoading: Boolean,
 });
-const { data, action, form_dialog, pageLoading } = toRefs(props);
+const { data, action, form_dialog } = toRefs(props);
 
 const dialog = reactive({
   show: false,
 });
 
-const optionAcctCode = reactive({
-  label: "Account Code",
-  options: acctcodes,
-  optionClone: temp_acctcodes,
-  optionLabel: "AccountName",
-  optionValue: "AccountName",
-  key: "acctcode",
-  model: temp_val,
-});
-
-const optionSuppliers = reactive({
-  label: "Supplier / Other",
-  filter_by: "name",
-  optionLabel: "custom_value",
-  optionValue: "custom_value",
-  key: "paidto",
-  model: temp_val,
-});
-
-const optionPurchaseType = reactive({
-  label: "Purchase Type",
-  options: ptype,
-  optionClone: ptype,
+const refTypeOptions = reactive({
+  label: "Reference Type",
+  options: particular_type,
+  optionClone: particular_type,
   optionLabel: "label",
-  optionValue: "value",
-  key: "purchase_type",
+  optionValue: "label",
+  key: "particular",
   model: temp_val,
 });
 
-const optionATC = reactive({
-  label: "Tax",
+const particularOptions = reactive({
+  label: " ",
+  options: ref_type,
+  optionClone: ref_type,
+  optionLabel: "label",
+  optionValue: "label",
+  key: "particular",
+  model: temp_val,
+});
+
+const nameOptions = reactive({
+  label: "Name",
   options: atc_codes,
   optionClone: atc_codes,
-  optionLabel: "atc_code",
-  optionValue: "atc_code",
-  key: "taxdesc",
-  model: temp_val,
+  optionLabel: "custome_value",
+  optionValue: "custome_value",
+  key: "name",
+  model: data,
+});
+
+const companyOptions = reactive({
+  label: "Paying Company",
+  options: atc_codes,
+  optionClone: atc_codes,
+  optionLabel: "custome_value",
+  optionValue: "custome_value",
+  key: "name",
+  model: data,
 });
 
 // signatories
@@ -108,16 +103,6 @@ const optionChk = reactive({
   optionLabel: "wname",
   optionValue: "custom_value",
   key: "checkedby",
-  model: data,
-});
-
-const optionAud = reactive({
-  label: "Audited By",
-  options: emps,
-  optionClone: dump_emps,
-  optionLabel: "wname",
-  optionValue: "custom_value",
-  key: "auditedby",
   model: data,
 });
 
@@ -146,278 +131,57 @@ const handleAcctCodeOnChange = (e) => {
 
 const handleAddEntry = () => {
   // Default for EGMPC
-  let ITAX = "100 500-01";
-  let WTPC = "200 500-03";
-  let WTPE = "200 500-04";
 
-  if (
-    company.value == "CREMATORY" ||
-    company.value == "KIA" ||
-    company.value == "VENTURES"
-  ) {
-    ITAX = "100 500-04";
-    WTPC = "200 400-03";
-    WTPE = "200 400-04";
-  } else if (company.value == "KIA") {
-    WTPC = "200 400-03";
-    WTPE = "200 400-04";
-  }
-
-  if (!temp_val.acctname) {
+  if (!temp_val.particular) {
     notify.showNotify("warning", "Please provide a proper account code!");
+    focus_on.particular = true;
     return;
   }
-  if (!temp_val.debit && !temp_val.credit) {
-    notify.showNotify("warning", "Debit or Credit?");
+  if (temp_val.monthly_due <= 0) {
+    notify.showNotify("warning", "Monthly Due?");
+    focus_on.monthly_due = true;
     return;
   }
-  if (temp_val.debit > 0 && temp_val.credit > 0) {
-    notify.showNotify("warning", "Debit or Credit?");
-    return;
-  }
-  if (temp_val.acctcode == WTPC || temp_val.acctcode == WTPE) {
-    if (!temp_val.taxdesc) {
-      notify.showNotify("warning", "Unknown tax payer!");
-      return;
-    }
-  }
-
-  if (temp_val.acctcode == ITAX) {
-    if (!temp_val.taxdesc) {
-      notify.showNotify("warning", "Unknown tax payer!");
-      return;
-    }
-    if (!temp_val.purchase_type) {
-      notify.showNotify("warning", "Please provide type of purchase!");
-      return;
-    }
-  }
-
-  if (
-    (temp_val.acctcode == ITAX ||
-      temp_val.acctcode == WTPC ||
-      temp_val.acctcode == WTPE) &&
-    temp_val.gross <= 0
-  ) {
-    notify.showNotify("warning", "Please provide gross amount!");
-    focus_gross_field.value = true;
+  if (temp_val.amount <= 0) {
+    notify.showNotify("warning", "Amount?");
+    focus_on.amount = true;
     return;
   }
 
-  data.value.pcvbody.push({
-    acct_code: temp_val.acctcode,
-    acct_name: temp_val.acctname,
-    paid_to: temp_val.paidto ?? "",
-    paid_tin: temp_val.paidtin ?? "",
-    purchase_type:
-      temp_val.acctcode == WTPC || temp_val.acctcode == WTPE
-        ? temp_val.purchase_type.value
-        : "",
-    taxdesc:
-      temp_val.acctcode == WTPC || temp_val.acctcode == WTPE
-        ? temp_val.taxdesc.atc_code
-        : "",
-    gross: temp_val.gross,
-    debit: temp_val.debit,
-    credit: temp_val.credit,
+  data.value.body.push({
+    no: body_columns.length + 1,
+    particular: temp_val.particular,
+    monthly_due: temp_val.monthly_due ?? 0,
+    amount: temp_val.amount ?? 0,
   });
 
-  temp_val.acctcode = "";
-  temp_val.taxdesc = "";
-  temp_val.acctname = "";
-  temp_val.paidto = "";
-  temp_val.gross = "";
-  temp_val.debit = "";
-  temp_val.credit = "";
-  temp_val.purchase_type = "";
-  atc_codes.value = [];
+  temp_val.particular = "";
+  temp_val.monthly_due = "";
+  temp_val.amount = "";
 };
 
-const handleAutoTax = async (gross) => {
-  let ITAX = "100 500-01";
-  let WTPC = "200 500-03";
-  let WTPE = "200 500-04";
-
-  if (
-    company.value == "CREMATORY" ||
-    company.value == "KIA" ||
-    company.value == "VENTURES"
-  ) {
-    ITAX = "100 500-04";
-    WTPC = "200 400-03";
-    WTPE = "200 400-04";
-  } else if (company.value == "KIA") {
-    WTPC = "200 400-03";
-    WTPE = "200 400-04";
-  }
-
-  if (temp_val.acctcode == WTPC || temp_val.acctcode == WTPE) {
-    if (!isNaN(gross)) {
-      var gross = parseFloat(gross);
-
-      const rate = await pcvStore.getRate(
-        temp_val.taxdesc.atc_code,
-        temp_val.paidtin
-      );
-
-      if (!rate) {
-        focus_gross_field.value = true;
-        notify.showNotify("warning", `Rate is not defined.`);
-      } else {
-        temp_val.credit = 0;
-        temp_val.credit = ((gross * parseFloat(rate)) / 100).toFixed(2);
-
-        if (temp_val.credit === "NaN") {
-          temp_val.credit = 0;
-        } else {
-          temp_val.credit = 0;
-          temp_val.credit = ((gross * parseFloat(rate)) / 100).toFixed(2);
-        }
-      }
-    }
-  }
-
-  if (temp_val.acctcode == ITAX) {
-    if (!isNaN(gross)) {
-      temp_val.debit = (gross - gross / 1.12).toFixed(2);
-    }
-  }
-};
-
-const handleDeleteEntry = (acctcode) => {
-  const index = data.value.pcvbody.findIndex(
-    (item) => item.acctcode === acctcode
-  );
+const handleDeleteEntry = (no) => {
+  const index = data.value.body.findIndex((item) => item.no === no);
   if (index > -1) {
-    data.value.pcvbody.splice(index, 1);
-  }
-};
-
-function getVouchersPayable() {
-  const totalDebit = data.value.pcvbody.reduce(
-    (sum, item) => sum + (parseFloat(item.debit) || 0),
-    0
-  );
-  const totalCredit = data.value.pcvbody.reduce(
-    (sum, item) => sum + (parseFloat(item.credit) || 0),
-    0
-  );
-
-  temp_val.credit = parseFloat(totalDebit - totalCredit).toFixed(2);
-}
-
-const handlePayToOnBlur = (e) => {
-  if (!temp_val.payto) {
-    return;
-  }
-  const { custom_value } = temp_val.payto;
-
-  data.value.paidtin = "";
-  let paid_details = custom_value.split("|");
-
-  if (paid_details[1].length > 0) {
-    data.value.payto = paid_details[0];
-    data.value.paidtin = paid_details[1];
-  }
-};
-
-const handleAcctCodeBlur = () => {
-  // Default for EGMPC
-  temp_val.vpcode = "200 100";
-  temp_val.ITAX = "100 500-01";
-  temp_val.WTPC = "200 500-03";
-  temp_val.WTPE = "200 500-04";
-
-  if (
-    company.value == "KIA" ||
-    company.value == "VENTURES" ||
-    company.value == "CREMATORY"
-  ) {
-    temp_val.vpcode = "200 200";
-    temp_val.ITAX = "100 500-04";
-    temp_val.WTPC = "200 400-03";
-    temp_val.WTPE = "200 400-04";
-  }
-
-  if (temp_val.acctcode == temp_val.vpcode) {
-    getVouchersPayable();
-  }
-};
-
-const handlePaidToOnBlur = async () => {
-  if (!temp_val.paidto) {
-    return;
-  }
-  temp_val.taxdesc = "";
-
-  const paid_details = temp_val.paidto.custom_value.split("|");
-
-  if (paid_details.length > 0) {
-    temp_val.paidto = paid_details[0];
-    temp_val.paidtin = paid_details[1];
-    const padded = paid_details[1].toString().padStart(13, "0");
-    atc_codes.value = await pcvStore.getATC(padded);
-    disable_atccodes.value = false;
-  }
-};
-
-const handleTaxCodeOnBlur = () => {
-  if (
-    data.value.acctcode == temp_val.WTPC ||
-    data.value.acctcode == temp_val.WTPE
-  ) {
-    if (data.value.paidto == "") {
-      notify.showNotify("warning", "Please select a Supplier!");
-      data.value.taxcode = "";
-    }
+    data.value.body.splice(index, 1);
   }
 };
 
 const totals = computed(() => ({
-  debit: data.value.pcvbody.reduce(
-    (sum, row) => sum + Number(row.debit || 0),
+  monthly_due: data.value.body.reduce(
+    (sum, row) => sum + Number(row.monthly_due || 0),
     0
   ),
 
-  credit: data.value.pcvbody.reduce(
-    (sum, row) => sum + Number(row.credit || 0),
-    0
-  ),
-
-  gross: data.value.pcvbody.reduce(
-    (sum, row) => sum + Number(row.gross || 0),
+  amount: data.value.body.reduce(
+    (sum, row) => sum + Number(row.amount || 0),
     0
   ),
 }));
 
-const handleTaxList = () => {
-  dialog.show = true;
-  dialog.title = "SELECT TAX PAYER";
-  dialog.action = null;
-};
-
-// get account codes, per branch
-const getAccountCodes = async () => {
-  ho_accounts.value = await libStore.getCOA();
-  branches.value = await libStore.getBranches();
-
-  const branch_details = branches.value.find((item) => item.BrCode == brcode);
-  company.value = branch_details.Company;
-
-  if (company.value != "EGMPC") {
-    temp_acctcodes.value = await pcvStore.getOtherCOA(branch_details.BrCode);
-    acctcodes.value = temp_acctcodes.value;
-  } else if (company.value == "EGMPC") {
-    temp_acctcodes.value = ho_accounts.value.filter((item) => item.status == 1);
-    acctcodes.value = temp_acctcodes.value;
-  }
-};
-
 onMounted(async () => {
   dump_emps.value = await libStore.getEmployees();
   emps.value = dump_emps.value;
-
-  await getAccountCodes();
 });
 </script>
 <template>
@@ -425,33 +189,17 @@ onMounted(async () => {
     <div class="row">
       <q-input
         outlined
-        class="col-xs-12 col-md-6 q-px-sm q-py-sm"
-        label="PCV Number"
-        v-model="data.pcvnum"
-        id="pcvnum"
+        class="col-xs-12 col-md-3 q-px-sm q-py-sm"
+        label="Memo Number"
+        v-model="data.dmcm_no"
         readonly
       />
       <q-input
         outlined
-        class="col-xs-12 col-md-6 q-px-sm q-py-sm"
-        label="CFP Number"
-        v-model="data.cfpnum"
-      />
-      <q-input
-        outlined
-        class="col-xs-12 col-md-6 q-px-sm q-py-sm"
-        label="Branch"
-        v-model="data.brcode"
-        id="brcode"
-        readonly
-      />
-
-      <q-input
-        outlined
-        class="col-xs-12 col-md-6 q-px-sm q-py-sm"
-        v-model="data.pcvdate"
+        class="col-xs-12 col-md-3 q-px-sm q-py-sm"
+        v-model="data.TransDate"
         mask="date"
-        label="Date"
+        label="First Due Date"
         readonly
       >
         <template v-slot:prepend>
@@ -470,152 +218,95 @@ onMounted(async () => {
           </q-icon>
         </template>
       </q-input>
-    </div>
 
-    <div class="row">
-      <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Pay To</p>
-
+      <q-checkbox
+        v-model="temp_val.salary_deduction"
+        label="Salary Deduction"
+        class="col-xs-12 col-md-2 q-px-sm q-py-sm text-h6 flex flex-center"
+      />
+      <q-checkbox
+        v-model="temp_val.debit"
+        label="Debit"
+        class="col-xs-12 col-md-1 q-px-sm q-py-sm text-h6 flex flex-center"
+      />
+      <q-checkbox
+        v-model="temp_val.credit"
+        label="Credit"
+        class="col-xs-12 col-md-1 q-px-sm q-py-sm text-h6 flex flex-center"
+      />
+      <SelectFilter
+        design="col-xs-12 col-md-8 q-px-sm q-pt-md q-py-md"
+        :optionProps="nameOptions"
+        :action="handleAcctCodeOnChange"
+        :single="false"
+        :required="false"
+        clearable
+      />
       <q-input
         outlined
-        class="col-xs-12 col-md-6 q-pa-sm"
-        label="Name"
-        v-model="data.payto"
-        @blur="handlePayToOnBlur"
+        class="col-xs-12 col-md-4 q-px-sm q-py-sm q-pt-md"
+        label=" "
+        v-model="data.empid"
         readonly
       />
-
+      <SelectFilter
+        design="col-xs-12 col-md-8 q-px-sm q-pt-md q-py-md"
+        :optionProps="companyOptions"
+        :action="handleAcctCodeOnChange"
+        :single="false"
+        :required="false"
+        clearable
+      />
       <q-input
         outlined
-        class="col-xs-12 col-md-4 q-pa-sm"
-        label="Tin"
-        v-model="data.paytin"
+        class="col-xs-12 col-md-4 q-px-sm q-py-sm q-pt-md"
+        label="Code"
+        v-model="data.PayCoBrCode"
         readonly
       />
-
-      <div class="col-xs-12 col-md-2 q-pa-sm" align="center">
-        <q-btn
-          align="right"
-          class="q-pa-md"
-          color="accent"
-          icon="list_alt"
-          label="Tax List"
-          @click="handleTaxList"
-        />
-      </div>
-
+      <SelectFilter
+        design="col-xs-12 col-md-8 q-px-sm q-pt-md q-py-md"
+        :optionProps="refTypeOptions"
+        :action="handleAcctCodeOnChange"
+        :single="false"
+        :required="false"
+        clearable
+      />
       <q-input
         outlined
-        class="col-xs-12 col-md-12 q-px-sm q-pt-lg"
-        type="textarea"
-        label="Particulars"
-        v-model="data.particular"
-        rows="3"
+        class="col-xs-12 col-md-4 q-px-sm q-pt-md q-py-sm"
+        label="No #"
+        v-model="data.refno"
+        readonly
       />
-
-      <q-input
-        outlined
-        class="col-xs-12 col-md-8 q-px-sm q-pt-lg"
-        label="Amount"
-        v-model="data.pcvamount"
-        placeholder="0"
-      />
-
-      <div class="col-xs-12 col-md-2 q-pa-sm" align="center">
-        <q-toggle
-          class="col-xs-12 col-sm-4 q-pa-sm text-h6 text-bold q-pt-lg"
-          label="VATABLE"
-          v-model="data.vatable"
-          :true-value="1"
-          :false-value="0"
-          input-class="text-h5"
-          color="primary"
-          @update:model-value="
-            (val) => {
-              data.vatable = val ? 1 : 0;
-            }
-          "
-        />
-      </div>
     </div>
   </CardContainer>
 
-  <CardContainer>
-    <div class="row justify-center">
-      <!-- ACCOUNTS HERE -->
+  <CardContainer title="Details">
+    <div class="row">
       <SelectFilter
-        design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
-        :optionProps="optionAcctCode"
+        design="col-xs-12 col-md-6 q-px-sm q-pt-md q-py-md"
+        :optionProps="particularOptions"
         :action="handleAcctCodeOnChange"
-        @blur="handleAcctCodeBlur"
-        :single="false"
-        :required="false"
-        :loading="temp_acctcodes == 0"
-        clearable
-      />
-      <q-input
-        outlined
-        class="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
-        label="Account Name"
-        v-model="temp_val.acctname"
-        readonly
-      />
-      <FilterTaxPayer
-        design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
-        :optionProps="optionSuppliers"
-        @blur="handlePaidToOnBlur"
-        @action="handlePaidToOnBlur"
-        icon="inventory_2"
         :single="false"
         :required="false"
         clearable
       />
-      <SelectFilter
-        design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
-        :optionProps="optionATC"
-        icon="receipt"
-        :single="false"
-        :required="false"
-        :readonly="disable_atccodes"
-        @blur="handleTaxCodeOnBlur"
-        clearable
-      />
-      <SelectFilter
-        design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
-        :optionProps="optionPurchaseType"
-        icon="inventory_2"
-        :single="false"
-        :required="false"
-        :loading="ptype == 0"
-        clearable
+
+      <q-input
+        outlined
+        class="col-xs-12 col-md-2 q-pa-sm q-pt-md q-py-md"
+        label="Monthly Due"
+        v-model="temp_val.monthly_due"
       />
       <q-input
         outlined
-        class="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
-        label="Gross"
-        placeholder="0"
-        v-model="temp_val.gross"
-        :autofocus="focus_gross_field"
-        @blur="handleAutoTax(temp_val.gross)"
+        class="col-xs-12 col-md-2 q-pa-sm q-pt-md q-py-md"
+        label="Amount"
+        v-model="temp_val.amount"
       />
-      <q-input
-        outlined
-        class="col-xs-12 col-md-2 q-px-sm q-pt-md q-py-md"
-        label="Debit"
-        placeholder="0"
-        v-model="temp_val.debit"
-        id="debit"
-        :readonly="!!temp_val.credit"
-      />
-      <q-input
-        outlined
-        class="col-xs-12 col-md-2 q-px-sm q-pt-md q-py-md"
-        label="Credit"
-        placeholder="0"
-        :readonly="!!temp_val.debit"
-        v-model="temp_val.credit"
-        id="credit"
-      />
-      <div class="col-1 q-mt-sm q-pa-sm" align="center">
+
+      <div class="col-xs-12 col-md-2 q-pa-sm q-pt-md" align="center">
         <q-btn
           align="right"
           class="q-pa-md"
@@ -629,13 +320,13 @@ onMounted(async () => {
     <q-table
       :dense="$q.screen.lt.md"
       :rows="data.pcvbody"
-      :columns="acct_columns"
+      :columns="body_columns"
       row-key="acctcode"
       :loading="loading"
       :rows-per-page-options="[0]"
       :pagination="{ rowsPerPage: 0 }"
       no-data-label="No Records available."
-      class="q-mt-md q-mb-xl"
+      class="q-mt-md q-mb-lg"
       hide-bottom
     >
       <template v-slot:body-cell-action="props">
@@ -656,18 +347,14 @@ onMounted(async () => {
 
       <template v-slot:bottom-row>
         <q-tr>
-          <q-td colspan="5" class="text-bold text-right">TOTAL: </q-td>
+          <q-td colspan="2" class="text-bold text-right">TOTAL: </q-td>
 
           <q-td width="100px" class="text-right text-bold">
-            {{ ParseCurrency(totals.gross) }}
+            {{ ParseCurrency(totals.monthly_due) }}
           </q-td>
 
           <q-td width="100px" class="text-right text-bold">
-            {{ ParseCurrency(totals.debit) }}
-          </q-td>
-
-          <q-td width="100px" class="text-right text-bold">
-            {{ ParseCurrency(totals.credit) }}
+            {{ ParseCurrency(totals.amount) }}
           </q-td>
 
           <q-td width="100px" class="text-right"> </q-td>
@@ -675,79 +362,46 @@ onMounted(async () => {
       </template>
     </q-table>
 
+    <div class="row">
+      <q-input
+        outlined
+        class="col-xs-12 col-md-12 q-px-sm q-pt-xs"
+        type="textarea"
+        label="Remarks"
+        v-model="data.particular"
+        rows="3"
+      />
+    </div>
+
+    <!-- SIGNATORIES -->
     <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Signatories</p>
     <div class="row">
-      <div class="row col-xs-12 col-md-3">
-        <SignatoryFilter
-          :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm q-py-md"
-          :optionProps="optionPrep"
-          icon="person_pin"
-          :required="false"
-          readonly
-        />
-        <q-input
-          outlined
-          class="col-xs-12 col-md-12 q-px-sm q-pt-md q-py-md"
-          label="Position"
-          v-model="data.prepared_pos"
-          readonly
-        />
-      </div>
+      <SignatoryFilter
+        :fontSize="'text-body1'"
+        design="col-xs-12 col-md-4 q-px-sm q-py-md"
+        :optionProps="optionPrep"
+        icon="person_pin"
+        :required="false"
+        readonly
+      />
 
-      <div class="row col-xs-12 col-md-3">
-        <SignatoryFilter
-          :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm q-py-md"
-          :optionProps="optionChk"
-          icon="person_pin"
-          :required="false"
-          clearable
-        />
-        <q-input
-          outlined
-          class="col-xs-12 col-md-12 q-px-sm q-pt-md q-py-md"
-          label="Position"
-          v-model="data.checked_pos"
-          readonly
-        />
-      </div>
+      <SignatoryFilter
+        :fontSize="'text-body1'"
+        design="col-xs-12 col-md-4 q-px-sm q-py-md"
+        :optionProps="optionChk"
+        icon="person_pin"
+        :required="false"
+        clearable
+      />
 
-      <div class="row col-xs-12 col-md-3">
-        <SignatoryFilter
-          :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm q-py-md"
-          :optionProps="optionAud"
-          icon="person_pin"
-          :required="false"
-          clearable
-        />
-        <q-input
-          outlined
-          class="col-xs-12 col-md-12 q-px-sm q-pt-md q-py-md"
-          label="Position"
-          v-model="data.audited_pos"
-          readonly
-        />
-      </div>
-
-      <div class="row col-xs-12 col-md-3">
-        <SignatoryFilter
-          :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm q-py-md"
-          :optionProps="optionApp"
-          icon="person_pin"
-          :required="false"
-          clearable
-        />
-        <q-input
-          outlined
-          class="col-xs-12 col-md-12 q-px-sm q-pt-md q-py-md"
-          label="Position"
-          v-model="data.approved_pos"
-          readonly
-        />
-      </div>
+      <SignatoryFilter
+        :fontSize="'text-body1'"
+        design="col-xs-12 col-md-4 q-px-sm q-py-md"
+        :optionProps="optionApp"
+        icon="person_pin"
+        :required="false"
+        clearable
+      />
     </div>
 
     <div align="right" class="col-xs-12 col-md-12 q-px-sm q-pt-xl">
@@ -755,6 +409,5 @@ onMounted(async () => {
     </div>
   </CardContainer>
 
-  <TaxPayersDialog :dialog="dialog" :data="data" />
   <DialogForm :dialogData="form_dialog" />
 </template>

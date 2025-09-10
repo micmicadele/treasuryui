@@ -4,7 +4,7 @@ export const redirect = () => {
   const router = useRouter();
 
   const dashboard_page = () => {
-    return router.push({ name: "treasury-route-debit-credit-memo-dashboard" });
+    return router.push({ name: "treasury-route-debit-credit-memo" });
   };
 
   const add_page = (brcode) => {
