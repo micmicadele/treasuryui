@@ -1,3 +1,5 @@
+import { makeDateFirstMonth } from "src/hooks/useDateFormat";
+
 export const bal_columns = [
   {
     name: "dvnumber",
@@ -22,6 +24,7 @@ export const bal_columns = [
     align: "left",
     field: "dvdate",
     sortable: false,
+    format: (val) => ` ${makeDateFirstMonth(val)}`,
   },
   {
     name: "payee",
