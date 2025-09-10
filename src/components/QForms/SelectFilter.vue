@@ -35,7 +35,7 @@ const props = defineProps({
   },
   fontSize: {
     type: String,
-    default: "text-h5",
+    default: "text-h6",
   },
 });
 const { label, options, optionClone, optionLabel, optionValue, model, key } =
@@ -57,8 +57,7 @@ const setModel = (val) => {
 <template>
   <q-select
     v-if="required"
-    filled
-    bg-color="green-1"
+    outlined
     :class="design"
     :options="options"
     :label="label"
@@ -99,7 +98,6 @@ const setModel = (val) => {
   <q-select
     v-else
     filled
-    bg-color="green-1"
     :class="design"
     :options="options"
     :label="label"

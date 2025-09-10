@@ -13,8 +13,8 @@ const selectOptions = reactive({
   label: "Branch",
   options: ref([...options.value]),
   optionClone: ref([...options.value]),
-  optionLabel: "brloc",
-  optionValue: "brcode",
+  optionLabel: "label",
+  optionValue: "value",
   key: "selected",
   model: dialog,
 });

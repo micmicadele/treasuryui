@@ -12,6 +12,15 @@ export const pcv_columns = [
     sortable: true,
   },
   {
+    name: "branch",
+    required: true,
+    label: "Branch",
+    align: /** @type {"left"} */ ("left"),
+    field: "branch",
+    format: (val) => `${val ? val : ""}`,
+    sortable: true,
+  },
+  {
     name: "pcvdate",
     required: true,
     label: "Date",
@@ -35,7 +44,8 @@ export const pcv_columns = [
     label: "Amount",
     align: /** @type {"right"} */ ("right"),
     field: "pcvamount",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) =>
+      `${val ? parseFloat(val).toFixed(2) : parseFloat(0).toFixed(2)}`,
     sortable: true,
   },
   {
@@ -66,6 +76,15 @@ export const wout_action = [
     sortable: true,
   },
   {
+    name: "branch",
+    required: true,
+    label: "Branch",
+    align: /** @type {"left"} */ ("left"),
+    field: "branch",
+    format: (val) => `${val ? val : ""}`,
+    sortable: true,
+  },
+  {
     name: "pcvdate",
     required: true,
     label: "Date",
@@ -89,7 +108,8 @@ export const wout_action = [
     label: "Amount",
     align: /** @type {"right"} */ ("right"),
     field: "pcvamount",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) =>
+      `${val ? parseFloat(val).toFixed(2) : parseFloat(0).toFixed(2)}`,
     sortable: true,
   },
   {
@@ -155,7 +175,8 @@ export const acct_columns = [
     label: "Gross",
     align: /** @type {"right"} */ ("right"),
     field: "gross",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) =>
+      `${val ? parseFloat(val).toFixed(2) : parseFloat(0).toFixed(2)}`,
     sortable: true,
   },
   {
@@ -164,7 +185,8 @@ export const acct_columns = [
     label: "Debit",
     align: /** @type {"right"} */ ("right"),
     field: "debit",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) =>
+      `${val ? parseFloat(val).toFixed(2) : parseFloat(0).toFixed(2)}`,
     sortable: true,
   },
   {
@@ -173,7 +195,8 @@ export const acct_columns = [
     label: "Credit",
     align: /** @type {"right"} */ ("right"),
     field: "credit",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) =>
+      `${val ? parseFloat(val).toFixed(2) : parseFloat(0).toFixed(2)}`,
     sortable: true,
   },
   {

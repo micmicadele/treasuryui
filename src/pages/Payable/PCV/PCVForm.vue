@@ -95,7 +95,7 @@ const optionPrep = reactive({
   label: "Prepared By",
   options: emps,
   optionClone: dump_emps,
-  optionLabel: "wname",
+  optionLabel: "complete_name",
   optionValue: "custom_value",
   key: "preparedby",
   model: data,
@@ -105,7 +105,7 @@ const optionChk = reactive({
   label: "Checked By",
   options: emps,
   optionClone: dump_emps,
-  optionLabel: "wname",
+  optionLabel: "complete_name",
   optionValue: "custom_value",
   key: "checkedby",
   model: data,
@@ -115,7 +115,7 @@ const optionAud = reactive({
   label: "Audited By",
   options: emps,
   optionClone: dump_emps,
-  optionLabel: "wname",
+  optionLabel: "complete_name",
   optionValue: "custom_value",
   key: "auditedby",
   model: data,
@@ -125,7 +125,7 @@ const optionApp = reactive({
   label: "Approved By",
   options: emps,
   optionClone: dump_emps,
-  optionLabel: "wname",
+  optionLabel: "complete_name",
   optionValue: "custom_value",
   key: "approvedby",
   model: data,
@@ -284,9 +284,9 @@ const handleAutoTax = async (gross) => {
   }
 };
 
-const handleDeleteEntry = (acctcode) => {
+const handleDeleteEntry = (acct_code) => {
   const index = data.value.pcvbody.findIndex(
-    (item) => item.acctcode === acctcode
+    (item) => item.acct_code == acct_code
   );
   if (index > -1) {
     data.value.pcvbody.splice(index, 1);
@@ -421,11 +421,30 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <CardContainer title="Basic Information">
+  <CardContainer>
+    <div class="row">
+      <p class="col-sm-12 col-md-4 q-ml-md q-pt-md text-bold">
+        Basic Information
+      </p>
+      <q-checkbox
+        class="col-xs-12 col-sm-4 q-pa-sm text-h6 text-bold text-right q-ml-auto q-mr-xl flex flex-row justify-end items-center"
+        label="VATABLE"
+        v-model="data.vatable"
+        :true-value="1"
+        :false-value="0"
+        color="primary"
+        input-class="text-h5"
+        @update:model-value="
+          (val) => {
+            data.vatable = val ? 1 : 0;
+          }
+        "
+      />
+    </div>
     <div class="row">
       <q-input
         outlined
-        class="col-xs-12 col-md-6 q-px-sm q-py-sm"
+        class="col-xs-12 col-md-3 q-px-sm q-py-sm"
         label="PCV Number"
         v-model="data.pcvnum"
         id="pcvnum"
@@ -433,14 +452,14 @@ onMounted(async () => {
       />
       <q-input
         outlined
-        class="col-xs-12 col-md-6 q-px-sm q-py-sm"
+        class="col-xs-12 col-md-3 q-px-sm q-py-sm"
         label="CFP Number"
         v-model="data.cfpnum"
       />
       <q-input
         outlined
-        class="col-xs-12 col-md-6 q-px-sm q-py-sm"
-        label="Branch"
+        class="col-xs-12 col-md-3 q-px-sm q-py-sm"
+        label="Branch Code"
         v-model="data.brcode"
         id="brcode"
         readonly
@@ -448,7 +467,7 @@ onMounted(async () => {
 
       <q-input
         outlined
-        class="col-xs-12 col-md-6 q-px-sm q-py-sm"
+        class="col-xs-12 col-md-3 q-px-sm q-py-sm"
         v-model="data.pcvdate"
         mask="date"
         label="Date"
@@ -505,41 +524,26 @@ onMounted(async () => {
 
       <q-input
         outlined
-        class="col-xs-12 col-md-12 q-px-sm q-pt-lg"
+        class="col-xs-12 col-md-6 q-px-sm q-pt-lg"
         type="textarea"
         label="Particulars"
         v-model="data.particular"
-        rows="3"
+        rows="1"
       />
 
       <q-input
         outlined
-        class="col-xs-12 col-md-8 q-px-sm q-pt-lg"
+        class="col-xs-12 col-md-6 q-px-sm q-pt-lg"
         label="Amount"
+        type="number"
         v-model="data.pcvamount"
         placeholder="0"
       />
-
-      <div class="col-xs-12 col-md-2 q-pa-sm" align="center">
-        <q-toggle
-          class="col-xs-12 col-sm-4 q-pa-sm text-h6 text-bold q-pt-lg"
-          label="VATABLE"
-          v-model="data.vatable"
-          :true-value="1"
-          :false-value="0"
-          input-class="text-h5"
-          color="primary"
-          @update:model-value="
-            (val) => {
-              data.vatable = val ? 1 : 0;
-            }
-          "
-        />
-      </div>
     </div>
   </CardContainer>
 
   <CardContainer>
+    <p class="col-sm-12 col-md-4 q-ml-md text-bold">Account Details</p>
     <div class="row justify-center">
       <!-- ACCOUNTS HERE -->
       <SelectFilter
@@ -575,7 +579,7 @@ onMounted(async () => {
         icon="receipt"
         :single="false"
         :required="false"
-        :readonly="disable_atccodes"
+        :readonly="optionATC.length == 0 || disable_atccodes"
         @blur="handleTaxCodeOnBlur"
         clearable
       />
@@ -615,14 +619,18 @@ onMounted(async () => {
         v-model="temp_val.credit"
         id="credit"
       />
-      <div class="col-1 q-mt-sm q-pa-sm" align="center">
+      <div class="col-2 q-mt-sm q-pa-sm" align="center">
         <q-btn
           align="right"
           class="q-pa-md"
           color="accent"
           icon="add"
           @click="handleAddEntry"
-        />
+        >
+          <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+            Add Item
+          </q-tooltip>
+        </q-btn>
       </div>
     </div>
 
@@ -645,7 +653,7 @@ onMounted(async () => {
             icon="remove_circle"
             dense
             flat
-            @click="handleDeleteEntry(props.row.acctcode)"
+            @click="handleDeleteEntry(props.row.acct_code)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Remove Account
@@ -659,15 +667,15 @@ onMounted(async () => {
           <q-td colspan="5" class="text-bold text-right">TOTAL: </q-td>
 
           <q-td width="100px" class="text-right text-bold">
-            {{ ParseCurrency(totals.gross) }}
+            {{ parseFloat(totals.gross).toFixed(2) }}
           </q-td>
 
           <q-td width="100px" class="text-right text-bold">
-            {{ ParseCurrency(totals.debit) }}
+            {{ parseFloat(totals.debit).toFixed(2) }}
           </q-td>
 
           <q-td width="100px" class="text-right text-bold">
-            {{ ParseCurrency(totals.credit) }}
+            {{ parseFloat(totals.credit).toFixed(2) }}
           </q-td>
 
           <q-td width="100px" class="text-right"> </q-td>
@@ -677,81 +685,49 @@ onMounted(async () => {
 
     <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Signatories</p>
     <div class="row">
-      <div class="row col-xs-12 col-md-3">
-        <SignatoryFilter
-          :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm q-py-md"
-          :optionProps="optionPrep"
-          icon="person_pin"
-          :required="false"
-          readonly
-        />
-        <q-input
-          outlined
-          class="col-xs-12 col-md-12 q-px-sm q-pt-md q-py-md"
-          label="Position"
-          v-model="data.prepared_pos"
-          readonly
-        />
-      </div>
+      <SignatoryFilter
+        design="col-xs-12 col-md-3 q-px-sm q-py-md"
+        :optionProps="optionPrep"
+        icon="person_pin"
+        :required="false"
+        readonly
+        :hint="data.prepared_pos"
+      />
 
-      <div class="row col-xs-12 col-md-3">
-        <SignatoryFilter
-          :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm q-py-md"
-          :optionProps="optionChk"
-          icon="person_pin"
-          :required="false"
-          clearable
-        />
-        <q-input
-          outlined
-          class="col-xs-12 col-md-12 q-px-sm q-pt-md q-py-md"
-          label="Position"
-          v-model="data.checked_pos"
-          readonly
-        />
-      </div>
+      <SignatoryFilter
+        design="col-xs-12 col-md-3 q-px-sm q-py-md"
+        :optionProps="optionChk"
+        icon="person_pin"
+        :required="false"
+        clearable
+        :hint="data.checked_pos"
+      />
 
-      <div class="row col-xs-12 col-md-3">
-        <SignatoryFilter
-          :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm q-py-md"
-          :optionProps="optionAud"
-          icon="person_pin"
-          :required="false"
-          clearable
-        />
-        <q-input
-          outlined
-          class="col-xs-12 col-md-12 q-px-sm q-pt-md q-py-md"
-          label="Position"
-          v-model="data.audited_pos"
-          readonly
-        />
-      </div>
+      <SignatoryFilter
+        design="col-xs-12 col-md-3 q-px-sm q-py-md"
+        :optionProps="optionAud"
+        icon="person_pin"
+        :required="false"
+        clearable
+        :hint="data.audited_pos"
+      />
 
-      <div class="row col-xs-12 col-md-3">
-        <SignatoryFilter
-          :fontSize="'text-body1'"
-          design="col-xs-12 col-md-12 q-px-sm q-py-md"
-          :optionProps="optionApp"
-          icon="person_pin"
-          :required="false"
-          clearable
-        />
-        <q-input
-          outlined
-          class="col-xs-12 col-md-12 q-px-sm q-pt-md q-py-md"
-          label="Position"
-          v-model="data.approved_pos"
-          readonly
-        />
-      </div>
+      <SignatoryFilter
+        design="col-xs-12 col-md-3 q-px-sm q-py-md"
+        :optionProps="optionApp"
+        icon="person_pin"
+        :required="false"
+        clearable
+        :hint="data.approved_pos"
+      />
     </div>
 
     <div align="right" class="col-xs-12 col-md-12 q-px-sm q-pt-xl">
-      <q-btn color="accent" icon="save" label="save" @click="action" />
+      <q-btn color="accent" icon="save" label="save" @click="action">
+        <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+          Save Petty Cash Voucher
+        </q-tooltip>
+      </q-btn>
     </div>
   </CardContainer>
 
