@@ -52,6 +52,7 @@ const validateFields = () => {
 };
 
 const storePCV = async () => {
+  notify.pageLoading(true, "Posting RPCF...");
   validateFields();
 
   const formData = {
@@ -61,19 +62,28 @@ const storePCV = async () => {
 
   SessionStorage.set("pcv-form", formData);
 
-  try {
-    const response = await pcvStore.storePCV(formData);
+  const response = await pcvStore.storePCV(formData);
+  notify.showNotify("positive", `${response.data.message}`);
 
-    notify.showNotify("positive", `${response.data.message}`);
-    SessionStorage.remove("pcv-form");
+  if (response.status == 200) {
+    const formPrint = {
+      brcode: data.brcode?.trim?.(),
+      pcvnum: data.pcvnum,
+    };
 
-    link.dashboard_page();
-  } catch (error) {
-    const message =
-      error?.response?.data?.message ||
-      "An error occurred while saving the form.";
-    notify.showNotify("negative", message);
+    const print = await pcvStore.printing("print-pcv", formPrint);
+    const { responseURL } = print.request;
+
+    window.open(
+      `${responseURL}`,
+      `pcv-printing`,
+      "status=1,toolbar=1,menubar=1"
+    );
   }
+
+  SessionStorage.remove("pcv-form");
+
+  notify.pageLoading(false);
 };
 
 const handleSave = () => {
@@ -155,23 +165,32 @@ const getPreviousSignatoriesName = async () => {
   data.approved_pos = approvedpos;
 };
 
+const resetForm = async () => {
+  Object.keys(data).forEach((key) => {
+    data[key] = initval[key];
+  });
+
+  const date = new Date();
+  const formattedDate = `${date.getFullYear()}/${pad(
+    date.getMonth() + 1
+  )}/${pad(date.getDate())}`;
+
+  data.pcvdate = formattedDate;
+  data.brcode = get_params().brcode;
+  data.pcvnum = await pcvStore.getPCVNumber(get_params().brcode);
+  data.preparedby = user_details.wname.toUpperCase();
+  data.prepared_pos = user_details.Positn;
+  data.pcvbody = [];
+
+  await getPreviousSignatoriesName();
+};
+
 onMounted(async () => {
   const session_form = SessionStorage.getItem("pcv-form");
   if (session_form) {
     Object.assign(data, session_form);
   } else {
-    const date = new Date();
-    const formattedDate = `${date.getFullYear()}/${pad(
-      date.getMonth() + 1
-    )}/${pad(date.getDate())}`;
-
-    data.pcvdate = formattedDate;
-    data.brcode = get_params().brcode;
-    data.pcvnum = await pcvStore.getPCVNumber(get_params().brcode);
-    data.preparedby = user_details.wname.toUpperCase();
-    data.prepared_pos = user_details.Positn;
-
-    await getPreviousSignatoriesName();
+    await resetForm();
   }
 });
 </script>

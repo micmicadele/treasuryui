@@ -88,6 +88,7 @@ watch(
     outlined
     :class="design"
     :options="options"
+    hint="Type four (4) characters first."
     :label="label"
     use-input
     hide-selected
@@ -112,10 +113,6 @@ watch(
     ]"
     :readonly="readonly"
   >
-    <!-- <template v-if="icon != ''" v-slot:prepend>
-      <q-icon :name="icon" />
-    </template> -->
-
     <template v-slot:no-option>
       <q-item>
         <q-item-section class="text-grey"> No results </q-item-section>
@@ -134,7 +131,7 @@ watch(
     :input-class="fontSize"
     :popup-content-class="fontSize"
     fill-input
-    hint="Type four characters first."
+    hint="Type four (4) characters first."
     input-debounce="0"
     v-model="model[key]"
     :option-label="optionLabel"
@@ -148,10 +145,6 @@ watch(
     :loading="loading"
     :readonly="readonly"
   >
-    <!-- <template v-if="icon != ''" v-slot:prepend>
-      <q-icon :name="icon" />
-    </template> -->
-
     <template v-slot:no-option>
       <q-item>
         <q-item-section class="text-grey"> No results </q-item-section>

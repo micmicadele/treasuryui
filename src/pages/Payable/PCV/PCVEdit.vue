@@ -1,6 +1,7 @@
 <script setup>
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
+import useAuthStore from "src/stores/auth-user/auth-store";
 import PCVForm from "./PCVForm.vue";
 import { useQuasar } from "quasar";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
@@ -8,6 +9,7 @@ import { redirect } from "./constants/route-names";
 import { onMounted, ref, reactive } from "vue";
 import { initval } from "./constants/intialval";
 
+const authStore = useAuthStore();
 const details = reactive({ ...initval });
 const loading = ref(false);
 const $q = useQuasar();
@@ -15,6 +17,8 @@ const pcvStore = usePCVStore();
 const link = redirect();
 const { get_params } = redirect();
 const pcv_id = get_params().id;
+const brcode = get_params().brcode;
+const auth_user = authStore.getSessionStorage();
 
 const form_dialog = reactive({
   show: false,
@@ -32,10 +36,11 @@ const handleUpdate = () => {
 const updatePCV = async () => {
   const formData = {
     ...details,
+    hoacctbrcode: auth_user.brcode == "001" ? true : false,
   };
 
   try {
-    const response = await pcvStore.updatePCV(formData, pcv_id);
+    const response = await pcvStore.updatePCV(formData, brcode, pcv_id);
 
     $q.notify({
       type: "positive",
@@ -55,7 +60,7 @@ const getDetails = async () => {
   loading.value = true;
 
   try {
-    const response = await pcvStore.editPCV(pcv_id);
+    const response = await pcvStore.editPCV(brcode, pcv_id);
     Object.assign(details, response.data);
     details.payto = response.data.payee;
 

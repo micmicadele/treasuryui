@@ -1,14 +1,5 @@
 export const dashboard_column = [
   {
-    name: "No",
-    required: true,
-    label: "No",
-    align: "left",
-    field: "No",
-    format: (val) => `${val}`,
-    sortable: true,
-  },
-  {
     name: "BrLoc",
     required: true,
     label: "Branch",
@@ -72,15 +63,6 @@ export const dashboard_column = [
     sortable: true,
   },
   {
-    name: "status",
-    required: true,
-    label: "Status",
-    align: "left",
-    field: "Status",
-    format: (val) => `${val}`,
-    sortable: true,
-  },
-  {
     name: "action",
     required: true,
     label: "Action",
@@ -90,11 +72,20 @@ export const dashboard_column = [
 
 export const form_column = [
   {
-    name: "No",
+    name: "dvnumber",
     required: true,
-    label: (row) => (row.dvnumber ? "Dv Number" : "Check Number"),
+    label: "DV Number",
     align: "left",
-    field: (row) => (row.dvnumber ? "dvnumber" : "chknumber"),
+    field: "dvnumber",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "checknumber",
+    required: true,
+    label: "Check Number",
+    align: "left",
+    field: "checknumber",
     format: (val) => `${val}`,
     sortable: true,
   },
@@ -108,9 +99,9 @@ export const form_column = [
     sortable: true,
   },
   {
-    name: "DvAmount",
+    name: "DVAmount",
     required: true,
-    label: "Dv Amount",
+    label: "DV Amount",
     align: "left",
     field: "dvamount",
     format: (val) => `${val}`,
@@ -121,7 +112,7 @@ export const form_column = [
     required: true,
     label: "Check Amount",
     align: "left",
-    field: "chckamount",
+    field: "checkamount",
     format: (val) => `${val}`,
     sortable: true,
   },

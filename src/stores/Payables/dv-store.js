@@ -34,6 +34,8 @@ export const useDVStore = defineStore(storeName, () => {
       }
     );
 
+    const { data } = response;
+
     const blob = new Blob([data], { type: "application/pdf" });
     const url = window.URL.createObjectURL(blob);
 
