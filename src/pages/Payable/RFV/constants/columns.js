@@ -102,14 +102,16 @@ export const addColumns = [
     name: "gross",
     required: true,
     label: "Gross",
-    align: /** @type {"left"} */ ("left"),
+    align: "right", // ✅ align right
     field: "gross",
+    format: (val) =>
+      val != null && !isNaN(val) ? Number(val).toFixed(2) : "0.00",
   },
   {
     name: "debit",
     required: true,
     label: "Debit",
-    align: /** @type {"left"} */ ("left"),
+    align: "right", // ✅ align right
     field: "debit",
     format: (val) =>
       val != null && !isNaN(val) ? Number(val).toFixed(2) : "0.00",
@@ -118,7 +120,7 @@ export const addColumns = [
     name: "credit",
     required: true,
     label: "Credit",
-    align: /** @type {"left"} */ ("left"),
+    align: "right", // ✅ align right
     field: "credit",
     format: (val) =>
       val != null && !isNaN(val) ? Number(val).toFixed(2) : "0.00",
@@ -127,7 +129,7 @@ export const addColumns = [
     name: "actions",
     required: true,
     label: "Actions",
-    align: /** @type {"left"} */ ("left"),
+    align: "center",
     field: "actions",
     format: (val) =>
       val != null && !isNaN(val) ? Number(val).toFixed(2) : "0.00",

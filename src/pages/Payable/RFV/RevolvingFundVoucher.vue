@@ -159,11 +159,10 @@ onMounted(async () => {
         <div class="row items-center justify-between full-width">
           <!-- Left: New Button -->
           <q-btn
-            dense
-            flat
-            icon="add"
+            push
             label="New"
-            color="green"
+            icon="add"
+            color="primary"
             @click="routeTo.add_page()"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
@@ -177,7 +176,7 @@ onMounted(async () => {
             <q-input
               dense
               debounce="300"
-              placeholder="Search RFV Number"
+              placeholder="Search"
               outlined
               v-model="filter"
               style="max-width: 250px"

@@ -9,6 +9,7 @@ import { useReportStore } from "src/stores/Payables/rfv-store";
 import { addColumns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
+import SignatoryFilter from "../PCV/components/SignatoryFilter.vue";
 const { warning } = useNotify();
 const Employee = ref([]);
 const allEmployees = ref([]);
@@ -279,7 +280,8 @@ const getSignatories = async () => {
     Employee.value = await getEmployees();
     allEmployees.value = Employee.value;
   }
-
+  Employee.value = await getEmployees();
+  allEmployees.value = Employee.value;
   const signatories = await reportStore.getSignatories(details.value.brcode);
   if (props.label === "Update") {
     details.value.preparedby = signatories.data.preparedby || "";
@@ -477,6 +479,7 @@ onMounted(async () => {
   getDetails();
   getPayTo();
   fillTable();
+  getSignatories();
   filteredAcctDetails.value = acctDetails.value || [];
   const today = new Date();
   if (!details.value.rfvdate) {
@@ -641,173 +644,163 @@ onMounted(async () => {
     </q-form>
   </CardContainer>
   <CardContainer>
-    <q-form class="q-gutter-md" @submit.prevent>
-      <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Accounts</p>
-      <div class="row">
-        <q-select
-          class="col-xs-6 col-md-4 q-pa-sm"
-          label="Paid To"
-          outlined
-          clearable
-          use-input
-          input-debounce="0"
-          option-label="RegName"
-          option-value="RegName"
-          emit-value
-          map-options
-          :options="filteredPaidTo"
-          @filter="filterPaidTo"
-          v-model="newAccount.paidto"
-        />
+    <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Accounts</p>
+    <div class="row">
+      <q-select
+        class="col-xs-6 col-md-4 q-pa-sm"
+        label="Paid To"
+        outlined
+        clearable
+        use-input
+        input-debounce="0"
+        option-label="RegName"
+        option-value="RegName"
+        emit-value
+        map-options
+        :options="filteredPaidTo"
+        @filter="filterPaidTo"
+        v-model="newAccount.paidto"
+      />
 
-        <q-select
-          class="col-xs-6 col-md-4 q-pa-sm"
-          label="Account Code"
-          outlined
-          clearable
-          use-input
-          input-debounce="0"
-          option-label="cde"
-          option-value="cde"
-          emit-value
-          map-options
-          @filter="filterAcct"
-          :options="filteredAcctDetails"
-          v-model="newAccount.accountcode"
-        />
-        <q-input
-          class="col-xs-6 col-md-4 q-pa-sm"
-          outlined
-          readonly=""
-          v-model="newAccount.accountname"
-          label="Account Name"
-        />
-        <q-select
-          class="col-xs-6 col-sm-4 q-pa-sm"
-          label="Particulars"
-          outlined
-          use-input
-          fill-input
-          hide-selected
-          :clearable="true"
-          input-debounce="0"
-          v-model="newAccount.particulars"
-          :options="particularOptions"
-        />
-        <q-select
-          class="col-xs-6 col-sm-2 q-pa-sm"
-          label="Tax"
-          outlined
-          use-input
-          fill-input
-          hide-selected
-          :clearable="true"
-          input-debounce="0"
-          :options="taxOption"
-          v-model="newAccount.atc_code"
-        />
-        <q-input
-          class="col-xs-6 col-sm-2 q-pa-sm"
-          label="Gross"
-          outlined
-          type="number"
-          step="0.01"
-          v-model.number="newAccount.gross"
-          @blur="newAccount.gross = formatDecimal(newAccount.gross)"
-        />
+      <q-select
+        class="col-xs-6 col-md-4 q-pa-sm"
+        label="Account Code"
+        outlined
+        clearable
+        use-input
+        input-debounce="0"
+        option-label="cde"
+        option-value="cde"
+        emit-value
+        map-options
+        @filter="filterAcct"
+        :options="filteredAcctDetails"
+        v-model="newAccount.accountcode"
+      />
+      <q-input
+        class="col-xs-6 col-md-4 q-pa-sm"
+        outlined
+        readonly=""
+        v-model="newAccount.accountname"
+        label="Account Name"
+      />
+      <q-select
+        class="col-xs-6 col-sm-4 q-pa-sm"
+        label="Particulars"
+        outlined
+        use-input
+        fill-input
+        hide-selected
+        :clearable="true"
+        input-debounce="0"
+        v-model="newAccount.particulars"
+        :options="particularOptions"
+      />
+      <q-select
+        class="col-xs-6 col-sm-2 q-pa-sm"
+        label="Tax"
+        outlined
+        use-input
+        fill-input
+        hide-selected
+        :clearable="true"
+        input-debounce="0"
+        :options="taxOption"
+        v-model="newAccount.atc_code"
+      />
+      <q-input
+        class="col-xs-6 col-sm-2 q-pa-sm"
+        label="Gross"
+        outlined
+        type="number"
+        step="0.01"
+        v-model.number="newAccount.gross"
+        @blur="newAccount.gross = formatDecimal(newAccount.gross)"
+      />
 
-        <q-input
-          class="col-xs-6 col-sm-2 q-pa-sm"
-          label="Debit"
-          outlined
-          type="number"
-          step="0.01"
-          v-model.number="newAccount.debit"
-          @blur="newAccount.debit = formatDecimal(newAccount.debit)"
-        />
+      <q-input
+        class="col-xs-6 col-sm-2 q-pa-sm"
+        label="Debit"
+        outlined
+        type="number"
+        step="0.01"
+        v-model.number="newAccount.debit"
+        @blur="newAccount.debit = formatDecimal(newAccount.debit)"
+      />
 
-        <q-input
-          class="col-xs-6 col-sm-2 q-pa-sm"
-          label="Credit"
-          outlined
-          type="number"
-          step="0.01"
-          v-model.number="newAccount.credit"
-          @blur="newAccount.credit = formatDecimal(newAccount.credit)"
-        />
-      </div>
-      <div class="col-xs-12 col-sm-2 q-pa-sm flex justify-end">
-        <q-btn color="primary" icon="add" @click="addDetails" />
-      </div>
+      <q-input
+        class="col-xs-6 col-sm-2 q-pa-sm"
+        label="Credit"
+        outlined
+        type="number"
+        step="0.01"
+        v-model.number="newAccount.credit"
+        @blur="newAccount.credit = formatDecimal(newAccount.credit)"
+      />
+    </div>
+    <div class="col-xs-12 col-sm-2 q-pa-sm flex justify-end">
+      <q-btn color="primary" icon="add" @click="addDetails" />
+    </div>
 
-      <q-table
-        flat
-        bordered
-        :columns="addColumns"
-        row-key="id"
-        :rows="tableData"
-        :rows-per-page-options="[5, 10, 20, 50]"
-        :rows-per-page="10"
-      >
-        <template v-slot:body-cell-actions="props">
-          <q-td align="left">
-            <q-btn
-              color="red"
-              icon="delete"
-              dense
-              flat
-              @click="confirmAction('remove', props)"
-            >
-              <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-                delete row
-              </q-tooltip>
-            </q-btn>
+    <q-table
+      flat
+      hide-bottom
+      bordered
+      :columns="addColumns"
+      row-key="id"
+      :rows="tableData"
+      :loading="loading"
+      :rows-per-page-options="[0]"
+      :pagination="{ rowsPerPage: 0 }"
+      class="q-mt-md q-mb-xl"
+    >
+      <template v-slot:body-cell-actions="props">
+        <q-td align="center">
+          <q-btn
+            color="red"
+            icon="remove_circle"
+            dense
+            flat
+            @click="confirmAction('remove', props)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              remove account
+            </q-tooltip>
+          </q-btn>
+        </q-td>
+      </template>
+
+      <template v-slot:bottom-row>
+        <q-tr>
+          <q-td colspan="6" class="text-bold text-right">TOTAL: </q-td>
+          <q-td width="100px" class="text-right text-bold">
+            {{ totaldebit }}
           </q-td>
-        </template>
 
-        <template v-slot:bottom>
-          <div class="row q-pa-sm items-center justify-end full-width">
-            <div class="text-weight-bold q-mr-md">TOTAL</div>
-            <q-input
-              :model-value="totaldebit"
-              readonly
-              label="Total Debit"
-              outlined
-              dense
-              style="width: 200px; text-align: right"
-              class="q-mr-sm text-weight-bold"
-            />
-            <q-input
-              :model-value="totalcredit"
-              readonly
-              label="Total Credit"
-              outlined
-              dense
-              style="width: 200px; text-align: right"
-              class="q-mr-sm text-weight-bold"
-            />
-          </div>
-        </template>
-      </q-table>
-    </q-form>
-  </CardContainer>
-  <CardContainer>
+          <q-td width="100px" class="text-right text-bold">
+            {{ totalcredit }}
+          </q-td>
+        </q-tr>
+      </template>
+    </q-table>
     <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Signatories</p>
     <div class="row">
       <q-input
-        class="col-xs-6 col-sm-6 q-pa-sm"
+        class="col-xs-12 col-md-3 q-px-sm q-py-md"
         label="Prepared By"
+        :hint="details.preparedpos"
         outlined
         v-model="details.preparedby"
         readonly
       />
 
       <q-select
-        class="col-xs-6 col-sm-6 q-pa-sm"
+        class="col-xs-12 col-md-3 q-px-sm q-py-md"
         label="Checked By"
         outlined
         v-model="details.checkedby"
         :options="Employee"
+        :hint="details.checkedpos"
         option-label="wname"
         option-value="wname"
         use-input
@@ -817,31 +810,48 @@ onMounted(async () => {
         @filter="filterEmpFn"
         emit-value
         map-options
+        @update:model-value="
+          (val) => {
+            const emp = Employee.find((e) => e.wname === val);
+            details.checkedpos = emp ? emp.Positn : '';
+          }
+        "
       />
 
       <q-select
-        class="col-xs-6 col-sm-6 q-pa-sm"
+        class="col-xs-12 col-md-3 q-px-sm q-py-md"
         label="Approved By"
         outlined
         hide-selected
         v-model="details.approvedby"
         :options="Employee"
+        :hint="details.approvedpos"
         option-label="wname"
         option-value="wname"
         use-input
         fill-input
         input-debounce="200"
         @filter="filterEmpFn"
+        @update:model-value="
+          (val) => {
+            const emp = Employee.find((e) => e.wname === val);
+            console.log(emp.Positn);
+
+            details.approvedpos = emp ? emp.Positn : '';
+            console.log(details.approvedbypos);
+          }
+        "
         emit-value
         map-options
       />
 
       <q-select
-        class="col-xs-6 col-sm-6 q-pa-sm"
+        class="col-xs-12 col-md-3 q-px-sm q-py-md"
         label="Audited By"
         outlined
         hide-selected
         v-model="details.auditedby"
+        :hint="details.auditedpos"
         :options="Employee"
         option-label="wname"
         option-value="wname"
@@ -849,6 +859,12 @@ onMounted(async () => {
         fill-input
         input-debounce="200"
         @filter="filterEmpFn"
+        @update:model-value="
+          (val) => {
+            const emp = Employee.find((e) => e.wname === val);
+            details.auditedpos = emp ? emp.Positn : '';
+          }
+        "
         emit-value
         map-options
       />
