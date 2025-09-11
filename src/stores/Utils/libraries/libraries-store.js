@@ -39,6 +39,9 @@ export const useLibrariesStore = defineStore(storeName, () => {
       case "branch-details":
         route = `fetch-branch-details/${formData?.brcode}`;
         break;
+      case "tax-payers":
+        route = `fetch-tax-payers/search-${formData?.search}`;
+        break;
     }
 
     const response = await api.get(`${baseURL}/${route}`);
