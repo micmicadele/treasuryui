@@ -11,12 +11,10 @@ import { getFirstMissingFieldWithLabel } from "src/hooks/requiredField";
 import { useDCMemoStore } from "src/stores/dcmemo-store/dcmemo-store";
 import { useNotify } from "src/hooks/useNotify";
 
-const loading = ref(false);
 const notify = useNotify();
 const dcmemoStore = useDCMemoStore();
 const { get_params } = redirect();
 const { getSessionStorage } = useAuthStore();
-
 const user_details = getSessionStorage();
 const $q = useQuasar();
 const link = redirect();
@@ -68,7 +66,7 @@ const handleSave = () => {
 
 // get signs
 const getPreviousSignatoriesName = async () => {
-  const signs = await dcmemoStore.getPreviousSignatory();
+  const signs = await dcmemoStore.fetchDatas("previous-signatory");
   const { checkedby, approvedby, approvedpos } = signs;
 
   data.checkedby = checkedby;
@@ -120,11 +118,6 @@ onMounted(async () => {
       <PageTitle />
     </div>
 
-    <DCMemoForm
-      :data="data"
-      :action="handleSave"
-      :form_dialog="form_dialog"
-      :pageLoading="loading"
-    />
+    <DCMemoForm :data="data" :action="handleSave" :form_dialog="form_dialog" />
   </PageWrapper>
 </template>

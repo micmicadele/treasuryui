@@ -16,36 +16,94 @@ export const useDCMemoStore = defineStore(storeName, () => {
     return;
   };
 
-  const saveBalance = async (formData) => {
+  const submitForm = async (formData, type) => {
+    let submit_type = "save-dcmemo";
+
+    switch (type) {
+      case "add":
+        submit_type = "save-dcmemo";
+        break;
+      case "update":
+        submit_type = "update-dcmemo";
+        break;
+    }
+
     try {
-      const response = await api.post(`${baseUrl}/save-balance`, formData);
+      const response = await api.post(`${baseUrl}/${submit_type}`, formData);
       return response.data;
     } catch (error) {
-      handleApiError(error, "Error saving balance");
+      handleApiError(error, "Error submitting form");
     }
   };
 
-  const getAdvances = async () => {
+  const fetchDatas = async (endpoint, params = {}) => {
+    let param_url = "";
+    // endpoint can be 'employees', 'previous-signatory', 'branch'
+    switch (endpoint) {
+      case "previous-signatory":
+        break;
+      case "memos":
+        break;
+      case "companies":
+        param_url = `branch-${params.brcode}`;
+        break;
+    }
+
     try {
-      const response = await api.get(`${baseUrl}/advances`);
+      const response = await api.get(`${baseUrl}/${endpoint}/${param_url}`);
       return response.data;
     } catch (error) {
-      handleApiError(error, "Error fetching advances");
+      handleApiError(error, "Error fetching data");
     }
   };
 
-  const getPreviousSignatory = async () => {
+  const dashboard_action = async (id, action) => {
+    // action can be 'approve', 'disapprove', 'cancel'
+    let action_type = "post";
+
+    switch (action) {
+      case "post":
+        action_type = "post";
+        break;
+      case "cancel":
+        action_type = "cancel";
+        break;
+    }
+
     try {
-      const response = await api.get(`${baseUrl}/previous-signatory`);
+      const response = await api.post(`${baseUrl}/${action_type}/${id}`);
       return response.data;
     } catch (error) {
-      handleApiError(error, "Error fetching previous signatory");
+      handleApiError(error, "Error performing action");
+    }
+  };
+
+  const printing = async (id, type) => {
+    let print_type = "print-dcmemo";
+
+    switch (type) {
+      case "dcmemo":
+        print_type = "print-dcmemo";
+        break;
+      case "acknowledgement":
+        print_type = "print-acknowledgement";
+        break;
+    }
+
+    try {
+      const response = await api.get(`${baseUrl}/${print_type}/${id}`, {
+        responseType: "blob",
+      });
+      return response.data;
+    } catch (error) {
+      handleApiError(error, "Error generating print");
     }
   };
 
   return {
-    saveBalance,
-    getAdvances,
-    getPreviousSignatory,
+    submitForm,
+    fetchDatas,
+    printing,
+    dashboard_action,
   };
 });

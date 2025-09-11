@@ -5,7 +5,7 @@ import DialogForm from "src/components/QForms/DialogForm.vue";
 import SignatoryFilter from "./components/SelectFilter.vue";
 import SelectFilter from "./components/SelectFilter.vue";
 import CardContainer from "src/components/CardContainer.vue";
-import { particular_type, ref_type } from "./constants/options";
+import { particular_type } from "./constants/options";
 import { body_columns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import { tempval } from "./constants/initialval";
@@ -13,26 +13,26 @@ import { redirect } from "./constants/route-names";
 import { useDCMemoStore } from "src/stores/dcmemo-store/dcmemo-store";
 import { formatData } from "src/hooks/DataFormatter";
 import { useNotify } from "src/hooks/useNotify";
+import useAuthStore from "src/stores/auth-user/auth-store";
 
-const temp_acctcodes = ref([]);
-const disable_atccodes = ref(true);
 const { ParseCurrency } = formatData();
 const notify = useNotify();
-const company = ref("");
 const temp_val = reactive({ ...tempval });
 const { get_params } = redirect();
-const brcode = get_params().brcode;
 const libStore = useLibraryStore();
 const dcmemoStore = useDCMemoStore();
 const emps = ref([]);
 const rows = ref([]);
-const acctcodes = ref([]);
-const ho_accounts = ref([]);
+const companies = ref([]);
 const loading = ref(false);
 const branches = ref([]);
 const dump_emps = ref([]);
-const focus_gross_field = ref(false);
-const atc_codes = ref([]);
+const dump_companies = ref([]);
+const { getSessionStorage } = useAuthStore();
+const user_details = getSessionStorage();
+const particular = ref(null);
+const monthly_due = ref(null);
+const amount = ref(null);
 
 const props = defineProps({
   data: Object,
@@ -41,12 +41,21 @@ const props = defineProps({
 });
 const { data, action, form_dialog } = toRefs(props);
 
-const dialog = reactive({
-  show: false,
-});
-
 const refTypeOptions = reactive({
   label: "Reference Type",
+  options: [{ label: "DISBURSEMENT VOUCHER" }, { label: "JOURNAL VOUCHER" }],
+  optionClone: [
+    { label: "DISBURSEMENT VOUCHER" },
+    { label: "JOURNAL VOUCHER" },
+  ],
+  optionLabel: "label",
+  optionValue: "label",
+  key: "ref_type",
+  model: data,
+});
+
+const particularOptions = reactive({
+  label: " ",
   options: particular_type,
   optionClone: particular_type,
   optionLabel: "label",
@@ -55,21 +64,11 @@ const refTypeOptions = reactive({
   model: temp_val,
 });
 
-const particularOptions = reactive({
-  label: " ",
-  options: ref_type,
-  optionClone: ref_type,
-  optionLabel: "label",
-  optionValue: "label",
-  key: "particular",
-  model: temp_val,
-});
-
 const nameOptions = reactive({
   label: "Name",
-  options: atc_codes,
-  optionClone: atc_codes,
-  optionLabel: "custome_value",
+  options: emps,
+  optionClone: dump_emps,
+  optionLabel: "wname",
   optionValue: "custome_value",
   key: "name",
   model: data,
@@ -77,11 +76,11 @@ const nameOptions = reactive({
 
 const companyOptions = reactive({
   label: "Paying Company",
-  options: atc_codes,
-  optionClone: atc_codes,
-  optionLabel: "custome_value",
-  optionValue: "custome_value",
-  key: "name",
+  options: companies,
+  optionClone: dump_companies,
+  optionLabel: "BrLoc",
+  optionValue: "BrLoc",
+  key: "company",
   model: data,
 });
 
@@ -116,46 +115,37 @@ const optionApp = reactive({
   model: data,
 });
 
-const handleAcctCodeOnChange = (e) => {
-  const account_details = e.AccountName.split("|");
-  temp_val.acctname = account_details[1];
-  temp_val.acctcode = account_details[0];
-
-  temp_val.paidto = "";
-  temp_val.taxdesc = "";
-  temp_val.purchase_type = "";
-  temp_val.gross = "";
-  temp_val.debit = "";
-  temp_val.credit = "";
+const handleNameOnChange = (e) => {
+  const emp_details = e.custom_value.split("|");
+  data.value.wname = emp_details[0];
+  data.value.empid = emp_details[1];
 };
 
 const handleAddEntry = () => {
-  // Default for EGMPC
-
   if (!temp_val.particular) {
-    notify.showNotify("warning", "Please provide a proper account code!");
-    focus_on.particular = true;
+    notify.showNotify("warning", "Please provide a proper particular!");
+    particular.value.focus();
     return;
   }
   if (temp_val.monthly_due <= 0) {
     notify.showNotify("warning", "Monthly Due?");
-    focus_on.monthly_due = true;
+    monthly_due.value.focus();
     return;
   }
   if (temp_val.amount <= 0) {
     notify.showNotify("warning", "Amount?");
-    focus_on.amount = true;
+    amount.value.focus();
     return;
   }
 
   data.value.body.push({
-    no: body_columns.length + 1,
-    particular: temp_val.particular,
+    no: data.value.body.length + 1,
+    particular: temp_val.particular.label,
     monthly_due: temp_val.monthly_due ?? 0,
     amount: temp_val.amount ?? 0,
   });
 
-  temp_val.particular = "";
+  temp_val.particular = "ADVANCES - AFFIALIATED COMPANIES";
   temp_val.monthly_due = "";
   temp_val.amount = "";
 };
@@ -180,8 +170,15 @@ const totals = computed(() => ({
 }));
 
 onMounted(async () => {
+  const params = {
+    ...user_details,
+  };
+
   dump_emps.value = await libStore.getEmployees();
   emps.value = dump_emps.value;
+
+  dump_companies.value = await dcmemoStore.fetchDatas(`companies`, params);
+  companies.value = dump_companies.value;
 });
 </script>
 <template>
@@ -209,7 +206,7 @@ onMounted(async () => {
               transition-show="scale"
               transition-hide="scale"
             >
-              <q-date v-model="data.pcvdate">
+              <q-date v-model="data.TransDate">
                 <div class="row items-center justify-end">
                   <q-btn v-close-popup label="Close" color="primary" flat />
                 </div>
@@ -222,62 +219,84 @@ onMounted(async () => {
       <q-checkbox
         v-model="temp_val.salary_deduction"
         label="Salary Deduction"
-        class="col-xs-12 col-md-2 q-px-sm q-py-sm text-h6 flex flex-center"
+        class="col-xs-4 col-md-3 q-px-sm q-py-sm text-h6 flex flex-center"
+        @update:model-value="
+          (val) => {
+            if (val && temp_val.credit) {
+              temp_val.credit = false;
+            }
+          }
+        "
       />
       <q-checkbox
         v-model="temp_val.debit"
         label="Debit"
-        class="col-xs-12 col-md-1 q-px-sm q-py-sm text-h6 flex flex-center"
+        class="col-xs-4 col-md-1 q-px-sm q-py-sm text-h6 flex flex-center"
+        @update:model-value="
+          (val) => {
+            if (val) {
+              temp_val.credit = false;
+            }
+          }
+        "
       />
       <q-checkbox
         v-model="temp_val.credit"
         label="Credit"
-        class="col-xs-12 col-md-1 q-px-sm q-py-sm text-h6 flex flex-center"
+        class="col-xs-4 col-md-1 q-px-sm q-py-sm text-h6 flex flex-center"
+        @update:model-value="
+          (val) => {
+            if (val) {
+              temp_val.debit = false;
+              temp_val.salary_deduction = false;
+            }
+          }
+        "
       />
       <SelectFilter
-        design="col-xs-12 col-md-8 q-px-sm q-pt-md q-py-md"
+        design="col-xs-9 col-md-8 q-px-sm q-pt-md q-py-md"
         :optionProps="nameOptions"
-        :action="handleAcctCodeOnChange"
+        :action="handleNameOnChange"
         :single="false"
         :required="false"
         clearable
       />
       <q-input
         outlined
-        class="col-xs-12 col-md-4 q-px-sm q-py-sm q-pt-md"
-        label=" "
+        class="col-xs-3 col-md-4 q-px-sm q-py-sm q-pt-md"
         v-model="data.empid"
         readonly
-      />
+      >
+        <template v-slot:prepend>
+          <p class="q-pt-md text-h6">ID</p>
+        </template>
+      </q-input>
       <SelectFilter
-        design="col-xs-12 col-md-8 q-px-sm q-pt-md q-py-md"
+        design="col-xs-9 col-md-8 q-px-sm q-pt-md q-py-md"
         :optionProps="companyOptions"
-        :action="handleAcctCodeOnChange"
         :single="false"
         :required="false"
         clearable
       />
       <q-input
         outlined
-        class="col-xs-12 col-md-4 q-px-sm q-py-sm q-pt-md"
+        class="col-xs-3 col-md-4 q-px-sm q-py-sm q-pt-md"
         label="Code"
         v-model="data.PayCoBrCode"
         readonly
       />
       <SelectFilter
-        design="col-xs-12 col-md-8 q-px-sm q-pt-md q-py-md"
+        design="col-xs-9 col-md-8 q-px-sm q-pt-md q-py-md"
         :optionProps="refTypeOptions"
-        :action="handleAcctCodeOnChange"
         :single="false"
         :required="false"
         clearable
       />
       <q-input
         outlined
-        class="col-xs-12 col-md-4 q-px-sm q-pt-md q-py-sm"
+        class="col-xs-3 col-md-4 q-px-sm q-pt-md q-py-sm"
         label="No #"
         v-model="data.refno"
-        readonly
       />
     </div>
   </CardContainer>
@@ -285,27 +304,29 @@ onMounted(async () => {
   <CardContainer title="Details">
     <div class="row">
       <SelectFilter
+        ref="particular"
         design="col-xs-12 col-md-6 q-px-sm q-pt-md q-py-md"
         :optionProps="particularOptions"
-        :action="handleAcctCodeOnChange"
         :single="false"
         :required="false"
         clearable
       />
-
       <q-input
+        ref="monthly_due"
         outlined
         class="col-xs-12 col-md-2 q-pa-sm q-pt-md q-py-md"
         label="Monthly Due"
+        type="number"
         v-model="temp_val.monthly_due"
       />
       <q-input
+        ref="amount"
         outlined
         class="col-xs-12 col-md-2 q-pa-sm q-pt-md q-py-md"
+        type="number"
         label="Amount"
         v-model="temp_val.amount"
       />
-
       <div class="col-xs-12 col-md-2 q-pa-sm q-pt-md" align="center">
         <q-btn
           align="right"
@@ -313,13 +334,17 @@ onMounted(async () => {
           color="accent"
           icon="add"
           @click="handleAddEntry"
-        />
+        >
+          <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+            Add Item
+          </q-tooltip>
+        </q-btn>
       </div>
     </div>
 
     <q-table
       :dense="$q.screen.lt.md"
-      :rows="data.pcvbody"
+      :rows="data.body"
       :columns="body_columns"
       row-key="acctcode"
       :loading="loading"
@@ -405,7 +430,11 @@ onMounted(async () => {
     </div>
 
     <div align="right" class="col-xs-12 col-md-12 q-px-sm q-pt-xl">
-      <q-btn color="accent" icon="save" label="save" @click="action" />
+      <q-btn color="accent" icon="save" label="save" @click="action">
+        <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+          Save Memo
+        </q-tooltip>
+      </q-btn>
     </div>
   </CardContainer>
 
