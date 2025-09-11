@@ -63,6 +63,9 @@ export const useDVStore = defineStore(storeName, () => {
       case "cfp":
         route = "fetch-cfp";
         break;
+      case "tax-compute":
+        route = "auto-compute-tax";
+        break;
     }
 
     const response = await api.post(
