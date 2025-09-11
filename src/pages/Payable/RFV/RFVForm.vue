@@ -121,8 +121,7 @@ const addDetails = () => {
     (!newAccount.debit && !newAccount.credit) ||
     !newAccount.paidto ||
     !newAccount.accountcode ||
-    !newAccount.particulars ||
-    !newAccount.atc_code
+    !newAccount.particulars
   ) {
     $q.notify({
       type: "negative",
@@ -131,6 +130,9 @@ const addDetails = () => {
     });
     return;
   }
+
+  if (!details.value.tableData) details.value.tableData = [];
+  if (!details.value.Accounts) details.value.Accounts = [];
 
   const accountEntry = {
     acctcode: newAccount.accountcode,
@@ -223,6 +225,21 @@ const removeRow = (row) => {
 };
 
 const validateDetailsBeforeSave = () => {
+  if (details.value.Accounts.length <= 0) {
+    $q.notify({
+      type: "negative",
+      message: "Please enter account details",
+    });
+    return false;
+  }
+  if (details.value.totaldebit != details.value.totalcredit) {
+    $q.notify({
+      type: "negative",
+      message:
+        "The total Debit and Credit amounts must be equal. Please review your entries.",
+    });
+    return false;
+  }
   // Required fields
   if (!details.value.brcode) {
     $q.notify({ type: "negative", message: "Branch is required" });
@@ -282,7 +299,7 @@ const getPayTo = async () => {
   const response = await reportStore.getPayTo();
   payToList.value = response;
   paidToList.value = response;
-  filteredPayTo.value = response;
+  filteredPayTo.value = response.slice(0, 20);
   return response;
 };
 const getCheckNumber = async (BankName, brcode) => {
@@ -292,33 +309,37 @@ const getCheckNumber = async (BankName, brcode) => {
 const filterPayTo = (val, update) => {
   if (val === "") {
     update(() => {
-      filteredPayTo.value = payToList.value;
+      filteredPayTo.value = payToList.value.slice(0, 20);
     });
     return;
   }
   update(() => {
     const needle = val.toLowerCase();
-    filteredPayTo.value = payToList.value.filter(
-      (option) =>
-        option.RegName.toLowerCase().includes(needle) ||
-        option.TIN1.toLowerCase().includes(needle)
-    );
+    filteredPayTo.value = payToList.value
+      .filter(
+        (item) =>
+          item.RegName.toLowerCase().includes(needle) ||
+          item.TIN1.toLowerCase().includes(needle)
+      )
+      .slice(0, 20);
   });
 };
 const filterPaidTo = (val, update) => {
   if (val === "") {
     update(() => {
-      filteredPaidTo.value = paidToList.value;
+      filteredPaidTo.value = paidToList.value.slice(0, 20);
     });
     return;
   }
   update(() => {
     const needle = val.toLowerCase();
-    filteredPaidTo.value = paidToList.value.filter(
-      (option) =>
-        option.RegName.toLowerCase().includes(needle) ||
-        option.TIN1.toLowerCase().includes(needle)
-    );
+    filteredPaidTo.value = paidToList.value
+      .filter(
+        (option) =>
+          option.RegName.toLowerCase().includes(needle) ||
+          option.TIN1.toLowerCase().includes(needle)
+      )
+      .slice(0, 20);
   });
 };
 watch(
@@ -353,14 +374,16 @@ function filterAcct(val, update) {
       return;
     }
     if (!val) {
-      filteredAcctDetails.value = acctDetails.value;
+      filteredAcctDetails.value = acctDetails.value.slice(0, 20);
     } else {
       const needle = val.toLowerCase();
-      filteredAcctDetails.value = acctDetails.value.filter(
-        (item) =>
-          item.cde.toLowerCase().includes(needle) ||
-          item.nme.toLowerCase().includes(needle)
-      );
+      filteredAcctDetails.value = acctDetails.value
+        .filter(
+          (item) =>
+            item.cde.toLowerCase().includes(needle) ||
+            item.nme.toLowerCase().includes(needle)
+        )
+        .slice(0, 20);
     }
   });
 }
@@ -720,7 +743,11 @@ onMounted(async () => {
       />
     </div>
     <div class="col-xs-12 col-sm-2 q-pa-sm flex justify-end">
-      <q-btn color="primary" icon="add" @click="addDetails" />
+      <q-btn color="primary" icon="add" @click="addDetails">
+        <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+          Add account details
+        </q-tooltip>
+      </q-btn>
     </div>
 
     <q-table
@@ -793,11 +820,16 @@ onMounted(async () => {
         input-debounce="200"
         @filter="filterEmpFn"
         emit-value
+        clearable
         map-options
         @update:model-value="
           (val) => {
-            const emp = Employee.find((e) => e.wname === val);
-            details.checkedbypos = emp.Positn ?? '';
+            if (val === '' || val === null || val === undefined) {
+              details.checkedbypos = '';
+            } else {
+              const emp = Employee.find((e) => e.wname === val);
+              details.checkedbypos = emp.Positn ?? '';
+            }
           }
         "
       />
@@ -809,6 +841,7 @@ onMounted(async () => {
         hide-selected
         v-model="details.approvedby"
         :options="Employee"
+        clearable
         :hint="details.approvedbypos"
         option-label="wname"
         option-value="wname"
@@ -818,11 +851,13 @@ onMounted(async () => {
         @filter="filterEmpFn"
         @update:model-value="
           (val) => {
-            const emp = Employee.find((e) => e.wname === val);
-            console.log(emp.Positn);
-
-            details.approvedbypos = emp.Positn ?? '';
-            console.log(details.approvedbypos);
+            if (val === '' || val === null || val === undefined) {
+              details.approvedbypos = '';
+            } else {
+              const emp = Employee.find((e) => e.wname === val);
+              details.approvedbypos = emp?.Positn ?? '';
+              console.log(details.approvedbypos);
+            }
           }
         "
         emit-value
@@ -833,6 +868,7 @@ onMounted(async () => {
         class="col-xs-12 col-md-3 q-px-sm q-py-md"
         label="Audited By"
         outlined
+        clearable
         hide-selected
         v-model="details.auditedby"
         :hint="details.auditedbypos"
@@ -845,9 +881,13 @@ onMounted(async () => {
         @filter="filterEmpFn"
         @update:model-value="
           (val) => {
-            const emp = Employee.find((e) => e.wname === val);
+            if (val === '' || val === null || val === undefined) {
+              details.auditedbypos = '';
+            } else {
+              const emp = Employee.find((e) => e.wname === val);
 
-            details.auditedbypos = emp.Positn ?? '';
+              details.auditedbypos = emp.Positn ?? '';
+            }
           }
         "
         emit-value
