@@ -8,6 +8,7 @@ import { onMounted, reactive, toRefs, watch } from "vue";
 import { cfp_columns } from "../constants/columns";
 import { formatNumber } from "src/hooks/useDataManipulation";
 import LoadingComponent from "src/components/LoadingComponent.vue";
+import FilterTaxPayer from "src/components/Selector/FilterTaxPayer.vue";
 
 const props = defineProps({
   dialog: Object,
@@ -22,6 +23,7 @@ const $q = useQuasar();
 const utility = reactive({
   brcode: "",
   cfpnum: "",
+  taxpayer: "",
   isEditing: false,
   loading: false,
 });
@@ -30,11 +32,21 @@ const formData = reactive({
   AcctCode: "",
   AcctName: "",
   taxpayer: "",
+  tin: "",
   details: "",
-  tax: "",
+  atc_code: "",
   gross: "",
   Debit: "",
   Credit: "",
+});
+
+const optionTaxPayers = reactive({
+  label: "Taxpayer",
+  filter_by: "name",
+  optionLabel: "custom_value",
+  optionValue: "custom_value",
+  key: "taxpayer",
+  model: utility,
 });
 
 const data = reactive({
@@ -46,6 +58,9 @@ const data = reactive({
   accounts: {
     main: [],
     dump: [],
+  },
+  atc_codes: {
+    main: [],
   },
   cfpDetails: [],
 });
@@ -116,31 +131,37 @@ const findCFP = async () => {
 };
 
 const saveChanges = async () => {
-  if (
-    data.cfpDetails.reduce((a, b) => a + b.Debit, 0) !==
-    data.cfpDetails.reduce((a, b) => a + b.Credit, 0)
-  ) {
-    danger("Total Debit and Credit must be equal.");
-    return;
-  }
-
-  if (data.cfpDetails.length === 0) {
-    danger("No entries to save.");
-    return;
-  }
-
-  utility.loading = true;
-  //save changes
+  console.log(data.cfpDetails.length);
   try {
-    const response = await submitForm({
-      brcode: utility.brcode,
-      cfpnum: utility.cfpnum,
-      newEntries: data.cfpDetails,
-    });
+    if (data.cfpDetails.length === 0) {
+      danger("No entries to save.");
+      return;
+    }
+
+    if (
+      data.cfpDetails.reduce((a, b) => a + b.Debit, 0) !==
+      data.cfpDetails.reduce((a, b) => a + b.Credit, 0)
+    ) {
+      danger("Total Debit and Credit must be equal.");
+      return;
+    }
+
+    utility.loading = true;
+    //save changes
+
+    const response = await submitForm(
+      {
+        brcode: utility.brcode,
+        cfpnum: utility.cfpnum,
+        newEntries: data.cfpDetails,
+      },
+      "save-cfp"
+    );
 
     success(response?.data?.message || "CFP Entries updated successfully.");
-    resetAndCloseForm();
+    resetAndCloseForm("reset");
   } catch (e) {
+    console.log(e);
     danger(e?.response?.data?.message || "Error saving CFP details.");
   }
 
@@ -154,7 +175,6 @@ const manipulateEntry = async (accountCode, action) => {
     data.cfpDetails = data.cfpDetails.filter(
       (item) => item.AcctCode !== accountCode
     );
-
     return;
   }
 
@@ -176,7 +196,7 @@ const manipulateEntry = async (accountCode, action) => {
     formData.Credit = parseFloat(formData.Credit);
   }
 
-  if (formData.AcctName != "") {
+  if (formData.AcctName == "") {
     danger("Please provide the proper account code!");
     return;
   }
@@ -188,7 +208,7 @@ const manipulateEntry = async (accountCode, action) => {
     formData.AcctCode == "01215" ||
     formData.AcctCode == "02115"
   ) {
-    if (formData.tin != "") {
+    if (formData.tin == "") {
       danger("Please provide the tax payer's TIN!");
       return;
     }
@@ -204,6 +224,14 @@ const manipulateEntry = async (accountCode, action) => {
   ) {
     danger("Please provide particulars");
     return;
+  }
+
+  if (formData.AcctCode == "100 500-01") {
+    var lef = formData.atc_code.substring(0, 1);
+    if (lef.toUpperCase() == "W") {
+      danger("You may have selected the wrong tax code!");
+      return;
+    }
   }
 
   if (
@@ -240,10 +268,14 @@ const manipulateEntry = async (accountCode, action) => {
 
     data.cfpDetails[index].Debit += formData.Debit;
     data.cfpDetails[index].Credit += formData.Credit;
-    data.cfpDetails[index].tax += formData.tax;
     data.cfpDetails[index].gross += formData.gross;
   } else {
     data.cfpDetails.push({ ...formData, AcctCode: accountCode });
+
+    Object.keys(formData).forEach((key) => {
+      formData[key] = "";
+    });
+    utility.taxpayer = "";
   }
 
   return;
@@ -295,12 +327,16 @@ watch(
   }
 );
 
-const resetAndCloseForm = (type = "reset") => {
+const resetAndCloseForm = (type) => {
   utility.brcode = "";
   utility.cfpnum = "";
+  Object.keys(formData).forEach((key) => {
+    formData[key] = "";
+  });
   data.cfpDetails = [];
 
-  if (type === "close") {
+  if (type == "close") {
+    utility.isEditing = false;
     dialog.value.show = false;
   }
 };
@@ -313,6 +349,81 @@ watch(
     );
 
     formData.AcctName = account ? account.acctname : "";
+
+    if (formData.AcctName == "VOUCHERS PAYABLE") {
+      let nvp_debit = data.cfpDetails.reduce((a, b) => a + b.Debit, 0);
+      let nvp_credit = data.cfpDetails.reduce((a, b) => a + b.Credit, 0);
+
+      formData.Credit = parseFloat(nvp_debit - nvp_credit);
+    }
+  }
+);
+
+watch(
+  () => formData.gross,
+  (newVal) => {
+    if (formData.AcctCode == "100 500-01") {
+      if (formData.atc_code == "") {
+        return;
+      }
+
+      var lef = formData.atc_code.substring(0, 1);
+      if (lef.toUpperCase() == "W") {
+        danger("You may have selected the wrong tax code!");
+        return;
+      }
+    }
+
+    if (newVal > 0 && formData.atc_code != "") {
+      //compute tax
+      autoComputeTax(formData.atc_code);
+    }
+  }
+);
+
+const autoComputeTax = async (atc) => {
+  if (formData.AcctCode == "200 500-03" || formData.AcctCode == "200 500-04") {
+    var gross = parseFloat(formData.gross);
+    var rate = 0;
+
+    //fetch rate
+    try {
+      const res = await fetchData(
+        { atc_code: atc, tin: formData.tin },
+        "tax-compute"
+      );
+
+      const { data: fetchedData } = res;
+
+      rate = fetchedData?.rate ? fetchedData.rate : 0;
+    } catch (e) {
+      danger("No tax rate found for the selected ATC.");
+      rate = 0;
+    }
+
+    formData.Credit = "";
+    formData.Credit = (gross * (parseFloat(rate) / 100)).toFixed(2);
+  }
+};
+
+watch(
+  () => utility["taxpayer"],
+  (newVal) => {
+    if (!newVal) {
+      formData["taxpayer"] = "";
+      formData["details"] = "";
+      formData["tin"] = "";
+      utility.taxpayer = "";
+      formData["atc_code"] = "";
+      data.atc_codes.main = [];
+      return;
+    }
+
+    const taxpayers = newVal;
+    console.log(taxpayers?.atc_code);
+    data.atc_codes.main = taxpayers?.atc_code || [];
+    formData["taxpayer"] = taxpayers ? taxpayers.RegName : "";
+    formData["tin"] = taxpayers ? taxpayers.TIN : "";
   }
 );
 
@@ -331,7 +442,7 @@ onMounted(() => {
           flat
           round
           color="red"
-          @click="confirmAction('close')"
+          @click="confirmAction({}, 'close')"
           class="absolute-top-right q-ma-md"
         />
         <span class="q-ml-sm text-h6"
@@ -427,12 +538,12 @@ onMounted(() => {
               :display-value="formData.AcctName"
             />
 
-            <q-input
-              dense
-              outlined
-              class="col-xs-12 col-md-2"
-              label="Taxpayer"
-              v-model="formData.taxpayer"
+            <FilterTaxPayer
+              design="col-xs-12 col-md-2"
+              :optionProps="optionTaxPayers"
+              :single="false"
+              :required="false"
+              clearable
             />
             <q-select
               dense
@@ -440,35 +551,34 @@ onMounted(() => {
               clearable
               fill-input
               hide-selected
+              use-input
               class="col-xs-12 col-md-1"
               v-model="formData.details"
               :options="[
-                {
-                  label: 'CAPITAL GOODS',
-                  value: 'CAPITAL GOODS',
-                },
-                {
-                  label: 'GOODS OTHER THAN CAPITAL GOODS',
-                  value: 'GOODS OTHER THAN CAPITAL GOODS',
-                },
-                { label: 'SERVICES', value: 'SERVICES' },
+                'CAPITAL GOODS',
+                'GOODS OTHER THAN CAPITAL GOODS',
+                'SERVICES',
               ]"
-              option-label="label"
-              option-value="value"
-              emit-value
-              map-options
               label="Purchase Type"
-              :null-value="null"
             />
-            <q-input
-              dense
-              outlined
-              class="col-xs-12 col-md-1"
-              type="number"
-              step="any"
-              label="Tax"
-              v-model="formData.tax"
+
+            <input
+              list="atc_codes"
+              v-model="formData.atc_code"
+              class="col-xs-12 col-md-1 text-h6"
+              placeholder="Tax"
             />
+
+            <datalist id="atc_codes">
+              <option
+                v-for="item in data['atc_codes'].main"
+                :key="item.value || item"
+                :value="item.value || item"
+              >
+                {{ item.label || item }}
+              </option>
+            </datalist>
+
             <q-input
               dense
               outlined
@@ -597,7 +707,7 @@ onMounted(() => {
               icon="save"
               label="Save Changes"
               color="primary"
-              @click="confirmAction('save')"
+              @click="confirmAction({}, 'save')"
             />
           </div>
         </CardContainer>
