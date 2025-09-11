@@ -23,6 +23,20 @@ const ParseCurrency = (num) => {
   return formatter.format(num);
 };
 
+export const formatNumber = (num) => {
+  if (
+    num === undefined ||
+    num === NaN ||
+    num === "" ||
+    num === undefined ||
+    typeof num === NaN
+  )
+    return `0.00`;
+
+  //convert to 2 decimals
+  return parseFloat(num).toFixed(2);
+};
+
 export const truncateData = (content, limiter) => {
   if (content.length > limiter) {
     const truncatedContent = content.slice(0, limiter);

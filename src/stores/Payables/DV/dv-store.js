@@ -60,6 +60,9 @@ export const useDVStore = defineStore(storeName, () => {
       case "dv-detail":
         route = "fetch-dv-details";
         break;
+      case "cfp":
+        route = "fetch-cfp";
+        break;
     }
 
     const response = await api.post(
@@ -82,6 +85,9 @@ export const useDVStore = defineStore(storeName, () => {
     switch (type) {
       case "save-dv":
         route = "save-dv";
+        break;
+      case "save-cfp":
+        route = "update-cfp";
         break;
       case "cancel-dv":
         route = "cancel-dv";
