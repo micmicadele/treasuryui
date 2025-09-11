@@ -58,6 +58,7 @@ const setModel = (val) => {
   <q-select
     v-if="required"
     outlined
+    clearable
     :class="design"
     :options="options"
     :label="label"
@@ -97,7 +98,8 @@ const setModel = (val) => {
 
   <q-select
     v-else
-    filled
+    outlined
+    clearable
     :class="design"
     :options="options"
     :label="label"

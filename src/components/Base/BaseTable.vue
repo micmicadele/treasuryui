@@ -11,6 +11,7 @@ defineProps({
   hideBottom: { type: Boolean, default: false },
   flat: { type: Boolean, default: false },
   bordered: { type: Boolean, default: false },
+  hasFilter: { type: Boolean, default: true },
 });
 
 const statusMap = {
@@ -44,18 +45,20 @@ const filter = ref("");
   >
     <template v-slot:top>
       <slot name="top" />
-      <q-space />
-      <q-input
-        borderless
-        dense
-        debounce="300"
-        v-model="filter"
-        placeholder="Search"
-      >
-        <template v-slot:append>
-          <q-icon name="search" />
-        </template>
-      </q-input>
+      <template v-if="hasFilter">
+        <q-space />
+        <q-input
+          borderless
+          dense
+          debounce="300"
+          v-model="filter"
+          placeholder="Search"
+        >
+          <template v-slot:append>
+            <q-icon name="search" />
+          </template>
+        </q-input>
+      </template>
       <slot name="filter" />
     </template>
     <template v-slot:body-cell="props">

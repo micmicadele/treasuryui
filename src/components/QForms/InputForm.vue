@@ -52,8 +52,26 @@ const { model, id, label, design, required } = toRefs(props);
 </script>
 <template>
   <q-input
+    v-if="type == 'date'"
+    clearable
+    outlined
+    :class="design"
+    v-model="model[id]"
+    mask="####-##-##"
+    :label="label"
+  >
+    <template v-slot:append>
+      <q-icon name="event" class="cursor-pointer">
+        <q-popup-proxy transition-show="scale" transition-hide="scale">
+          <q-date v-model="model[id]" mask="YYYY-MM-DD" />
+        </q-popup-proxy>
+      </q-icon>
+    </template>
+  </q-input>
+
+  <q-input
     :type="type"
-    v-if="required"
+    v-else-if="required"
     outlined
     :class="design"
     :label="label"
@@ -65,7 +83,7 @@ const { model, id, label, design, required } = toRefs(props);
     :rules="[(val) => (val && val.length > 0) || `${label} is Required`]"
     :readonly="readonly"
   >
-    <template v-slot:prepend>
+    <template v-slot:prepend v-if="icon != ''">
       <q-icon :name="icon" />
     </template>
   </q-input>
@@ -80,7 +98,7 @@ const { model, id, label, design, required } = toRefs(props);
     :readonly="readonly"
     popup-content-class="text-h6"
   >
-    <template v-slot:prepend>
+    <template v-slot:prepend v-if="icon != ''">
       <q-icon :name="icon" />
     </template>
   </q-input>

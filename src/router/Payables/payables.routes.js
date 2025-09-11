@@ -178,5 +178,16 @@ export const payables = {
       },
       component: () => import("pages/Payable/AL/ALPage.vue"),
     },
+    {
+      path: "al/:rfvnum/:brcode",
+      name: "treasury-route-al-add",
+      meta: {
+        role: "treasury",
+        show: false,
+        title: "Advances Liquidation",
+        NavCode: "002-05",
+      },
+      component: () => import("pages/Payable/AL/ALAdd.vue"),
+    },
   ],
 };

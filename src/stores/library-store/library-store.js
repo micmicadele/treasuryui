@@ -23,6 +23,11 @@ export const useLibraryStore = defineStore("library-store", () => {
     return [];
   };
 
+  const getTaxPayers = async () => {
+    const { data } = await api.get(`${baseUrl}/fetch-all-taxpayers`);
+    return data;
+  };
+
   const getBranches = async () => {
     const response = await api.get(`${baseUrl}/all-branch`);
     if (response.status === 200) {
@@ -31,5 +36,5 @@ export const useLibraryStore = defineStore("library-store", () => {
     return [];
   };
 
-  return { getEmployees, getBranches, getCOA };
+  return { getEmployees, getBranches, getCOA, getTaxPayers };
 });

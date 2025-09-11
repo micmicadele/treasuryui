@@ -1,0 +1,89 @@
+<script setup>
+import BaseButton from "src/components/Base/BaseButton.vue";
+import InputForm from "src/components/QForms/InputForm.vue";
+import ModalView from "src/components/QForms/ModalView.vue";
+import { useALStore } from "src/stores/Payables/al-store";
+import { useInitialData } from "../composable/useInitialData";
+import { redirect } from "../constants/route-names";
+import { useNotify } from "src/hooks/useNotify";
+
+defineProps({ dialog: Object });
+
+const { branch, select } = useInitialData();
+
+const { add_page } = redirect();
+const { pageLoading, showNotify } = useNotify();
+const { checkIfValid } = useALStore();
+const emits = defineEmits(["close"]);
+
+const handleRedirect = async () => {
+  try {
+    pageLoading(true);
+    const response = await checkIfValid(select);
+    const { message, status } = response;
+    pageLoading(false);
+
+    if (status === 401) return showNotify("negative", message);
+    return add_page(select);
+  } catch (e) {
+    console.log(e);
+    pageLoading(false);
+  }
+};
+</script>
+
+<template>
+  <ModalView :modal-data="dialog" :fullWidth="false" :full-height="false">
+    <template #head>
+      <div class="row q-gutter-md">
+        <span
+          class="col-9"
+          style="color: white; font-weight: bold; align-content: center"
+        >
+          Advances Liquiditaion
+        </span>
+        <BaseButton
+          :round="true"
+          color="red"
+          dense="col"
+          icon="close"
+          @click="() => emits('close')"
+        />
+      </div>
+    </template>
+    <template #body>
+      <div class="row">
+        <InputForm
+          icon=""
+          :model="select"
+          id="rfvnum"
+          label="RFV Number:"
+          design="col-xs-12 col-md-6 q-pa-xs"
+        />
+        <q-select
+          outlined
+          clearable
+          class="col-xs-12 col-md-6 q-pa-xs"
+          v-model="select.brcode"
+          :options="branch"
+          option-label="label"
+          option-value="value"
+          emit-value
+          map-options
+          label="Branch"
+          :null-value="null"
+        />
+      </div>
+      <div align="right">
+        <BaseButton
+          align="right"
+          :flat="false"
+          label="select"
+          design="q-px-sm q-py-xs"
+          icon="search"
+          @click="handleRedirect"
+        />
+      </div>
+    </template>
+  </ModalView>
+</template>

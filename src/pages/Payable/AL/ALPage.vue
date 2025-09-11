@@ -4,13 +4,14 @@ import BaseTable from "src/components/Base/BaseTable.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import TableFilter from "./components/TableFilter.vue";
+import RedirectDialog from "./components/RedirectDialog.vue";
 import { useInitialData } from "./composable/useInitialData";
 import { useALStore } from "src/stores/Payables/al-store";
 import { useNotify } from "src/hooks/useNotify";
-import { watchEffect } from "vue";
+import { onMounted, watchEffect } from "vue";
 import { dashboard_column } from "./constants/columns";
 
-const { branch, filter, rows } = useInitialData();
+const { branch, filter, rows, dialog } = useInitialData();
 const { getDashboard, printAL } = useALStore();
 const { pageLoading } = useNotify();
 
@@ -24,6 +25,10 @@ const handlePrint = async (row) => {
   }
 };
 
+onMounted(() => {
+  branch.value.push({ value: "1234", label: "All Branches" });
+});
+
 watchEffect(async () => {
   if (filter.datefrom != "" && filter.dateto != "") {
     rows.value = await getDashboard(filter);
@@ -34,6 +39,16 @@ watchEffect(async () => {
 <template>
   <PageContainer>
     <BaseTable :rows="rows" :columns="dashboard_column">
+      <template #top>
+        <BaseButton
+          push
+          :flat="false"
+          :dense="false"
+          label="New"
+          icon="add"
+          @click="() => (dialog.show = true)"
+        />
+      </template>
       <template #filter>
         <BaseTableFilter>
           <TableFilter :filter="filter" :branch="branch" />
@@ -49,4 +64,6 @@ watchEffect(async () => {
       </template>
     </BaseTable>
   </PageContainer>
+
+  <RedirectDialog :dialog="dialog" @close="() => (dialog.show = false)" />
 </template>

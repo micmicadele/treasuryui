@@ -20,6 +20,28 @@ export const useALStore = defineStore("alStore", () => {
     }
   };
 
+  const getCOA = async (brcode) => {
+    const { data } = await api.get(`al/coa/${brcode}`);
+    return data;
+  };
+
+  const checkIfValid = async (formdata) => {
+    const { rfvnum, brcode } = formdata;
+    const { data } = await api.get(`al/check/${rfvnum}/${brcode}`);
+    return data;
+  };
+
+  const getInitialData = async (formdata) => {
+    const { rfvnum, brcode } = formdata;
+    const { data } = await api.get(`al/initial-data/${rfvnum}/${brcode}`);
+    return data;
+  };
+
+  const getParticulars = async () => {
+    const { data } = await api.get(`al/particulars`);
+    return data;
+  };
+
   const printAL = async (formdata) => {
     const { request } = await api.get(`al/print-data`, {
       params: formdata,
@@ -36,5 +58,13 @@ export const useALStore = defineStore("alStore", () => {
     return data;
   };
 
-  return { getDashboard, printAL, saveForm };
+  return {
+    checkIfValid,
+    getCOA,
+    getDashboard,
+    getInitialData,
+    getParticulars,
+    printAL,
+    saveForm,
+  };
 });
