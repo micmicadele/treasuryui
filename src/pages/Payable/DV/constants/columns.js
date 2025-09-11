@@ -1,5 +1,5 @@
 import { makeDateFirstMonth } from "src/hooks/useDateFormat";
-
+import { formatNumber } from "src/hooks/useDataManipulation";
 export const bal_columns = [
   {
     name: "dvnumber",
@@ -80,6 +80,85 @@ export const form_columns = [
     format: (val) => ` ${val ?? "-"}`,
   },
 
+  {
+    name: "action",
+    required: true,
+    label: "Action",
+    align: "center",
+    field: "action",
+    sortable: false,
+  },
+];
+
+export const cfp_columns = [
+  {
+    name: "AcctCode",
+    required: true,
+    label: "Code",
+    align: "left",
+    field: "AcctCode",
+    sortable: false,
+  },
+  {
+    name: "AcctName",
+    required: true,
+    label: "Account",
+    align: "left",
+    field: "AcctName",
+    sortable: false,
+  },
+  {
+    name: "taxpayer",
+    required: true,
+    label: "Taxpayer",
+    align: "left",
+    field: "taxpayer",
+    sortable: false,
+  },
+  {
+    name: "details",
+    required: true,
+    label: "Purchase Type",
+    align: "left",
+    field: "details",
+    sortable: false,
+  },
+  {
+    name: "atc_code",
+    required: true,
+    label: "ATC Code",
+    align: "left",
+    field: "atc_code",
+    sortable: false,
+  },
+  {
+    name: "gross",
+    required: true,
+    label: "Gross",
+    align: "right",
+    field: "gross",
+    sortable: false,
+    format: (val) => ` ${val != 0 ? formatNumber(val) : "-"}`,
+  },
+
+  {
+    name: "Debit",
+    required: true,
+    label: "Debit",
+    align: "right",
+    field: "Debit",
+    sortable: false,
+    format: (val) => ` ${val != 0 ? formatNumber(val) : "-"}`,
+  },
+  {
+    name: "Credit",
+    required: true,
+    label: "Credit",
+    align: "right",
+    field: "Credit",
+    sortable: false,
+    format: (val) => ` ${val != 0 ? formatNumber(val) : "-"}`,
+  },
   {
     name: "action",
     required: true,

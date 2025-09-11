@@ -1,52 +1,86 @@
 <script setup>
+import { useQuasar } from "quasar";
 import CardContainer from "src/components/CardContainer.vue";
+import { useNotify } from "src/hooks/useNotify";
 import { useDVStore } from "src/stores/Payables/DV/dv-store";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
-import { onMounted, reactive, toRefs } from "vue";
+import { onMounted, reactive, toRefs, watch } from "vue";
+import { cfp_columns } from "../constants/columns";
+import { formatNumber } from "src/hooks/useDataManipulation";
+import LoadingComponent from "src/components/LoadingComponent.vue";
 
 const props = defineProps({
   dialog: Object,
 });
 
-const { fetchData } = useDVStore();
+const { fetchData, submitForm } = useDVStore();
+const { success, danger } = useNotify();
 const { fetchLibrary } = useLibrariesStore();
 const { dialog } = toRefs(props);
+const $q = useQuasar();
 
 const utility = reactive({
   brcode: "",
   cfpnum: "",
+  isEditing: false,
   loading: false,
+});
+
+const formData = reactive({
+  AcctCode: "",
+  AcctName: "",
+  taxpayer: "",
+  details: "",
+  tax: "",
+  gross: "",
+  Debit: "",
+  Credit: "",
 });
 
 const data = reactive({
   rows: [],
-  branches: [],
-  dump_branches: [],
-  cfpDetails: {},
+  branches: {
+    main: [],
+    dump: [],
+  },
+  accounts: {
+    main: [],
+    dump: [],
+  },
+  cfpDetails: [],
 });
 
 //for select filter
-const filterFn = (val, update, abort) => {
+const filterFn = (val, update, abort, type, key, secondaryKey) => {
   update(() => {
     const needle = val.toLocaleLowerCase();
-    data.branches = data.dump_branches.filter(
-      (v) =>
-        v["branch_location"].toLocaleLowerCase().indexOf(needle) > -1 ||
-        v["branch_code"].toLocaleLowerCase().indexOf(needle) > -1
-    );
+    const normalizedNeedle = String(needle).toLowerCase();
+
+    data[type].main = data[type].dump.filter((v) => {
+      const primaryVal = v[key] ? String(v[key]).toLowerCase() : "";
+      const secondaryVal =
+        secondaryKey && v[secondaryKey]
+          ? String(v[secondaryKey]).toLowerCase()
+          : "";
+
+      return (
+        primaryVal.includes(normalizedNeedle) ||
+        (secondaryKey && secondaryVal.includes(normalizedNeedle))
+      );
+    });
   });
 };
 
-const getDetails = async () => {
+const getDetails = async (type) => {
   utility.loading = true;
   try {
-    const res = await fetchLibrary({}, "branches");
+    const res = await fetchLibrary({ brcode: utility?.brcode }, type);
 
-    const { data: brData } = res;
+    const { data: FetchedData } = res;
 
-    data.branches = data.dump_branches = brData;
+    data[type].main = data[type].dump = FetchedData;
   } catch (e) {
-    data.branches = data.dump_branches = [];
+    data[type].main = data[type].dump = [];
   }
 
   utility.loading = false;
@@ -54,6 +88,7 @@ const getDetails = async () => {
 
 const findCFP = async () => {
   if (!utility.brcode || !utility.cfpnum) {
+    danger("Please fill up all required fields.");
     return;
   }
 
@@ -65,28 +100,224 @@ const findCFP = async () => {
         brcode: utility.brcode,
         cfpnum: utility.cfpnum,
       },
-      "cfp-details"
+      "cfp"
     );
 
     const { data: cfpData } = res;
 
+    utility.isEditing = true;
     data.cfpDetails = cfpData;
   } catch (e) {
-    data.cfpDetails = {};
+    data.cfpDetails = [];
+    danger(e?.response?.data?.message || "Error fetching CFP details.");
   }
 
   utility.loading = false;
 };
 
-const resetAndCloseForm = () => {
-  utility.brcode = "";
-  utility.cfpnum = "";
-  data.cfpDetails = {};
-  dialog.value.show = false;
+const saveChanges = async () => {
+  if (
+    data.cfpDetails.reduce((a, b) => a + b.Debit, 0) !==
+    data.cfpDetails.reduce((a, b) => a + b.Credit, 0)
+  ) {
+    danger("Total Debit and Credit must be equal.");
+    return;
+  }
+
+  if (data.cfpDetails.length === 0) {
+    danger("No entries to save.");
+    return;
+  }
+
+  utility.loading = true;
+  //save changes
+  try {
+    const response = await submitForm({
+      brcode: utility.brcode,
+      cfpnum: utility.cfpnum,
+      newEntries: data.cfpDetails,
+    });
+
+    success(response?.data?.message || "CFP Entries updated successfully.");
+    resetAndCloseForm();
+  } catch (e) {
+    danger(e?.response?.data?.message || "Error saving CFP details.");
+  }
+
+  utility.loading = false;
+  return;
 };
 
+const manipulateEntry = async (accountCode, action) => {
+  //remove entry
+  if (action === "remove") {
+    data.cfpDetails = data.cfpDetails.filter(
+      (item) => item.AcctCode !== accountCode
+    );
+
+    return;
+  }
+
+  if (formData.gross <= 0) {
+    formData.gross = 0;
+  } else {
+    formData.gross = parseFloat(formData.gross);
+  }
+
+  if (formData.Debit <= 0) {
+    formData.Debit = 0;
+  } else {
+    formData.Debit = parseFloat(formData.Debit);
+  }
+
+  if (formData.Credit <= 0) {
+    formData.Credit = 0;
+  } else {
+    formData.Credit = parseFloat(formData.Credit);
+  }
+
+  if (formData.AcctName != "") {
+    danger("Please provide the proper account code!");
+    return;
+  }
+
+  if (
+    formData.AcctCode == "100 500-01" ||
+    formData.AcctCode == "200 500-03" ||
+    formData.AcctCode == "200 500-04" ||
+    formData.AcctCode == "01215" ||
+    formData.AcctCode == "02115"
+  ) {
+    if (formData.tin != "") {
+      danger("Please provide the tax payer's TIN!");
+      return;
+    }
+  }
+
+  if (
+    (formData.AcctCode == "100 500-01" ||
+      formData.AcctCode == "200 500-03" ||
+      formData.AcctCode == "200 500-01" ||
+      formData.AcctCode == "01215" ||
+      formData.AcctCode == "02115") &&
+    formData.details == ""
+  ) {
+    danger("Please provide particulars");
+    return;
+  }
+
+  if (
+    (formData.AcctCode == "100 500-01" ||
+      formData.AcctCode == "200 500-03" ||
+      formData.AcctCode == "200 500-04" ||
+      formData.AcctCode == "01215" ||
+      formData.AcctCode == "02115") &&
+    (formData.gross <= 0 || isNaN(formData.gross))
+  ) {
+    danger("Please provide gross amount!");
+    return;
+  }
+
+  if (formData.Debit > 0 && formData.Credit > 0) {
+    danger("Do not enter values for both debit and credit in one record!");
+    return;
+  }
+
+  if (formData.Debit <= 0 && formData.Credit <= 0) {
+    danger("Please enter a value for either debit or credit!");
+    return;
+  }
+
+  //add entry (check if exists first then add amounts)
+  const exists = data.cfpDetails.find((item) => item.AcctCode === accountCode);
+
+  if (exists) {
+    const index = data.cfpDetails.indexOf(exists);
+
+    if (index === -1) {
+      return;
+    }
+
+    data.cfpDetails[index].Debit += formData.Debit;
+    data.cfpDetails[index].Credit += formData.Credit;
+    data.cfpDetails[index].tax += formData.tax;
+    data.cfpDetails[index].gross += formData.gross;
+  } else {
+    data.cfpDetails.push({ ...formData, AcctCode: accountCode });
+  }
+
+  return;
+};
+
+const confirmAction = (params, action) => {
+  $q.dialog({
+    title: "Confirm Action",
+    message: `Are you sure?`,
+    cancel: true,
+    persistent: true,
+    ok: {
+      push: true,
+      label: "Yes",
+      color: "green",
+    },
+  }).onOk(() => {
+    switch (action) {
+      case "fetch":
+        findCFP();
+        break;
+      case "save":
+        saveChanges();
+        break;
+      case "remove":
+        manipulateEntry(params, "remove");
+        break;
+      case "add":
+        manipulateEntry(params, "add");
+        break;
+      case "close":
+        resetAndCloseForm("close");
+        break;
+    }
+  });
+};
+
+watch(
+  () => [utility.brcode, utility.cfpnum],
+  () => {
+    data.cfpDetails = [];
+    utility.isEditing = false;
+
+    if (utility.brcode) {
+      getDetails("accounts");
+    } else {
+      data["accounts"].main = data["accounts"].dump = [];
+    }
+  }
+);
+
+const resetAndCloseForm = (type = "reset") => {
+  utility.brcode = "";
+  utility.cfpnum = "";
+  data.cfpDetails = [];
+
+  if (type === "close") {
+    dialog.value.show = false;
+  }
+};
+
+watch(
+  () => formData.AcctCode,
+  (newVal) => {
+    const account = data["accounts"].main.find(
+      (item) => item.acctcode === newVal
+    );
+
+    formData.AcctName = account ? account.acctname : "";
+  }
+);
+
 onMounted(() => {
-  getDetails();
+  getDetails("branches");
 });
 </script>
 <template>
@@ -100,7 +331,7 @@ onMounted(() => {
           flat
           round
           color="red"
-          @click="resetAndCloseForm"
+          @click="confirmAction('close')"
           class="absolute-top-right q-ma-md"
         />
         <span class="q-ml-sm text-h6"
@@ -120,8 +351,18 @@ onMounted(() => {
               class="col-xs-12 col-md-5"
               v-model="utility.brcode"
               use-input
-              @filter="filterFn"
-              :options="data.branches"
+              @filter="
+                (val, update, abort) =>
+                  filterFn(
+                    val,
+                    update,
+                    abort,
+                    'branches',
+                    'branch_location',
+                    'branch_code'
+                  )
+              "
+              :options="data['branches'].main"
               option-label="branch_location"
               option-value="branch_code"
               emit-value
@@ -144,11 +385,225 @@ onMounted(() => {
               icon="search"
               label="Find"
               color="primary"
-              @click="findCFP"
+              @click="confirmAction(null, 'fetch')"
+            />
+          </div>
+        </CardContainer>
+      </q-card-section>
+
+      <q-card-section
+        v-if="data.cfpDetails.length > 0 || utility.isEditing"
+        class="q-pt-none"
+      >
+        <CardContainer>
+          <p class="text-weight-bold">Add New Entry</p>
+          <div class="row q-gutter-md justify-center">
+            <q-select
+              dense
+              outlined
+              clearable
+              fill-input
+              hide-selected
+              class="col-xs-12 col-md-3"
+              v-model="formData.AcctCode"
+              use-input
+              @filter="
+                (val, update, abort) =>
+                  filterFn(
+                    val,
+                    update,
+                    abort,
+                    'accounts',
+                    'acctcode',
+                    'acctname'
+                  )
+              "
+              :options="data['accounts'].main"
+              option-label="custom_value"
+              option-value="acctcode"
+              emit-value
+              map-options
+              label="Select Account"
+              :display-value="formData.AcctName"
+            />
+
+            <q-input
+              dense
+              outlined
+              class="col-xs-12 col-md-2"
+              label="Taxpayer"
+              v-model="formData.taxpayer"
+            />
+            <q-select
+              dense
+              outlined
+              clearable
+              fill-input
+              hide-selected
+              class="col-xs-12 col-md-1"
+              v-model="formData.details"
+              :options="[
+                {
+                  label: 'CAPITAL GOODS',
+                  value: 'CAPITAL GOODS',
+                },
+                {
+                  label: 'GOODS OTHER THAN CAPITAL GOODS',
+                  value: 'GOODS OTHER THAN CAPITAL GOODS',
+                },
+                { label: 'SERVICES', value: 'SERVICES' },
+              ]"
+              option-label="label"
+              option-value="value"
+              emit-value
+              map-options
+              label="Purchase Type"
+              :null-value="null"
+            />
+            <q-input
+              dense
+              outlined
+              class="col-xs-12 col-md-1"
+              type="number"
+              step="any"
+              label="Tax"
+              v-model="formData.tax"
+            />
+            <q-input
+              dense
+              outlined
+              class="col-xs-12 col-md-1"
+              type="number"
+              step="any"
+              label="Gross"
+              v-model="formData.gross"
+            />
+            <q-input
+              dense
+              outlined
+              class="col-xs-12 col-md-1"
+              type="number"
+              step="any"
+              label="Debit"
+              :disable="formData.Credit > 0"
+              v-model="formData.Debit"
+            />
+            <q-input
+              dense
+              outlined
+              class="col-xs-12 col-md-1"
+              type="number"
+              step="any"
+              label="Credit"
+              :disable="formData.Debit > 0"
+              v-model="formData.Credit"
+            />
+            <!-- button -->
+            <q-btn
+              dense
+              icon="add_circle"
+              color="primary"
+              class="col-xs-12 col-md-1"
+              @click="confirmAction(formData.AcctCode, 'add')"
+            >
+              <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+                Add Account
+              </q-tooltip>
+            </q-btn>
+          </div>
+
+          <q-table
+            title="Account Entries"
+            :dense="$q.screen.lt.md"
+            :rows="data.cfpDetails"
+            flat
+            :columns="cfp_columns"
+            row-key="acctcode"
+            :loading="utility.loading"
+            :rows-per-page-options="[0]"
+            :pagination="{ rowsPerPage: 0 }"
+            no-data-label="No Records available."
+            class="q-mt-md q-mb-xl"
+            hide-bottom
+          >
+            <template v-slot:body-cell-action="props">
+              <q-td :props="props" align="center">
+                <q-btn
+                  color="red"
+                  icon="remove_circle"
+                  dense
+                  flat
+                  @click="confirmAction(props.row.AcctCode, 'remove')"
+                >
+                  <q-tooltip
+                    content-class="bg-grey-9 text-white"
+                    :offset="[5, 5]"
+                  >
+                    Remove Account
+                  </q-tooltip>
+                </q-btn>
+              </q-td>
+            </template>
+
+            <template v-slot:body-cell-details="props">
+              <q-td :props="props">
+                {{
+                  props.row.AcctCode == "200 500-03" ||
+                  props.row.AcctCode == "200 500-01"
+                    ? props.row.details
+                    : ""
+                }}
+              </q-td>
+            </template>
+
+            <template v-slot:body-cell-atc_code="props">
+              <q-td :props="props">
+                {{
+                  props.row.AcctCode == "200 500-03" ||
+                  props.row.AcctCode == "200 500-04"
+                    ? props.row.atc_code
+                    : ""
+                }}
+              </q-td>
+            </template>
+
+            <template v-slot:bottom-row>
+              <q-tr>
+                <q-td colspan="6" class="text-bold text-right">TOTAL: </q-td>
+
+                <q-td width="100px" class="text-right text-bold">
+                  {{
+                    formatNumber(
+                      data.cfpDetails.reduce((a, b) => a + b.Debit, 0)
+                    )
+                  }}</q-td
+                >
+
+                <q-td width="100px" class="text-right text-bold">
+                  {{
+                    formatNumber(
+                      data.cfpDetails.reduce((a, b) => a + b.Credit, 0)
+                    )
+                  }}</q-td
+                >
+
+                <q-td width="100px" class="text-right"> </q-td>
+              </q-tr>
+            </template>
+          </q-table>
+
+          <div align="right">
+            <q-btn
+              icon="save"
+              label="Save Changes"
+              color="primary"
+              @click="confirmAction('save')"
             />
           </div>
         </CardContainer>
       </q-card-section>
     </q-card>
   </q-dialog>
+
+  <LoadingComponent :isSubmitting="utility.loading" />
 </template>
