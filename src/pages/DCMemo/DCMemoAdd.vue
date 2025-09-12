@@ -32,7 +32,7 @@ const validateFields = () => {
   }
 };
 
-const storePCV = async () => {
+const storeMemo = async () => {
   validateFields();
 
   const formData = {
@@ -43,7 +43,7 @@ const storePCV = async () => {
   SessionStorage.set("dcmemo-form", formData);
 
   try {
-    const response = await dcmemoStore.storePCV(formData);
+    const response = await dcmemoStore.submitForm(formData, "save-memo");
 
     notify.showNotify("positive", `${response.data.message}`);
     SessionStorage.remove("dcmemo-form");
@@ -61,17 +61,16 @@ const handleSave = () => {
   form_dialog.show = true;
   form_dialog.title = "Do you really wish to save this transaction?";
   form_dialog.icon = "save";
-  form_dialog.action = storePCV;
+  form_dialog.action = storeMemo;
 };
 
 // get signs
 const getPreviousSignatoriesName = async () => {
   const signs = await dcmemoStore.fetchDatas("previous-signatory");
-  const { checkedby, approvedby, approvedpos } = signs;
+  const { checkedby, approvedby } = signs;
 
   data.checkedby = checkedby;
   data.approvedby = approvedby;
-  data.approved_pos = approvedpos;
 };
 
 const form_dialog = reactive({
@@ -85,7 +84,7 @@ const pad = (n) => {
 };
 
 onMounted(async () => {
-  const session_form = SessionStorage.getItem("pcv-form");
+  const session_form = SessionStorage.getItem("dc-memo-form");
 
   if (session_form) {
     Object.assign(data, session_form);
@@ -95,7 +94,7 @@ onMounted(async () => {
       date.getMonth() + 1
     )}/${pad(date.getDate())}`;
 
-    data.pcvdate = formattedDate;
+    data.TransDate = formattedDate;
     data.preparedby = user_details.wname.toUpperCase();
     data.prepared_pos = user_details.Positn;
 

@@ -7,12 +7,12 @@ import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
 import ChipStatus from "./components/ChipStatus.vue";
 import { SessionStorage, useQuasar } from "quasar";
 import { onMounted, ref, reactive, watch, computed } from "vue";
-import { pcv_columns, wout_action } from "./constants/columns";
+import { dc_columns, wout_action } from "./constants/columns";
 import { redirect } from "./constants/route-names.js";
 import { useNotify } from "src/hooks/useNotify";
 import { useDCMemoStore } from "src/stores/dcmemo-store/dcmemo-store";
 
-const selected_cols = ref(pcv_columns);
+const selected_cols = ref(dc_columns);
 const is_new = ref(false);
 const selected = ref([]);
 const dateFrom = ref(null);
@@ -55,7 +55,7 @@ const handleNewDialog = (type) => {
       break;
     default:
       dialog.branch_selection = true;
-      dialog.title = "Select branch to create new PCV";
+      dialog.title = "Select branch to create new DC Memo";
       dialog.action = () => addNew(dialog.selected.brcode);
       break;
   }
@@ -82,7 +82,7 @@ const handlePrePostSelection = async () => {
   if (open_selection.value == false) {
     selected.value = [];
     rows.value = [...dump_rows.value];
-    selected_cols.value = [...pcv_columns];
+    selected_cols.value = [...dc_columns];
     console.log(open_selection.value);
   } else {
     selected_cols.value = [...wout_action];
@@ -95,125 +95,55 @@ const confirmAction = async (type, brcode, id, row = null) => {
   is_new.value = false;
 
   switch (type) {
-    case "pre-post":
-      dialog.icon = "print";
-      dialog.title = "Do you want to pre-post this PCV?";
-      dialog.action = () => prePostAndPrint();
+    case "cancel":
+      dialog.icon = "cancel";
+      dialog.title = "Do you want to cancel this Debit Memo?";
+      dialog.action = () => cancelMemo(id);
       break;
     case "edit":
       dialog.icon = "edit";
-      dialog.title = "Do you want to edit this PCV?";
-      dialog.action = () => link.edit_page(id, brcode.trim());
+      dialog.title = "Do you want to edit this Debit Memo?";
+      dialog.action = () => link.edit_page(id);
       break;
-    case "post":
-      dialog.icon = "post_add";
-      dialog.title = "Do you want to post this PCV?";
-      dialog.action = () => postAndPrintRRF(brcode, id);
-      break;
-    case "print-pcv":
+    case "print-ledger":
       dialog.icon = "print";
-      dialog.title = "Do you want to print this PCV?";
-      dialog.action = () => printPCV(brcode.trim(), id);
+      dialog.title = "Do you want to post this Ledger?";
+      dialog.action = () => printLedger(id);
       break;
-    // re print rrf
-    case "print-rrf":
+    case "print-memo":
       dialog.icon = "print";
-      dialog.title = "Do you want to print this RRF?";
-      dialog.action = () => printRRF(brcode.trim(), id);
+      dialog.title = "Do you want to print this Debit Memo?";
+      dialog.action = () => printMemo(id);
       break;
   }
 };
 
-const prePostAndPrint = async () => {
-  notify.pageLoading(true, "Posting RPCF...");
+const cancelMemo = async (brcode, id) => {
+  notify.pageLoading(true, "Cancelling Memo...");
 
-  const mapped = selected.value.map((element) => element.pcvnum);
-  const brcode = selected.value[0].brcode.trim();
-  const formData = {
-    EmpId: auth_user.EmpId,
-    pcvnumbers: mapped,
-    brcode: brcode,
-  };
+  const response = await dcmemoStore.dashboard_action(id, "cancel");
 
-  const post = await dcmemoStore.posting("pre-post1", formData);
-  const { data } = post;
-
-  if (data) {
-    const formPrint = {
-      EmpId: auth_user.EmpId,
-      brcode: brcode,
-      pcvnumbers: mapped,
-    };
-
-    const print = await dcmemoStore.printing("pre-print1", formPrint);
-    const { responseURL } = print.request;
-
-    window.open(
-      `${responseURL}`,
-      `pre-post-and-pre-printing`,
-      "status=1,toolbar=1,menubar=1"
-    );
-
-    notify.showNotify("positive", `${data.message}`);
+  if (response.status == 200) {
+    notify.showNotify("positive", `${response.data.message}`);
+    dump_rows.value = await dcmemoStore.fetchDatas(`memos`);
+    rows.value = [...dump_rows.value];
   }
-
-  notify.pageLoading(false);
 };
 
-const postAndPrintRRF = async (brcode, id) => {
-  notify.pageLoading(true, "Posting RPCF...");
-
-  let post_type = `post-2`;
-  let print_type = `print-2`;
-
-  const formData = {
-    brcode: brcode?.trim?.() ?? brcode,
-    rrfnum: id?.trim?.() ?? id,
-    EmpId: auth_user.EmpId,
-  };
-
-  const post = await dcmemoStore.posting(post_type, formData);
-
-  if (post.status == 200) {
-    $q.dialog({
-      title: "Success",
-      message: "PLEASE EDIT & PRINT DV # " + post.data.dvnumber,
-      ok: true,
-      color: "positive",
-      persistent: true,
-    });
-
-    const print = await dcmemoStore.printing(print_type, {
-      ...formData,
-      dvnumber: post.data.dvnumber,
-    });
-    const { responseURL } = print.request;
-
-    window.open(
-      `${responseURL}`,
-      `post-rrf-and-printing`,
-      "status=1,toolbar=1,menubar=1"
-    );
-  }
-
-  notify.pageLoading(false);
-};
-
-const printPCV = async (brcode, pcvnum) => {
-  notify.pageLoading(true, "Printing PCV...");
+const printMemo = async (dmcm_no) => {
+  notify.pageLoading(true, "Printing DC Memo...");
 
   const formPrint = {
-    brcode: brcode?.trim?.() ?? brcode,
-    pcvnum: pcvnum?.trim?.() ?? pcvnum,
+    dmcm_no: dmcm_no?.trim?.() ?? dmcm_no,
   };
 
   try {
-    const response = await dcmemoStore.printing("print-pcv", formPrint);
+    const response = await dcmemoStore.printing("dcmemo", formPrint);
     const { responseURL } = response.request;
 
     window.open(
       `${responseURL}`,
-      `pcv-printing`,
+      `dc-memo-printing`,
       "status=1,toolbar=1,menubar=1"
     );
   } catch (error) {
@@ -223,12 +153,11 @@ const printPCV = async (brcode, pcvnum) => {
   notify.pageLoading(false);
 };
 
-const printRRF = async (brcode, pcvnum) => {
-  notify.pageLoading(true, "Re-Printing RRF...");
+const printLedger = async (dmcm_no) => {
+  notify.pageLoading(true, "Printing Ledger...");
 
   const formPrint = {
-    brcode: brcode?.trim?.() ?? brcode,
-    pcvnum: pcvnum?.trim?.() ?? pcvnum,
+    dmcm_no: dmcm_no?.trim?.() ?? dmcm_no,
   };
 
   try {
@@ -237,7 +166,7 @@ const printRRF = async (brcode, pcvnum) => {
 
     window.open(
       `${responseURL}`,
-      `rrf-printing`,
+      `dc-memo-printing`,
       "status=1,toolbar=1,menubar=1"
     );
   } catch (error) {
@@ -256,10 +185,10 @@ const rows = computed(() => {
     );
   }
 
-  const selectedIds = selected.value.map((row) => row.pcvnum);
+  const selectedIds = selected.value.map((row) => row.dmcm_no);
   return filtered.slice().sort((a, b) => {
-    const aSelected = selectedIds.includes(a.pcvnum);
-    const bSelected = selectedIds.includes(b.pcvnum);
+    const aSelected = selectedIds.includes(a.dmcm_no);
+    const bSelected = selectedIds.includes(b.dmcm_no);
 
     if (aSelected && !bSelected) return -1;
     if (!aSelected && bSelected) return 1;
@@ -282,10 +211,10 @@ watch(
       rows.value = dump_rows.value.some((item) => {
         const matchesBrCode = newBrCode ? item.brcode === newBrCode : true;
         const matchesDateFrom = newDateFrom
-          ? new Date(item.pcvdate) >= new Date(newDateFrom)
+          ? new Date(item.TransDate) >= new Date(newDateFrom)
           : true;
         const matchesDateTo = newDateTo
-          ? new Date(item.pcvdate) <= new Date(newDateTo)
+          ? new Date(item.TransDate) <= new Date(newDateTo)
           : true;
 
         return matchesBrCode && matchesDateFrom && matchesDateTo;
@@ -320,7 +249,7 @@ onMounted(async () => {
       :dense="$q.screen.lt.md"
       :rows="rows"
       :columns="selected_cols"
-      row-key="pcvnum"
+      row-key="dmcm_no"
       :filter="filter"
       :loading="loading"
       :rows-per-page-options="[10, 20]"
@@ -442,15 +371,71 @@ onMounted(async () => {
             dense
             round
             flat
-            icon="print"
+            icon="cancel"
             align="center"
             class="q-mx-xs"
-            @click="confirmAction(`print`, props.row.brcode, props.row.dmcm_no)"
+            @click="
+              confirmAction(`cancel`, props.row.brcode, props.row.dmcm_no)
+            "
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Print
+              Cancel
             </q-tooltip>
           </q-btn>
+
+          <q-btn-dropdown class="q-ml-xs" outline color="dark" icon="print">
+            <!-- RRF -->
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                @click="
+                  confirmAction(
+                    `print-memo`,
+                    props.row.brcode,
+                    props.row.dmcm_no
+                  )
+                "
+              >
+                <q-item-section avatar>
+                  <q-avatar
+                    icon="adf_scanner"
+                    color="primary"
+                    text-color="white"
+                  />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>Print Memo</q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+
+            <!-- DMCM -->
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                @click="
+                  confirmAction(
+                    `print-ledger`,
+                    props.row.brcode,
+                    props.row.dmcm_no
+                  )
+                "
+              >
+                <q-item-section avatar>
+                  <q-avatar
+                    icon="receipt_long"
+                    color="primary"
+                    text-color="white"
+                  />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>Print Ledger</q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-btn-dropdown>
         </q-td>
       </template>
 

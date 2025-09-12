@@ -12,7 +12,7 @@ export const dcmemo = {
         linkLabel: "Memo Entry",
         icon: "add_card",
         title: "Memo Entry",
-        NavCode: "xxx", // TODO: update NavCode
+        NavCode: "002-01", // TODO: update NavCode
       },
       component: () => import("pages/DCMemo/DCMemoPage.vue"),
     },

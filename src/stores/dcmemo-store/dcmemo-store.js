@@ -58,7 +58,7 @@ export const useDCMemoStore = defineStore(storeName, () => {
   };
 
   const dashboard_action = async (id, action) => {
-    // action can be 'approve', 'disapprove', 'cancel'
+    // action can be 'post', 'cancel'
     let action_type = "post";
 
     switch (action) {
@@ -78,22 +78,22 @@ export const useDCMemoStore = defineStore(storeName, () => {
     }
   };
 
-  const printing = async (id, type) => {
+  const printing = async (type, formData) => {
     let print_type = "print-dcmemo";
 
     switch (type) {
       case "dcmemo":
         print_type = "print-dcmemo";
         break;
-      case "acknowledgement":
-        print_type = "print-acknowledgement";
+      case "ledger":
+        print_type = "print-ledger";
         break;
     }
 
     try {
-      const response = await api.get(`${baseUrl}/${print_type}/${id}`, {
-        responseType: "blob",
-      });
+      const response = await api.get(
+        `${baseUrl}/${print_type}/id-${formData.dmcm_no}`
+      );
       return response.data;
     } catch (error) {
       handleApiError(error, "Error generating print");

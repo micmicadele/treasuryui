@@ -1,7 +1,7 @@
 import { formatData } from "src/hooks/DataFormatter";
 const { ParseCurrency, FullDate } = formatData();
 
-export const pcv_columns = [
+export const dc_columns = [
   {
     name: "dmcm_no",
     required: true,

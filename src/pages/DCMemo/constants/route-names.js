@@ -14,10 +14,10 @@ export const redirect = () => {
     });
   };
 
-  const edit_page = (id, brcode) => {
+  const edit_page = (id) => {
     return router.push({
       name: "treasury-route-debit-credit-memo-edit",
-      params: { id: id, brcode: brcode },
+      params: { id: id },
     });
   };
 
