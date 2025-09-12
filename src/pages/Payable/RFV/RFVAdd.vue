@@ -7,7 +7,7 @@ import LoadingComponent from "src/components/LoadingComponent.vue";
 import moment from "moment";
 import { redirect } from "./constants/route-name";
 import { useQuasar } from "quasar";
-import { useReportStore } from "src/stores/reports-store/reports-store";
+import { useReportStore } from "src/stores/Payables/rfv-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
 
 const loading = ref(false);
@@ -17,6 +17,7 @@ const { dashboard_page } = redirect();
 const authStore = useAuthStore();
 
 const details = reactive({
+  rfvnum: "",
   brcode: "",
   rfvdate: moment().format("YYYY-MM-DD"),
   chknumber: "",
@@ -40,12 +41,14 @@ const details = reactive({
   totalcredit: 0,
   description: "",
   Accounts: [],
+  chkbookcode: "",
+  tableData: [],
 });
 
 const resetForm = () => {
   const today = new Date().toISOString().split("T")[0];
 
-  Object.assign(details.value, {
+  Object.assign(details, {
     brcode: "",
     rfvdate: today,
     chknumber: "",
@@ -70,15 +73,16 @@ const resetForm = () => {
     description: "",
     Accounts: [],
     payto: "",
+    tableData: [],
   });
-
-  tableData.value = [];
 };
 const SaveDetails = async () => {
-  // loading.value = true;
+  loading.value = true;
 
   const current_user = await authStore.getSessionStorage();
   details.empid = current_user.EmpId;
+  console.log(details);
+
   const response = await reportStore.save(details);
 
   try {

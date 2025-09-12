@@ -4,11 +4,40 @@ import { api } from "src/boot/axios";
 const storeName = "report-store";
 
 export const useReportStore = defineStore(storeName, () => {
+  const latestRfvNum = async (brcode) => {
+    try {
+      const response = await api.post(`/treasury/latestRFV/${brcode}`);
+      return response.data;
+    } catch (error) {
+      console.log(error);
+      return "";
+    }
+  };
   const getBranches = async (id) => {
     try {
       const response = await api.get(`/user/branch-access/${id}`);
       return response.data;
     } catch (error) {
+      return [];
+    }
+  };
+  const searchRFV = async (empid, rfvnum) => {
+    try {
+      console.log(rfvnum);
+
+      const response = await api.post(`/treasury/search/${empid}/${rfvnum}`);
+      console.log(response);
+
+      if (response.data && response.data.length > 0) {
+        return response.data.map((item, index) => ({
+          ...item,
+          No: index + 1,
+        }));
+      }
+
+      return [];
+    } catch (error) {
+      console.error("Search RFV API error:", error);
       return [];
     }
   };
@@ -49,27 +78,20 @@ export const useReportStore = defineStore(storeName, () => {
   };
   const printRfv = async (rfvNum, brCode) => {
     try {
-      const response = await api.post(
+      const { data } = await api.post(
         `/treasury/printrfv/${rfvNum}/${brCode}`,
         {},
-        { responseType: "blob" }
+        {
+          responseType: "blob",
+          headers: {
+            Accept: "application/pdf",
+          },
+        }
       );
 
-      const blob = new Blob([response.data], { type: "application/pdf" });
+      const blob = new Blob([data], { type: "application/pdf" });
       const url = window.URL.createObjectURL(blob);
-      const filename = `RFV_${brCode}_${rfvNum}.pdf`;
-
-      const newTab = window.open(url, "_blank");
-
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      a.style.display = "none";
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-
-      setTimeout(() => window.URL.revokeObjectURL(url), 10000);
+      window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
     } catch (error) {
       console.error("Print error:", error);
     }
@@ -95,6 +117,8 @@ export const useReportStore = defineStore(storeName, () => {
     }
   };
   const getBankDetails = async (brCode) => {
+    console.log(brCode);
+
     try {
       const response = await api.post(`/treasury/getBankDetails/${brCode}`);
       return response.data;
@@ -158,6 +182,7 @@ export const useReportStore = defineStore(storeName, () => {
   };
 
   return {
+    searchRFV,
     getAccountDetials,
     getBranches,
     newRfv,
@@ -171,5 +196,6 @@ export const useReportStore = defineStore(storeName, () => {
     save,
     fetchRowData,
     updateRFV,
+    latestRfvNum,
   };
 });

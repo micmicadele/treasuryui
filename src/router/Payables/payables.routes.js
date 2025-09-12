@@ -55,7 +55,7 @@ export const payables = {
 
     // RFV
     {
-      path: "Revolving Fund Voucher",
+      path: "revolving-fund-voucher",
       name: "treasury-route-rfv",
       meta: {
         // requiresAuth: true,
@@ -70,7 +70,7 @@ export const payables = {
       component: () => import("src/pages/Payable/RFV/RevolvingFundVoucher.vue"),
     },
     {
-      path: "Revolving Fund Voucher",
+      path: "revolving-fund-voucher-add",
       name: "treasury-route-revolving-fund-voucher-add",
       meta: {
         // requiresAuth: true,
@@ -83,7 +83,7 @@ export const payables = {
     },
 
     {
-      path: "Revolving Fund Voucher",
+      path: "revolving-fund-voucher-edit",
       name: "treasury-route-revolving-fund-voucher-edit",
       meta: {
         // requiresAuth: true,
