@@ -1,22 +1,20 @@
 <script setup>
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
-import PCVForm from "./PCVForm.vue";
+import DCMemoForm from "./DCMemoForm.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { SessionStorage, useQuasar } from "quasar";
 import { redirect } from "./constants/route-names.js";
 import { onMounted, ref, reactive } from "vue";
-import { initval, required_fields } from "./constants/intialval";
+import { initval, required_fields } from "./constants/initialval";
 import { getFirstMissingFieldWithLabel } from "src/hooks/requiredField";
-import { usePCVStore } from "src/stores/Payables/pcv-store";
+import { useDCMemoStore } from "src/stores/dcmemo-store/dcmemo-store";
 import { useNotify } from "src/hooks/useNotify";
 
-const loading = ref(false);
 const notify = useNotify();
-const pcvStore = usePCVStore();
+const dcmemoStore = useDCMemoStore();
 const { get_params } = redirect();
 const { getSessionStorage } = useAuthStore();
-
 const user_details = getSessionStorage();
 const $q = useQuasar();
 const link = redirect();
@@ -34,7 +32,7 @@ const validateFields = () => {
   }
 };
 
-const storePCV = async () => {
+const storeMemo = async () => {
   validateFields();
 
   const formData = {
@@ -42,13 +40,13 @@ const storePCV = async () => {
     EmpID: user_details.EmpId,
   };
 
-  SessionStorage.set("pcv-form", formData);
+  SessionStorage.set("dcmemo-form", formData);
 
   try {
-    const response = await pcvStore.storePCV(formData);
+    const response = await dcmemoStore.submitForm(formData, "save-memo");
 
     notify.showNotify("positive", `${response.data.message}`);
-    SessionStorage.remove("pcv-form");
+    SessionStorage.remove("dcmemo-form");
 
     link.dashboard_page();
   } catch (error) {
@@ -63,7 +61,16 @@ const handleSave = () => {
   form_dialog.show = true;
   form_dialog.title = "Do you really wish to save this transaction?";
   form_dialog.icon = "save";
-  form_dialog.action = storePCV;
+  form_dialog.action = storeMemo;
+};
+
+// get signs
+const getPreviousSignatoriesName = async () => {
+  const signs = await dcmemoStore.fetchDatas("previous-signatory");
+  const { checkedby, approvedby } = signs;
+
+  data.checkedby = checkedby;
+  data.approvedby = approvedby;
 };
 
 const form_dialog = reactive({
@@ -72,8 +79,12 @@ const form_dialog = reactive({
   icon: "save",
 });
 
+const pad = (n) => {
+  return n.toString().padStart(2, "0");
+};
+
 onMounted(async () => {
-  const session_form = SessionStorage.getItem("pcv-form");
+  const session_form = SessionStorage.getItem("dc-memo-form");
 
   if (session_form) {
     Object.assign(data, session_form);
@@ -83,9 +94,7 @@ onMounted(async () => {
       date.getMonth() + 1
     )}/${pad(date.getDate())}`;
 
-    data.pcvdate = formattedDate;
-    data.brcode = get_params().brcode;
-    data.pcvnum = await pcvStore.getPCVNumber(get_params().brcode);
+    data.TransDate = formattedDate;
     data.preparedby = user_details.wname.toUpperCase();
     data.prepared_pos = user_details.Positn;
 
@@ -108,11 +117,6 @@ onMounted(async () => {
       <PageTitle />
     </div>
 
-    <PCVForm
-      :data="data"
-      :action="handleSave"
-      :form_dialog="form_dialog"
-      :pageLoading="loading"
-    />
+    <DCMemoForm :data="data" :action="handleSave" :form_dialog="form_dialog" />
   </PageWrapper>
 </template>

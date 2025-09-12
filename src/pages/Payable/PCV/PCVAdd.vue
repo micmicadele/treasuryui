@@ -82,6 +82,7 @@ const storePCV = async () => {
   }
 
   SessionStorage.remove("pcv-form");
+  resetForm();
 
   notify.pageLoading(false);
 };
