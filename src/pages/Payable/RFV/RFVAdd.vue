@@ -1,7 +1,7 @@
 <script setup>
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
-import { ref, reactive } from "vue";
+import { ref, reactive, onMounted } from "vue";
 import RFVForm from "./RFVForm.vue";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import moment from "moment";
@@ -9,13 +9,14 @@ import { redirect } from "./constants/route-name";
 import { useQuasar } from "quasar";
 import { useReportStore } from "src/stores/Payables/rfv-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
-
+import { useRoute } from "vue-router";
 const loading = ref(false);
 const $q = useQuasar();
 const reportStore = useReportStore();
 const { dashboard_page } = redirect();
 const authStore = useAuthStore();
 
+const route = useRoute();
 const details = reactive({
   rfvnum: "",
   brcode: "",
@@ -45,11 +46,10 @@ const details = reactive({
   tableData: [],
 });
 
-const resetForm = () => {
+const resetForm = async () => {
   const today = new Date().toISOString().split("T")[0];
 
   Object.assign(details, {
-    brcode: "",
     rfvdate: today,
     chknumber: "",
     chkdate: today,
@@ -75,12 +75,17 @@ const resetForm = () => {
     payto: "",
     tableData: [],
   });
+  details.rfvnum = await reportStore.latestRfvNum(details.brcode);
 };
+onMounted(() => {
+  details.brcode = route.query.branch_code;
+});
 const SaveDetails = async () => {
   loading.value = true;
 
   const current_user = await authStore.getSessionStorage();
   details.empid = current_user.EmpId;
+
   console.log(details);
 
   const response = await reportStore.save(details);
