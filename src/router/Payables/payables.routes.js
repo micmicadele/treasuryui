@@ -82,48 +82,33 @@ export const payables = {
       },
       component: () => import("pages/Payable/RFV/RFVEdit.vue"),
     },
-    // DV
+
+    // Advances Liquidation
     {
-      path: "disbursement-voucher",
-      name: "treasury-route-dv-dashboard",
+      path: "al",
+      name: "treasury-route-al",
       meta: {
-        // requiresAuth: true,
         role: "treasury",
         groupName: "Accounts Payable",
         show: true,
-        linkLabel: "Disbursement Voucher",
+        linkLabel: "Advances Liquidation",
         icon: "add_card",
-        title: "Disbursement Voucher",
+        title: "Advances Liquidation",
         NavCode: "002-03",
       },
-      component: () => import("src/pages/Payable/DV/DVPage.vue"),
+      component: () => import("pages/Payable/AL/ALPage.vue"),
     },
     {
-      path: "disbursement-voucher/add",
-      name: "treasury-route-dv-add",
+      path: "al/:rfvnum/:brcode",
+      name: "treasury-route-al-add",
       meta: {
-        // requiresAuth: true,
         role: "treasury",
         show: false,
+        title: "Advances Liquidation",
         NavCode: "002-03",
-        title: "New Disbursement Voucher",
       },
-      component: () => import("pages/Payable/DV/DVAdd.vue"),
+      component: () => import("pages/Payable/AL/ALAdd.vue"),
     },
-
-    {
-      path: "disbursement-voucher/edit",
-      name: "treasury-route-dv-edit",
-      meta: {
-        // requiresAuth: true,
-        role: "treasury",
-        show: false,
-        NavCode: "002-03",
-        title: "Edit Disbursement Voucher",
-      },
-      component: () => import("pages/Payable/DV/DVEdit.vue"),
-    },
-
     // Check Dv
     {
       path: "check-dv",
@@ -151,31 +136,46 @@ export const payables = {
       component: () => import("pages/Payable/CheckDv/CheckDvAdd.vue"),
     },
 
-    // Advances Liquidation
+    // DV
     {
-      path: "al",
-      name: "treasury-route-al",
+      path: "disbursement-voucher",
+      name: "treasury-route-dv-dashboard",
       meta: {
+        // requiresAuth: true,
         role: "treasury",
         groupName: "Accounts Payable",
         show: true,
-        linkLabel: "Advances Liquidation",
+        linkLabel: "Disbursement Voucher",
         icon: "add_card",
-        title: "Advances Liquidation",
+        title: "Disbursement Voucher",
         NavCode: "002-05",
       },
-      component: () => import("pages/Payable/AL/ALPage.vue"),
+      component: () => import("src/pages/Payable/DV/DVPage.vue"),
     },
     {
-      path: "al/:rfvnum/:brcode",
-      name: "treasury-route-al-add",
+      path: "disbursement-voucher/add",
+      name: "treasury-route-dv-add",
       meta: {
+        // requiresAuth: true,
         role: "treasury",
         show: false,
-        title: "Advances Liquidation",
         NavCode: "002-05",
+        title: "New Disbursement Voucher",
       },
-      component: () => import("pages/Payable/AL/ALAdd.vue"),
+      component: () => import("pages/Payable/DV/DVAdd.vue"),
+    },
+
+    {
+      path: "disbursement-voucher/edit",
+      name: "treasury-route-dv-edit",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        NavCode: "002-05",
+        title: "Edit Disbursement Voucher",
+      },
+      component: () => import("pages/Payable/DV/DVEdit.vue"),
     },
   ],
 };

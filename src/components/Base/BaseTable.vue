@@ -48,7 +48,7 @@ const filter = ref("");
       <template v-if="hasFilter">
         <q-space />
         <q-input
-          borderless
+          outlined
           dense
           debounce="300"
           v-model="filter"
