@@ -500,7 +500,7 @@ onMounted(async () => {
             </q-tooltip>
           </q-btn> -->
 
-          <q-btn-dropdown class="q-ml-xs" outline color="dark" icon="print">
+          <q-btn-dropdown class="q-ml-xs" flat dense color="dark" icon="print">
             <!-- RRF -->
             <q-list>
               <q-item

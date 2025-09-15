@@ -515,7 +515,7 @@ onMounted(() => {
               clearable
               fill-input
               hide-selected
-              class="col-xs-12 col-md-3"
+              class="col-xs-12 col-md-2"
               v-model="formData.AcctCode"
               use-input
               @filter="

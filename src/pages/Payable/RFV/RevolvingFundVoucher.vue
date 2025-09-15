@@ -205,7 +205,7 @@ onMounted(async () => {
             <!-- Filter Button -->
             <BaseTableFilter>
               <q-card style="min-width: 250px">
-                <q-card-actions align="right" class="q-pa-sm">
+                <!-- <q-card-actions align="right" class="q-pa-sm">
                   <q-btn
                     flat
                     dense
@@ -221,7 +221,7 @@ onMounted(async () => {
                       Close Filter
                     </q-tooltip>
                   </q-btn>
-                </q-card-actions>
+                </q-card-actions> -->
 
                 <!-- Filter Content -->
                 <q-card-section class="q-gutter-sm">
@@ -293,17 +293,6 @@ onMounted(async () => {
         <q-td align="left">
           <q-btn
             color="black"
-            icon="print"
-            dense
-            flat
-            @click="confirmAction('print', props.row)"
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Print RFV
-            </q-tooltip>
-          </q-btn>
-          <q-btn
-            color="black"
             icon="edit"
             dense
             flat
@@ -311,6 +300,17 @@ onMounted(async () => {
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Edit RFV
+            </q-tooltip>
+          </q-btn>
+          <q-btn
+            color="black"
+            icon="print"
+            dense
+            flat
+            @click="confirmAction('print', props.row)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Print RFV
             </q-tooltip>
           </q-btn>
         </q-td>
