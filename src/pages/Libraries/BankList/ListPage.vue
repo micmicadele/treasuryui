@@ -43,8 +43,7 @@ onMounted(async () => {
     >
       <template v-slot:top>
         <q-btn
-          dense
-          flat
+          push
           icon="add"
           label="New"
           color="primary"
@@ -53,7 +52,7 @@ onMounted(async () => {
 
         <q-space />
         <q-input
-          borderless
+          outlined
           dense
           debounce="300"
           v-model="filter"

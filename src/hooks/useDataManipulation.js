@@ -5,7 +5,7 @@ export const checkData = (str) => {
   if (typeof str === "number") return ParseCurrency(str);
 };
 
-const ParseCurrency = (num) => {
+export const ParseCurrency = (num) => {
   if (
     num === undefined ||
     num === NaN ||

@@ -6,6 +6,8 @@ import { onMounted, ref, reactive } from "vue";
 import { useBankProfilingStore } from "src/stores/bank-store/bank-store";
 import { columns } from "./constants/columns";
 import { redirect } from "./constants/bank-accounts-routes";
+import { ParseCurrency } from "src/hooks/useDataManipulation";
+import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 
 const rows = ref([]);
 const active = ref([]);
@@ -80,11 +82,12 @@ const changeBankStatus = async (id, status) => {
 };
 
 const handleChangeBankStatus = (type) => {
-  console.log(type);
   if (type == "Active") {
     rows.value = active.value;
-  } else {
+  } else if (type == "Inactive") {
     rows.value = inactive.value;
+  } else {
+    rows.value = [...active.value, ...inactive.value];
   }
 };
 onMounted(async () => {
@@ -99,12 +102,6 @@ function wrapCsvValue(val, formatFn, row) {
     formatted === void 0 || formatted === null ? "" : String(formatted);
 
   formatted = formatted.split('"').join('""');
-  /**
-   * Excel accepts \n and \r in strings, but some other CSV parsers do not
-   * Uncomment the next two lines to escape new lines
-   */
-  // .split('\n').join('\\n')
-  // .split('\r').join('\\r')
 
   return `"${formatted}"`;
 }
@@ -122,9 +119,7 @@ const exportTable = () => {
     }
     return obj;
   });
-  // console.log(data);
 
-  // return;
   const content = [columns.map((col) => wrapCsvValue(col.label))]
     .concat(
       data.map((row) =>
@@ -170,54 +165,33 @@ const exportTable = () => {
       no-data-label="No Records Available."
     >
       <template v-slot:top>
-        <q-btn
-          dense
-          flat
-          icon="add"
-          label="New"
-          color="primary"
-          @click="link.add_page()"
-        />
-
-        <q-space />
-        <div class="row">
-          <q-select
-            class="col-md-12"
-            v-model="type"
-            :options="options"
-            label="Bank Status"
-            style="width: 110px"
+        <div class="q-gutter-md">
+          <q-btn
+            push
+            icon="add"
+            label="New"
             color="primary"
-            @update:model-value="handleChangeBankStatus"
+            @click="link.add_page()"
           />
-        </div>
-
-        <div class="q-px-lg">
-          <div>
-            <q-btn-dropdown
-              flat
-              color="primary"
-              label="Download"
-              icon="download"
-            >
-              <div>
-                <div class="column row">
-                  <q-btn class="q-px-xl" flat label="PDF" />
-                  <q-btn
-                    class="q-px-xl"
-                    flat
-                    dense
-                    label="EXCEL"
-                    @click="exportTable"
-                  />
-                </div>
+          <q-btn-dropdown push color="primary" icon="download">
+            <div>
+              <div class="column row">
+                <q-btn class="q-px-xl" flat label="PDF" />
+                <q-btn
+                  class="q-px-xl"
+                  flat
+                  dense
+                  label="EXCEL"
+                  @click="exportTable"
+                />
               </div>
-            </q-btn-dropdown>
-          </div>
+            </div>
+          </q-btn-dropdown>
         </div>
+        <q-space />
 
         <q-input
-          borderless
+          outlined
           dense
           debounce="300"
           v-model="filter"
@@ -227,20 +201,36 @@ const exportTable = () => {
             <q-icon name="search" />
           </template>
         </q-input>
+        <BaseTableFilter>
+          <q-card style="min-width: 250px">
+            <q-card-section class="q-gutter-sm">
+              <q-select
+                dense
+                outlined
+                v-model="type"
+                :options="options"
+                @update:model-value="handleChangeBankStatus"
+                label="Select Branch"
+                :null-value="null"
+              />
+            </q-card-section> </q-card
+        ></BaseTableFilter>
       </template>
       <template v-slot:body-cell-BegBal="props">
-        <q-td>P {{ parseFloat(props.row.BegBal).toLocaleString() }} </q-td>
+        <!-- convert to peso -->
+        <q-td>
+          {{ ParseCurrency(parseFloat(props.row.BegBal)) }}
+        </q-td>
       </template>
 
       <template v-slot:body-cell-action="props">
         <q-td>
           <q-btn
-            v-if="props.row.status == 1"
             dense
             round
             flat
-            icon="toggle_off"
-            color="red"
+            :icon="props.row.status == 1 ? 'toggle_off' : 'toggle_on'"
+            :color="props.row.status == 1 ? 'red' : 'green'"
             align="center"
             @click="
               handleChangeStatus(
@@ -251,28 +241,7 @@ const exportTable = () => {
             "
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Deactivate
-            </q-tooltip>
-          </q-btn>
-
-          <q-btn
-            v-else
-            dense
-            round
-            flat
-            icon="toggle_on"
-            color="green"
-            align="center"
-            @click="
-              handleChangeStatus(
-                props.row.uid,
-                props.row.status,
-                props.row.acctnumber
-              )
-            "
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Activate
+              {{ props.row.status == 1 ? "Deactivate" : "Activate" }}
             </q-tooltip>
           </q-btn>
 

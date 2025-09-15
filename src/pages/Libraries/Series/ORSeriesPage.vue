@@ -89,11 +89,10 @@ onMounted(() => {
     >
       <template v-slot:top>
         <q-btn
-          dense
-          flat
+          push
           icon="add"
           label="New OR Series"
-          color="green"
+          color="primary"
           @click="routeTo.add_page()"
         >
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
@@ -118,7 +117,7 @@ onMounted(() => {
       <template v-slot:body-cell-action="props">
         <q-td align="center">
           <q-btn
-            color="primary"
+            color="black"
             icon="edit"
             dense
             flat

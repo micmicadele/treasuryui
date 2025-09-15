@@ -333,7 +333,7 @@ onMounted(async () => {
       row-key="pcvnum"
       :filter="filter"
       :loading="loading"
-      :rows-per-page-options="[10, 20]"
+      :rows-per-page-options="[10, 20, 30, 40, 50]"
       :no-data-label="
         no_post
           ? no_post
@@ -379,7 +379,7 @@ onMounted(async () => {
 
         <q-space />
         <q-input
-          borderless
+          outlined
           dense
           debounce="300"
           v-model="filter"
