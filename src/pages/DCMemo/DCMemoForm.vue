@@ -56,8 +56,8 @@ const refTypeOptions = reactive({
 
 const particularOptions = reactive({
   label: " ",
-  options: particular_type,
-  optionClone: particular_type,
+  options: particular_type.value,
+  optionClone: [...particular_type],
   optionLabel: "label",
   optionValue: "label",
   key: "particular",
@@ -140,7 +140,7 @@ const handleAddEntry = () => {
 
   data.value.body.push({
     no: data.value.body.length + 1,
-    particular: temp_val.particular.label,
+    particulars: temp_val.particular,
     monthly_due: temp_val.monthly_due ?? 0,
     amount: temp_val.amount ?? 0,
   });
@@ -188,7 +188,7 @@ onMounted(async () => {
         outlined
         class="col-xs-12 col-md-3 q-px-sm q-py-sm"
         label="Memo Number"
-        v-model="data.dmcm_no"
+        v-model="data.dmcmno"
         readonly
       />
       <q-input
@@ -217,38 +217,38 @@ onMounted(async () => {
       </q-input>
 
       <q-checkbox
-        v-model="temp_val.salary_deduction"
+        v-model="data.sd"
         label="Salary Deduction"
         class="col-xs-4 col-md-3 q-px-sm q-py-sm text-h6 flex flex-center"
         @update:model-value="
           (val) => {
-            if (val && temp_val.credit) {
-              temp_val.credit = false;
+            if (val && data.credit) {
+              data.credit = false;
             }
           }
         "
       />
       <q-checkbox
-        v-model="temp_val.debit"
+        v-model="data.debit"
         label="Debit"
         class="col-xs-4 col-md-1 q-px-sm q-py-sm text-h6 flex flex-center"
         @update:model-value="
           (val) => {
             if (val) {
-              temp_val.credit = false;
+              data.credit = false;
             }
           }
         "
       />
       <q-checkbox
-        v-model="temp_val.credit"
+        v-model="data.credit"
         label="Credit"
         class="col-xs-4 col-md-1 q-px-sm q-py-sm text-h6 flex flex-center"
         @update:model-value="
           (val) => {
             if (val) {
-              temp_val.debit = false;
-              temp_val.salary_deduction = false;
+              data.debit = false;
+              data.sd = false;
             }
           }
         "
@@ -257,7 +257,7 @@ onMounted(async () => {
         design="col-xs-9 col-md-8 q-px-sm q-pt-md q-py-md"
         :optionProps="nameOptions"
         :action="handleNameOnChange"
-        :single="false"
+        :single="true"
         :required="false"
         clearable
       />
@@ -274,7 +274,7 @@ onMounted(async () => {
       <SelectFilter
         design="col-xs-9 col-md-8 q-px-sm q-pt-md q-py-md"
         :optionProps="companyOptions"
-        :single="false"
+        :single="true"
         :required="false"
         clearable
       />
@@ -288,7 +288,7 @@ onMounted(async () => {
       <SelectFilter
         design="col-xs-9 col-md-8 q-px-sm q-pt-md q-py-md"
         :optionProps="refTypeOptions"
-        :single="false"
+        :single="true"
         :required="false"
         clearable
       />
@@ -307,7 +307,7 @@ onMounted(async () => {
         ref="particular"
         design="col-xs-12 col-md-6 q-px-sm q-pt-md q-py-md"
         :optionProps="particularOptions"
-        :single="false"
+        :single="true"
         :required="false"
         clearable
       />
@@ -393,7 +393,7 @@ onMounted(async () => {
         class="col-xs-12 col-md-12 q-px-sm q-pt-xs"
         type="textarea"
         label="Remarks"
-        v-model="data.particular"
+        v-model="data.remarks"
         rows="3"
       />
     </div>
@@ -417,6 +417,7 @@ onMounted(async () => {
         icon="person_pin"
         :required="false"
         clearable
+        :readonly="data.dmcm_no ? true : false"
       />
 
       <SignatoryFilter
@@ -426,6 +427,7 @@ onMounted(async () => {
         icon="person_pin"
         :required="false"
         clearable
+        :readonly="data.dmcm_no ? true : false"
       />
     </div>
 

@@ -35,9 +35,19 @@ const validateFields = () => {
 const storeMemo = async () => {
   validateFields();
 
+  if (!data.sd && !data.credit && !data.debit) {
+    $q.dialog({
+      title: "Missing Entry",
+      message: `At least one of the fields "SD", "CREDIT", or "DEBIT" must be checked.`,
+    });
+    return;
+  }
+
+  data.memoType = data.credit == true ? "CREDIT" : "DEBIT";
+
   const formData = {
     ...data,
-    EmpID: user_details.EmpId,
+    encoder: user_details.EmpId,
   };
 
   SessionStorage.set("dcmemo-form", formData);

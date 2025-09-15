@@ -1,8 +1,9 @@
 export const initval = {
   body: [],
-  dmcm_no: "Auto Generated",
+  dmcmno: "Auto Generated",
   BrCode: null,
   PayCoBrCode: null,
+  company: null,
   TransDate: null,
   memoType: null,
   name: null,
@@ -11,7 +12,9 @@ export const initval = {
   department: null,
   reference: null,
   remarks: null,
-  sd: null,
+  sd: false,
+  debit: false,
+  credit: false,
   AdvNumber: null,
 };
 
