@@ -34,22 +34,22 @@ const confirmationData = reactive({
       />
 
       <InputForm
-        design="col-xs-12 col-md-4 q-px-sm"
+        design="col-xs-12 col-md-6 q-px-sm"
         label="Bank Initial"
         :model="bank"
         id="bankinitial"
         :required="true"
         icon="newspaper"
       />
-      <div class="col-xs-12 col-md-2 q-px-sm q-pt-md">
-        <q-btn
-          align="rigth"
-          color="accent"
-          icon="save"
-          label="save"
-          @click="showConfirmation"
-        />
-      </div>
+    </div>
+    <div align="right">
+      <q-btn
+        push
+        color="primary"
+        icon="save"
+        label="save"
+        @click="showConfirmation"
+      />
     </div>
   </CardContainer>
 

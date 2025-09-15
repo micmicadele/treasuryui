@@ -50,8 +50,6 @@ const routes = [
         },
         component: () => import("pages/Developer/SwitchUser.vue"),
       },
-      //bank
-      ...(libraries.routes ?? []),
 
       ...(other_routes ?? []),
     ],

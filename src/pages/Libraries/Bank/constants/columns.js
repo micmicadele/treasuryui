@@ -1,3 +1,5 @@
+import { makeDateFirstMonth } from "src/hooks/useDateFormat";
+
 export const columns = [
   {
     name: "No",
@@ -94,7 +96,7 @@ export const columns = [
     label: "Begining Balance Update",
     align: "left",
     field: "begbalsetupdate",
-    format: (val) => val ?? "",
+    format: (val) => (val ? makeDateFirstMonth(val) : "-"),
     sortable: true,
   },
 

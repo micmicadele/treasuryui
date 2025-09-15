@@ -118,8 +118,10 @@ const confirmSubmission = () => {
       <div align="right">
         <q-btn
           :disable="details.BrCode === ''"
+          push
           class="q-pa-sm"
           type="submit"
+          icon="save"
           color="primary"
           label="Save"
           @click="confirmSubmission()"

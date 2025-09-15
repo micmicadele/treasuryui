@@ -229,7 +229,8 @@ onMounted(async () => {
 
     <div class="q-pt-md" align="right">
       <q-btn
-        color="accent"
+        push
+        color="primary"
         icon="save"
         label="save"
         @click="showConfirmation"

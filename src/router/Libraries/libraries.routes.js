@@ -98,8 +98,7 @@ export const libraries = {
         title: "OR Series",
         NavCode: "001-03",
       },
-      component: () =>
-        import("pages/Receivables/OfficialReceipt/Series/ORSeriesPage.vue"),
+      component: () => import("src/pages/Libraries/Series/ORSeriesPage.vue"),
     },
     {
       path: "or-series-add",
@@ -111,8 +110,7 @@ export const libraries = {
         title: "New OR Series",
         role: "treasury",
       },
-      component: () =>
-        import("pages/Receivables/OfficialReceipt/Series/ORSeriesAdd.vue"),
+      component: () => import("src/pages/Libraries/Series/ORSeriesAdd.vue"),
     },
     {
       path: "or-series-edit/:BrCode",
@@ -124,8 +122,7 @@ export const libraries = {
         title: "Edit OR Series",
         role: "treasury",
       },
-      component: () =>
-        import("pages/Receivables/OfficialReceipt/Series/ORSeriesEdit.vue"),
+      component: () => import("src/pages/Libraries/Series/ORSeriesEdit.vue"),
     },
   ],
 };

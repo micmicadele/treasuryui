@@ -5,12 +5,9 @@ import { ref, onMounted } from "vue";
 import routes from "src/router/routes";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
 
-const router = useRouter();
 const route = useRoute();
-const confirm = ref(false);
 const menus = ref([]);
 const menus_parent = ref(null);
-const EmpId = ref(null);
 const authStore = useAuthStore();
 const userStore = {
   role: "treasury",
@@ -36,7 +33,6 @@ const populateMenus = () => {
   menus.value = targetMenu.filter(
     (item) => item.children !== undefined
   )[0]?.children;
-  // console.log(menus.value);
 };
 
 onMounted(async () => {
@@ -51,11 +47,9 @@ onMounted(async () => {
 
   users_menu.value = menus.value.filter((item1) =>
     menu_list.some(
-      (item2) => item2.code === item1.meta.NavCode && item1.meta.show
+      (item2) => item2.code === item1.meta.NavCode && item1.meta.show === true
     )
   );
-
-  // console.log(users_menu.value);
 
   menus_parent.value = users_menu.value
     ? Array.from(
@@ -82,11 +76,7 @@ onMounted(async () => {
 
 <template>
   <q-scroll-area
-    style="
-      height: calc(100% - 150px);
-      margin-top: 30px;
-      border-right: 1px solid #ddd;
-    "
+    style="height: 100%; margin-top: 30px; border-right: 1px solid #ddd"
   >
     <q-list padding>
       <div

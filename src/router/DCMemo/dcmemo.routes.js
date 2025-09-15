@@ -12,7 +12,7 @@ export const dcmemo = {
         linkLabel: "Memo Entry",
         icon: "add_card",
         title: "Memo Entry",
-        NavCode: "002-01", // TODO: update NavCode
+        NavCode: "006-01", // TODO: update NavCode
       },
       component: () => import("pages/DCMemo/DCMemoPage.vue"),
     },
@@ -24,7 +24,7 @@ export const dcmemo = {
         show: false,
         title: "Memo Entry",
         role: "treasury",
-        NavCode: "002-01",
+        NavCode: "006-01",
       },
       component: () => import("pages/DCMemo/DCMemoAdd.vue"),
     },
@@ -36,13 +36,9 @@ export const dcmemo = {
         show: false,
         title: "Memo Entry",
         role: "treasury",
-        NavCode: "002-01",
+        NavCode: "006-01",
       },
       component: () => import("pages/DCMemo/DCMemoEdit.vue"),
     },
-
-    // MEMO BALANCE
-
-    // MEMO LEDGER
   ],
 };
