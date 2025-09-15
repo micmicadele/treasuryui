@@ -19,10 +19,10 @@ export const columns = [
     sortable: true,
   },
   {
-    name: "brcode",
+    name: "brname",
     required: true,
-    label: "Branch Code",
-    field: "brcode",
+    label: "Branch",
+    field: "brname",
     align: /** @type {"left"} */ ("left"),
     format: (val) => `${val}`,
     sortable: true,
