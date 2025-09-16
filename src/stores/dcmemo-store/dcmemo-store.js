@@ -29,6 +29,10 @@ export const useDCMemoStore = defineStore(storeName, () => {
         submit_type = "update-dcmemo";
         method = "patch";
         break;
+      case "balance":
+        submit_type = "save-balance";
+        method = "post";
+        break;
     }
 
     try {
@@ -53,11 +57,21 @@ export const useDCMemoStore = defineStore(storeName, () => {
       case "companies":
         param_url = `branch-${params.brcode}`;
         break;
+      case "employee-advances":
+        param_url = `empid-${params.empid}`;
+        break;
+      case "advances-amount":
+        param_url = `empid-${params.empid}`;
+        break;
     }
 
     try {
       const response = await api.get(`${baseUrl}/${endpoint}/${param_url}`);
-      console.log(response.data);
+      console.log(
+        "fetch datas",
+        response.data,
+        `${baseUrl}/${endpoint}/${param_url}`
+      );
       return response.data;
     } catch (error) {
       handleApiError(error, "Error fetching data");

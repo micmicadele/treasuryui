@@ -186,14 +186,14 @@ onMounted(async () => {
     <div class="row">
       <q-input
         outlined
-        class="col-xs-12 col-md-3 q-px-sm q-py-sm"
+        class="col-xs-12 col-md-4 q-px-sm q-py-sm"
         label="Memo Number"
         v-model="data.dmcmno"
         readonly
       />
       <q-input
         outlined
-        class="col-xs-12 col-md-3 q-px-sm q-py-sm"
+        class="col-xs-12 col-md-4 q-px-sm q-py-sm"
         v-model="data.TransDate"
         mask="date"
         label="First Due Date"
@@ -216,43 +216,45 @@ onMounted(async () => {
         </template>
       </q-input>
 
-      <q-checkbox
-        v-model="data.sd"
-        label="Salary Deduction"
-        class="col-xs-4 col-md-3 q-px-sm q-py-sm text-h6 flex flex-center"
-        @update:model-value="
-          (val) => {
-            if (val && data.credit) {
-              data.credit = false;
+      <div class="col-xs-12 col-md-4 flex flex-row items-center">
+        <q-checkbox
+          v-model="data.sd"
+          label="Salary Deduction"
+          class="q-mr-md text-h6"
+          @update:model-value="
+            (val) => {
+              if (val && data.credit) {
+                data.credit = false;
+              }
             }
-          }
-        "
-      />
-      <q-checkbox
-        v-model="data.debit"
-        label="Debit"
-        class="col-xs-4 col-md-1 q-px-sm q-py-sm text-h6 flex flex-center"
-        @update:model-value="
-          (val) => {
-            if (val) {
-              data.credit = false;
+          "
+        />
+        <q-checkbox
+          v-model="data.debit"
+          label="Debit"
+          class="q-mr-md text-h6"
+          @update:model-value="
+            (val) => {
+              if (val) {
+                data.credit = false;
+              }
             }
-          }
-        "
-      />
-      <q-checkbox
-        v-model="data.credit"
-        label="Credit"
-        class="col-xs-4 col-md-1 q-px-sm q-py-sm text-h6 flex flex-center"
-        @update:model-value="
-          (val) => {
-            if (val) {
-              data.debit = false;
-              data.sd = false;
+          "
+        />
+        <q-checkbox
+          v-model="data.credit"
+          label="Credit"
+          class="text-h6"
+          @update:model-value="
+            (val) => {
+              if (val) {
+                data.debit = false;
+                data.sd = false;
+              }
             }
-          }
-        "
-      />
+          "
+        />
+      </div>
       <SelectFilter
         design="col-xs-9 col-md-8 q-px-sm q-pt-md q-py-md"
         :optionProps="nameOptions"
@@ -327,7 +329,7 @@ onMounted(async () => {
         label="Amount"
         v-model="temp_val.amount"
       />
-      <div class="col-xs-12 col-md-2 q-pa-sm q-pt-md" align="center">
+      <div class="col-xs-12 col-md-2 q-pa-sm q-pt-md" align="left">
         <q-btn
           align="right"
           class="q-pa-md"

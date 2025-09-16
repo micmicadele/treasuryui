@@ -13,9 +13,9 @@ import { getFirstMissingFieldWithLabel } from "src/hooks/requiredField";
 import { useDCMemoStore } from "src/stores/dcmemo-store/dcmemo-store";
 import { useNotify } from "src/hooks/useNotify";
 import { particular_type } from "./constants/options";
-import { balance_columns } from "./constants/columns";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 
-const loading = ref(false);
+const { fetchLibrary } = useLibrariesStore();
 const emps = ref([]);
 const dump_emps = ref([]);
 const notify = useNotify();
@@ -25,15 +25,21 @@ const user_details = getSessionStorage();
 const $q = useQuasar();
 const link = redirect();
 const data = reactive({ ...balance_init });
+const emp_advances = ref([]);
+const advances_hist = ref([]);
 
 const validateFields = () => {
   const missing = getFirstMissingFieldWithLabel(data, balance_required_fields);
 
   if (missing) {
-    $q.dialog({
-      title: "Missing Field",
-      message: `The field "${missing.label}" is required.`,
-    });
+    notify.showDialog(
+      "<span class='text-h5 text-bold'>Missing Field</span>",
+      `<span class="text-h6">The field "${missing.label}" is required.</span>`,
+      {
+        persistent: true,
+        html: true,
+      }
+    );
     return;
   }
 };
@@ -76,17 +82,17 @@ const nameOptions = reactive({
   optionClone: dump_emps,
   optionLabel: "wname",
   optionValue: "custom_value",
-  key: "name",
+  key: "empname",
   model: data,
 });
 
 const advancesOptions = reactive({
   label: "Advances Type",
-  options: particular_type,
-  optionClone: particular_type,
+  options: emp_advances,
+  optionClone: emp_advances,
   optionLabel: "label",
-  optionValue: "value",
-  key: "adv_type",
+  optionValue: "AdvNumber",
+  key: "particular",
   model: data,
 });
 
@@ -102,18 +108,53 @@ const pad = (n) => {
 
 onMounted(async () => {
   const session_form = SessionStorage.getItem("dc-memo-form");
-
-  if (session_form) {
-    Object.assign(data, session_form);
-  } else {
-    const date = new Date();
-    const formattedDate = `${date.getFullYear()}/${pad(
-      date.getMonth() + 1
-    )}/${pad(date.getDate())}`;
-
-    data.TransDate = formattedDate;
+  Object.assign(data, session_form || {});
+  if (!session_form) {
+    const d = new Date();
+    data.ordate = `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(
+      d.getDate()
+    )}`;
   }
+
+  const ee = await fetchLibrary({}, "employees");
+
+  dump_emps.value = ee.data;
+  emps.value = [dump_emps.value];
 });
+
+const handleNameOnChange = async () => {
+  const empid = data.empname.split("|")[1];
+
+  emp_advances.value = await dcmemoStore.fetchDatas("employee-advances", {
+    empid: empid,
+  });
+
+  advances_hist.value = await dcmemoStore.fetchDatas("advances-amount", {
+    empid: empid,
+  });
+  console.log([emp_advances.value, advances_hist.value]);
+};
+
+const handleAdvancesOnChange = async () => {
+  const details = advances_hist.value.find(
+    (item) => item.AdvNumber == data.particular
+  );
+  console.log([details, advances_hist.value, data.particular]);
+  const empid = data.empname.split("|")[1];
+
+  Object.assign(data, {
+    empid: empid,
+    monthly_due: details?.advdue || 0,
+    loan: details?.advamount || 0,
+    amountpaid: details?.amountpaid || 0,
+    amountbal: parseFloat(details?.advamount - details?.amountpaid) || 0,
+    pdate:
+      details?.pmonth || details?.pyear
+        ? details?.pmonth + " " + details?.pyear
+        : null,
+    descript: details?.advdesc || null,
+  });
+};
 </script>
 <template>
   <PageWrapper>
@@ -140,30 +181,53 @@ onMounted(async () => {
           :required="false"
           clearable
         />
-
         <SelectFilter
           design="col-xs-12 col-md-6 q-px-sm q-pt-md q-py-md"
           :optionProps="advancesOptions"
-          :action="handleNameOnChange"
+          :action="handleAdvancesOnChange"
           :single="true"
           :required="false"
           clearable
         />
+        <q-input
+          outlined
+          class="col-xs-12 col-md-2 q-px-sm q-py-md"
+          label="Loan Amount"
+          v-model="data.loan"
+        />
+        <q-input
+          outlined
+          class="col-xs-12 col-md-2 q-px-sm q-py-md"
+          label="Monthly Due"
+          v-model="data.monthly_due"
+        >
+          <template v-slot:prepend>
+            <q-icon name="date_range" class="cursor-pointer" />
+          </template>
+        </q-input>
+        <q-input
+          outlined
+          class="col-xs-12 col-md-2 q-px-sm q-py-md"
+          label="Total Payment"
+          v-model="data.amountpaid"
+        />
+        <q-input
+          outlined
+          class="col-xs-12 col-md-2 q-px-sm q-py-md"
+          label="Balance"
+          v-model="data.amountbal"
+        />
+        <q-input
+          outlined
+          class="col-xs-12 col-md-2 q-px-sm q-py-md"
+          label="Last Payment Date"
+          v-model="data.pdate"
+        >
+          <template v-slot:prepend>
+            <q-icon name="date_range" class="cursor-pointer" />
+          </template>
+        </q-input>
       </div>
-
-      <q-table
-        :dense="$q.screen.lt.md"
-        :rows="data.body"
-        :columns="balance_columns"
-        row-key="no"
-        :loading="loading"
-        :rows-per-page-options="[0]"
-        :pagination="{ rowsPerPage: 0 }"
-        no-data-label="No Records available."
-        class="q-mt-md q-mb-lg"
-        hide-bottom
-      >
-      </q-table>
     </CardContainer>
 
     <CardContainer title="Details">

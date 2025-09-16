@@ -19,13 +19,19 @@ export const initval = {
 };
 
 export const balance_init = {
+  empid: null,
+  descript: null,
   body: [],
-  name: null,
-  adv_type: null,
+  empname: null,
+  particular: null,
   ornumber: null,
   ordate: null,
   amount: null,
   remarks: null,
+  loan: null,
+  monthly_due: null,
+  amountpaid: null,
+  pdate: null,
 };
 
 export const tempval = {
@@ -51,8 +57,9 @@ export const required_fields = {
 };
 
 export const balance_required_fields = {
-  name: "Name?",
-  adv_type: "Advances Type?",
+  name: "Please select name!",
+  adv_type: "Please select advances type!",
+  dmcm_no: "Please enter memo number!",
   ornumber: "OR Number?",
   ordate: "OR Date?",
   amount: "Amount?",
