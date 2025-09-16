@@ -423,23 +423,23 @@ onMounted(async () => {
 <template>
   <CardContainer>
     <div class="row">
-      <p class="col-sm-12 col-md-4 q-ml-md q-pt-md text-bold">
-        Basic Information
-      </p>
-      <q-checkbox
-        class="col-xs-12 col-sm-4 q-pa-sm text-h6 text-bold text-right q-ml-auto q-mr-xl flex flex-row justify-end items-center"
-        label="VATABLE"
-        v-model="data.vatable"
-        :true-value="1"
-        :false-value="0"
-        color="primary"
-        input-class="text-h5"
-        @update:model-value="
-          (val) => {
-            data.vatable = val ? 1 : 0;
-          }
-        "
-      />
+      <div class="col-sm-12 col-md-12 q-ml-md q-pt-md flex items-center">
+        <p class="text-bold q-mr-md q-mt-md">Basic Information</p>
+        <q-checkbox
+          class="text-h6 text-bold q-ml-md"
+          label="VATABLE"
+          v-model="data.vatable"
+          :true-value="1"
+          :false-value="0"
+          color="primary"
+          input-class="text-h5"
+          @update:model-value="
+            (val) => {
+              data.vatable = val ? 1 : 0;
+            }
+          "
+        />
+      </div>
     </div>
     <div class="row">
       <q-input
@@ -511,7 +511,7 @@ onMounted(async () => {
         readonly
       />
 
-      <div class="col-xs-12 col-md-2 q-pa-sm" align="center">
+      <div class="col-xs-12 col-md-2 q-pa-sm" align="left">
         <q-btn
           align="right"
           class="q-pa-md"
@@ -619,7 +619,7 @@ onMounted(async () => {
         v-model="temp_val.credit"
         id="credit"
       />
-      <div class="col-2 q-mt-sm q-pa-sm" align="center">
+      <div class="col-2 q-mt-sm q-pa-sm" align="left">
         <q-btn
           align="right"
           class="q-pa-md"
