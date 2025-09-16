@@ -519,18 +519,11 @@ onMounted(async () => {
       </div>
 
       <div class="row">
-        <q-input
-          class="col-xs-6 col-md-4 q-pa-sm"
-          label="RFV Number"
-          outlined
-          :disable="true"
-          v-model="details.rfvnum"
-        />
         <q-select
           class="col-xs-6 col-md-4 q-pa-sm"
           label="Branch Name"
           outlined
-          :clearable="true"
+          :disable="true"
           :use-input="true"
           :input-debounce="300"
           @filter="
@@ -544,6 +537,13 @@ onMounted(async () => {
           fill-input
           :options="initValues.branches.main"
           v-model="details.brcode"
+        />
+        <q-input
+          class="col-xs-6 col-md-4 q-pa-sm"
+          label="RFV Number"
+          outlined
+          :disable="true"
+          v-model="details.rfvnum"
         />
 
         <q-input

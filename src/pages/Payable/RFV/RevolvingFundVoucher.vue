@@ -8,6 +8,8 @@ import { useQuasar, date } from "quasar";
 import { columns } from "./constants/columns";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { redirect } from "./constants/route-name";
+import SelectDialog from "./components/SelectDialog.vue";
+import { useLink } from "vue-router";
 
 const $q = useQuasar();
 const authStore = useAuthStore();
@@ -17,7 +19,7 @@ const alNumber = ref("");
 const rrfNumber = ref("");
 const reportStore = useReportStore();
 const branches = ref([]);
-const brSelect = ref();
+const brSelect = ref([]);
 const brCodeError = ref(false);
 const loading = ref(true);
 const rows = ref([]);
@@ -29,19 +31,38 @@ const vatable = ref(false);
 let initialRows = [];
 const routeTo = redirect();
 const empid = ref("");
-
+const is_new = ref(false);
+const dialog = reactive({
+  show: false,
+  title: "Select Branch",
+  branch_selection: true,
+  action: null,
+  selected: null,
+  uid: null,
+});
 const getBranches = async () => {
   const current_user = await authStore.getSessionStorage();
   empid.value = current_user.EmpId;
   const response = await reportStore.getBranches(current_user.EmpId);
-  branches.value = response;
+  // branches.value = response;
+  branches.value = await authStore.fetchBranchAccess();
   return response;
 };
 
 const newRFV = async () => {
-  const response = await reportStore.newRfv(brCode.value);
-  return response;
+  is_new.value = true;
+  dialog.show = true;
+
+  dialog.action = () => {
+    routeTo.add_page({
+      branch_code: dialog.selected.value,
+      branch_location: dialog.selected.label,
+    });
+    dialog.show = false;
+    is_new.value = false;
+  };
 };
+
 const updateVat = async (rfvNumber, vatable) => {
   const response = await reportStore.updateVat(rfvNumber, vatable);
   return response;
@@ -52,6 +73,7 @@ const filteredRows = computed(() => {
     String(row.rfvnum).toLowerCase().includes(filter.value.toLowerCase())
   );
 });
+
 const confirmAction = async (action, row) => {
   $q.dialog({
     title: "Confirm Action",
@@ -158,13 +180,7 @@ onMounted(async () => {
       <template v-slot:top>
         <div class="row items-center justify-between full-width">
           <!-- Left: New Button -->
-          <q-btn
-            push
-            label="New"
-            icon="add"
-            color="primary"
-            @click="routeTo.add_page()"
-          >
+          <q-btn push label="New" icon="add" color="primary" @click="newRFV">
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Add New Revolving Fund Voucher
             </q-tooltip>
@@ -189,7 +205,7 @@ onMounted(async () => {
             <!-- Filter Button -->
             <BaseTableFilter>
               <q-card style="min-width: 250px">
-                <q-card-actions align="right" class="q-pa-sm">
+                <!-- <q-card-actions align="right" class="q-pa-sm">
                   <q-btn
                     flat
                     dense
@@ -205,7 +221,7 @@ onMounted(async () => {
                       Close Filter
                     </q-tooltip>
                   </q-btn>
-                </q-card-actions>
+                </q-card-actions> -->
 
                 <!-- Filter Content -->
                 <q-card-section class="q-gutter-sm">
@@ -216,8 +232,8 @@ onMounted(async () => {
                     clearable
                     v-model="brCode"
                     :options="branches"
-                    option-value="branch_code"
-                    option-label="branch_location"
+                    option-value="value"
+                    option-label="label"
                     emit-value
                     map-options
                     label="Select Branch"
@@ -277,17 +293,6 @@ onMounted(async () => {
         <q-td align="left">
           <q-btn
             color="black"
-            icon="print"
-            dense
-            flat
-            @click="confirmAction('print', props.row)"
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Print RFV
-            </q-tooltip>
-          </q-btn>
-          <q-btn
-            color="black"
             icon="edit"
             dense
             flat
@@ -297,9 +302,21 @@ onMounted(async () => {
               Edit RFV
             </q-tooltip>
           </q-btn>
+          <q-btn
+            color="black"
+            icon="print"
+            dense
+            flat
+            @click="confirmAction('print', props.row)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Print RFV
+            </q-tooltip>
+          </q-btn>
         </q-td>
       </template>
     </q-table>
     <LoadingComponent :isSubmitting="loadingPrint" />
+    <SelectDialog :dialog="dialog" :options="branches" v-if="is_new" />
   </PageContainer>
 </template>
