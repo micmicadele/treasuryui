@@ -21,6 +21,12 @@ export const redirect = () => {
     });
   };
 
+  const memo_balance = () => {
+    return router.push({
+      name: "treasury-route-debit-credit-memo-balance",
+    });
+  };
+
   const get_params = () => {
     return {
       id: router.currentRoute.value.params.id,
@@ -28,5 +34,5 @@ export const redirect = () => {
     };
   };
 
-  return { dashboard_page, add_page, edit_page, get_params };
+  return { dashboard_page, add_page, edit_page, memo_balance, get_params };
 };

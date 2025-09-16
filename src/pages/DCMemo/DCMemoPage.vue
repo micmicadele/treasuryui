@@ -220,6 +220,13 @@ onMounted(async () => {
           color="primary"
           @click="link.add_page()"
         />
+        <q-btn
+          push
+          label="Memo Balance"
+          icon="account_balance"
+          class="bg-white q-mx-md"
+          @click="link.memo_balance()"
+        />
 
         <q-space />
         <q-input

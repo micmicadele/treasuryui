@@ -18,6 +18,16 @@ export const initval = {
   AdvNumber: null,
 };
 
+export const balance_init = {
+  body: [],
+  name: null,
+  adv_type: null,
+  ornumber: null,
+  ordate: null,
+  amount: null,
+  remarks: null,
+};
+
 export const tempval = {
   no: null,
   particular: "ADVANCES - AFFIALIATED COMPANIES",
@@ -38,4 +48,12 @@ export const required_fields = {
   sign1: "Prepared by?",
   sign2: "Checked by?",
   sign3: "Approved by?",
+};
+
+export const balance_required_fields = {
+  name: "Name?",
+  adv_type: "Advances Type?",
+  ornumber: "OR Number?",
+  ordate: "OR Date?",
+  amount: "Amount?",
 };

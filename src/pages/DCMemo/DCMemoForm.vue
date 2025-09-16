@@ -69,7 +69,7 @@ const nameOptions = reactive({
   options: emps,
   optionClone: dump_emps,
   optionLabel: "wname",
-  optionValue: "custome_value",
+  optionValue: "custom_value",
   key: "name",
   model: data,
 });
