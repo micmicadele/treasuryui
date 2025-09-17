@@ -391,7 +391,9 @@ onMounted(async () => {
         />
 
         <q-space />
+
         <q-input
+          class="q-mr-sm"
           outlined
           dense
           debounce="300"

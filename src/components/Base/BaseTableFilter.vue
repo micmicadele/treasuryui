@@ -7,10 +7,11 @@ defineProps({
 </script>
 
 <template>
-  <q-btn round dense flat icon="filter_list" :color="color">
+  <q-btn outline icon="filter_list" class="q-pa-sm" :color="color">
     <q-menu :anchor="anchor" :self="self">
       <slot />
     </q-menu>
+    Filter
     <q-tooltip> Filter Records </q-tooltip>
   </q-btn>
 </template>

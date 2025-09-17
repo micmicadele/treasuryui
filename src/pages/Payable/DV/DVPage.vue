@@ -14,6 +14,7 @@ import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { printPopUp } from "src/hooks/printUtility";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import CFPPopup from "./components/CFPPopup.vue";
+import ProFormaPopup from "./components/ProFormaPopup.vue";
 
 const routeTo = redirect();
 const { success, danger } = useNotify();
@@ -34,6 +35,7 @@ const utility = reactive({
 
 const dialog = reactive({
   show: false,
+  type: "",
 });
 
 const data = reactive({
@@ -241,15 +243,25 @@ onMounted(() => {
           <q-btn
             push
             label="Edit CFP Entries"
-            @click="() => (dialog.show = true)"
+            @click="
+              () => {
+                dialog.show = true;
+                dialog.type = 'cfp';
+              }
+            "
             icon="edit"
           />
 
           <!-- learning -->
           <q-btn
             push
-            disable
             label="Pro Forma Entry (Utilities)"
+            @click="
+              () => {
+                dialog.show = true;
+                dialog.type = 'proforma';
+              }
+            "
             icon="dynamic_feed"
           />
         </q-btn-group>
@@ -259,7 +271,7 @@ onMounted(() => {
           dense
           debounce="300"
           placeholder="Search"
-          class="q-mr-md"
+          class="q-mr-sm"
           outlined
         >
           <template v-slot:append>
@@ -389,7 +401,8 @@ onMounted(() => {
       </template>
     </q-table>
 
-    <CFPPopup :dialog="dialog" />
+    <CFPPopup :dialog="dialog" v-if="dialog.type == 'cfp'" />
+    <ProFormaPopup :dialog="dialog" v-if="dialog.type == 'proforma'" />
     <LoadingComponent :isSubmitting="utility.loading" />
   </PageWrapper>
 </template>

@@ -131,7 +131,6 @@ const findCFP = async () => {
 };
 
 const saveChanges = async () => {
-  console.log(data.cfpDetails.length);
   try {
     if (data.cfpDetails.length === 0) {
       danger("No entries to save.");
@@ -161,7 +160,6 @@ const saveChanges = async () => {
     success(response?.data?.message || "CFP Entries updated successfully.");
     resetAndCloseForm("reset");
   } catch (e) {
-    console.log(e);
     danger(e?.response?.data?.message || "Error saving CFP details.");
   }
 
