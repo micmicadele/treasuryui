@@ -42,55 +42,7 @@ const dialog = reactive({
   uid: null,
 });
 
-const handleNewDialog = (type) => {
-  is_new.value = true;
-  dialog.show = true;
-
-  switch (type) {
-    case "post":
-      dialog.branch_selection = false;
-      dialog.title = "Enter Branch and Temporary RPCF #";
-      dialog.action = () =>
-        confirmAction("post", dialog.selected.brcode, dialog.uid, null);
-      break;
-    default:
-      dialog.branch_selection = true;
-      dialog.title = "Select branch to create new DC Memo";
-      dialog.action = () => addNew(dialog.selected.brcode);
-      break;
-  }
-};
-
-const addNew = (brcode) => {
-  is_new.value = true;
-  if (
-    dialog.selected == null ||
-    brcode == undefined ||
-    brcode == null ||
-    brcode == ""
-  ) {
-    notify.showNotify("warning", "Please select branch.");
-    return;
-  }
-
-  link.add_page(brcode);
-};
-
-const handlePrePostSelection = async () => {
-  open_selection.value = !open_selection.value;
-
-  if (open_selection.value == false) {
-    selected.value = [];
-    rows.value = [...dump_rows.value];
-    selected_cols.value = [...dc_columns];
-    console.log(open_selection.value);
-  } else {
-    selected_cols.value = [...wout_action];
-    console.log(open_selection.value);
-  }
-};
-
-const confirmAction = async (type, brcode, id, row = null) => {
+const confirmAction = async (type, id, row = null) => {
   dialog.show = true;
   is_new.value = false;
 
@@ -108,7 +60,7 @@ const confirmAction = async (type, brcode, id, row = null) => {
     case "print-ledger":
       dialog.icon = "print";
       dialog.title = "Do you want to post this Ledger?";
-      dialog.action = () => printLedger(id);
+      dialog.action = () => printLedger(id, row);
       break;
     case "print-memo":
       dialog.icon = "print";
@@ -118,7 +70,7 @@ const confirmAction = async (type, brcode, id, row = null) => {
   }
 };
 
-const cancelMemo = async (brcode, id) => {
+const cancelMemo = async (id) => {
   notify.pageLoading(true, "Cancelling Memo...");
 
   const response = await dcmemoStore.dashboard_action(id, "cancel");
@@ -128,6 +80,8 @@ const cancelMemo = async (brcode, id) => {
     dump_rows.value = await dcmemoStore.fetchDatas(`memos`);
     rows.value = [...dump_rows.value];
   }
+
+  notify.pageLoading(false);
 };
 
 const printMemo = async (dmcm_no) => {
@@ -138,7 +92,7 @@ const printMemo = async (dmcm_no) => {
   };
 
   try {
-    const response = await dcmemoStore.printing("dcmemo", formPrint);
+    const response = await dcmemoStore.printing("print-dcmemo", formPrint);
     const { responseURL } = response.request;
 
     window.open(
@@ -153,15 +107,18 @@ const printMemo = async (dmcm_no) => {
   notify.pageLoading(false);
 };
 
-const printLedger = async (dmcm_no) => {
+const printLedger = async (dmcm_no, data) => {
   notify.pageLoading(true, "Printing Ledger...");
 
   const formPrint = {
     dmcm_no: dmcm_no?.trim?.() ?? dmcm_no,
+    particular: data?.particular?.trim?.() ?? data?.particular,
+    empname: data?.name?.trim?.() ?? data?.name,
   };
 
   try {
-    const response = await dcmemoStore.printing("print-3", formPrint);
+    const response = await dcmemoStore.printing("print-ledger", formPrint);
+    console.log(response);
     const { responseURL } = response.request;
 
     window.open(
@@ -180,9 +137,7 @@ const rows = computed(() => {
   let filtered = dump_rows.value;
 
   if (open_selection.value) {
-    filtered = filtered.filter(
-      (item) => item.posted === "0" && item.cancelled === "0"
-    );
+    filtered = filtered.filter((item) => item.status === "0");
   }
 
   const selectedIds = selected.value.map((row) => row.dmcm_no);
@@ -264,6 +219,13 @@ onMounted(async () => {
           icon="add"
           color="primary"
           @click="link.add_page()"
+        />
+        <q-btn
+          push
+          label="Memo Balance"
+          icon="account_balance"
+          class="bg-white q-mx-md"
+          @click="link.memo_balance()"
         />
 
         <q-space />
@@ -360,7 +322,7 @@ onMounted(async () => {
             align="center"
             class="q-mx-xs"
             v-if="props.row.status == 0"
-            @click="confirmAction(`edit`, props.row.brcode, props.row.dmcm_no)"
+            @click="confirmAction(`edit`, props.row.dmcm_no)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Edit
@@ -374,9 +336,7 @@ onMounted(async () => {
             icon="cancel"
             align="center"
             class="q-mx-xs"
-            @click="
-              confirmAction(`cancel`, props.row.brcode, props.row.dmcm_no)
-            "
+            @click="confirmAction(`cancel`, props.row.dmcm_no)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Cancel
@@ -389,13 +349,8 @@ onMounted(async () => {
               <q-item
                 clickable
                 v-close-popup
-                @click="
-                  confirmAction(
-                    `print-memo`,
-                    props.row.brcode,
-                    props.row.dmcm_no
-                  )
-                "
+                v-if="props.row.status != 2"
+                @click="confirmAction(`print-memo`, props.row.dmcm_no)"
               >
                 <q-item-section avatar>
                   <q-avatar
@@ -414,13 +369,10 @@ onMounted(async () => {
             <q-list>
               <q-item
                 clickable
+                v-if="props.row.status != 2"
                 v-close-popup
                 @click="
-                  confirmAction(
-                    `print-ledger`,
-                    props.row.brcode,
-                    props.row.dmcm_no
-                  )
+                  confirmAction(`print-ledger`, props.row.dmcm_no, props.row)
                 "
               >
                 <q-item-section avatar>

@@ -24,10 +24,10 @@ const validateFields = () => {
   const missing = getFirstMissingFieldWithLabel(data, required_fields);
 
   if (missing) {
-    $q.dialog({
-      title: "Missing Field",
-      message: `The field "${missing.label}" is required.`,
-    });
+    notify.showDialog(
+      "Missing Field",
+      `The field "${missing.label}" is required.`
+    );
     return;
   }
 };
@@ -35,9 +35,23 @@ const validateFields = () => {
 const storeMemo = async () => {
   validateFields();
 
+  if (!data.sd && !data.credit && !data.debit) {
+    notify.showDialog(
+      "<span class='text-h5 text-bold'>Missing Entry</span>",
+      `<span class="text-h6">At least one of the fields "SD", "CREDIT", or "DEBIT" must be checked.</span>`,
+      {
+        persistent: true,
+        html: true,
+      }
+    );
+    return;
+  }
+
+  data.memoType = data.credit == true ? "CREDIT" : "DEBIT";
+
   const formData = {
     ...data,
-    EmpID: user_details.EmpId,
+    encoder: user_details.EmpId,
   };
 
   SessionStorage.set("dcmemo-form", formData);

@@ -1,4 +1,5 @@
 import { useQuasar } from "quasar";
+import { defineComponent, h } from "vue";
 
 export const useNotify = () => {
   const $q = useQuasar();
@@ -39,11 +40,23 @@ export const useNotify = () => {
       : $q.loading.hide();
   };
 
+  const showDialog = (title = "", message = "", options = {}) => {
+    $q.dialog({
+      title: title,
+      message: message,
+      ok: true,
+      color: "primary",
+      persistent: options.persistent || false,
+      html: options.html || false,
+    });
+  };
+
   return {
     showNotify,
     success,
     danger,
     warning,
     pageLoading,
+    showDialog,
   };
 };

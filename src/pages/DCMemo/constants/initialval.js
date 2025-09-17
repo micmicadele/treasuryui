@@ -1,8 +1,9 @@
 export const initval = {
   body: [],
-  dmcm_no: "Auto Generated",
+  dmcmno: "Auto Generated",
   BrCode: null,
   PayCoBrCode: null,
+  company: null,
   TransDate: null,
   memoType: null,
   name: null,
@@ -11,8 +12,26 @@ export const initval = {
   department: null,
   reference: null,
   remarks: null,
-  sd: null,
+  sd: false,
+  debit: false,
+  credit: false,
   AdvNumber: null,
+};
+
+export const balance_init = {
+  empid: null,
+  descript: null,
+  body: [],
+  empname: null,
+  particular: null,
+  ornumber: null,
+  ordate: null,
+  amount: null,
+  remarks: null,
+  loan: null,
+  monthly_due: null,
+  amountpaid: null,
+  pdate: null,
 };
 
 export const tempval = {
@@ -35,4 +54,13 @@ export const required_fields = {
   sign1: "Prepared by?",
   sign2: "Checked by?",
   sign3: "Approved by?",
+};
+
+export const balance_required_fields = {
+  name: "Please select name!",
+  adv_type: "Please select advances type!",
+  dmcm_no: "Please enter memo number!",
+  ornumber: "OR Number?",
+  ordate: "OR Date?",
+  amount: "Amount?",
 };

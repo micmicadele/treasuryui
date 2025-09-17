@@ -26,10 +26,14 @@ const validateFields = () => {
   const missing = getFirstMissingFieldWithLabel(data, required_fields);
 
   if (missing) {
-    $q.dialog({
-      title: "Missing Field",
-      message: `The field "${missing.label}" is required.`,
-    });
+    notify.showDialog(
+      "<span class='text-h5 text-bold'>Missing Field</span>",
+      `<span class="text-h6">The field "${missing.label}" is required.</span>`,
+      {
+        persistent: true,
+        html: true,
+      }
+    );
     return;
   }
 
@@ -43,16 +47,19 @@ const validateFields = () => {
   );
 
   if (totalDebit != totalCredit) {
-    $q.dialog({
-      title: "Entries Error",
-      message:
-        "The total Debit and Credit amounts must be equal. Please review your entries.",
-    });
+    notify.showDialog(
+      "<span class='text-h5 text-bold'>Entries Error</span>",
+      `<span class="text-h6">The total Debit and Credit amounts must be equal. Please review your entries.</span>`,
+      {
+        persistent: true,
+        html: true,
+      }
+    );
   }
 };
 
 const storePCV = async () => {
-  notify.pageLoading(true, "Posting RPCF...");
+  notify.pageLoading(true, "Saving PCV...");
   validateFields();
 
   const formData = {
