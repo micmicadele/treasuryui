@@ -28,10 +28,11 @@ const loading = ref(true);
 const filter = ref("");
 const pcvStore = usePCVStore();
 const link = redirect();
-const branches = ref([]);
+const options = reactive({
+  branch: [],
+  dump: [],
+});
 const today = new Date();
-const current_month = String(today.getMonth() + 1).padStart(2, "0");
-const current_year = String(today.getFullYear());
 const open_selection = ref(false);
 const no_post = ref(null);
 
@@ -313,11 +314,23 @@ watch(
   }
 );
 
+const filterFn = (val, update) => {
+  update(() => {
+    const needle = val.toLocaleLowerCase();
+    options.branch = options.dump.filter(
+      (v) => v["label"].toLocaleLowerCase().indexOf(needle) > -1
+    );
+  });
+};
+
 onMounted(async () => {
   notify.pageLoading(true, "Loading...");
 
   dump_rows.value = await pcvStore.getCurrentDayPCV();
-  branches.value = await authStore.fetchBranchAccess(auth_user.EmpId);
+
+  options.branch = options.dump = await authStore.fetchBranchAccess(
+    auth_user.EmpId
+  );
 
   notify.pageLoading(false);
   loading.value = false;
@@ -399,8 +412,12 @@ onMounted(async () => {
                 dense
                 outlined
                 clearable
+                use-input
+                fill-input
+                hide-selected
+                @filter="filterFn"
                 v-model="brCode"
-                :options="branches"
+                :options="options.branch"
                 option-label="label"
                 option-value="value"
                 emit-value
@@ -563,6 +580,10 @@ onMounted(async () => {
     </q-table>
   </PageWrapper>
 
-  <SelectDialog :dialog="dialog" :options="branches" v-if="is_new" />
-  <ConfirmationDialog :dialog="dialog" :options="branches" v-if="!is_new" />
+  <SelectDialog :dialog="dialog" :options="options.branch" v-if="is_new" />
+  <ConfirmationDialog
+    :dialog="dialog"
+    :options="options.branch"
+    v-if="!is_new"
+  />
 </template>
