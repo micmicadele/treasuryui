@@ -10,6 +10,7 @@ import LoadingComponent from "src/components/LoadingComponent.vue";
 import { redirect } from "./constants/route-name";
 import SelectDialog from "./components/SelectDialog.vue";
 import { useLink } from "vue-router";
+import moment from "moment";
 
 const $q = useQuasar();
 const authStore = useAuthStore();
@@ -19,14 +20,16 @@ const alNumber = ref("");
 const rrfNumber = ref("");
 const reportStore = useReportStore();
 const branches = ref([]);
-const brSelect = ref([]);
+
+const today = moment().format("YYYY-MM-DD");
+const dumpBr = ref([]);
 const brCodeError = ref(false);
 const loading = ref(true);
 const rows = ref([]);
 const filter = ref("");
 const loadingPrint = ref(false);
-const dateTo = ref("");
-const dateFrom = ref("");
+const dateTo = ref(today);
+const dateFrom = ref(today);
 const vatable = ref(false);
 let initialRows = [];
 const routeTo = redirect();
@@ -45,7 +48,7 @@ const getBranches = async () => {
   empid.value = current_user.EmpId;
   const response = await reportStore.getBranches(current_user.EmpId);
   // branches.value = response;
-  branches.value = await authStore.fetchBranchAccess();
+  branches.value = dumpBr.value = await authStore.fetchBranchAccess();
   return response;
 };
 
@@ -54,13 +57,29 @@ const newRFV = async () => {
   dialog.show = true;
 
   dialog.action = () => {
-    routeTo.add_page({
-      branch_code: dialog.selected.value,
-      branch_location: dialog.selected.label,
-    });
+    const br_details = branches.value.find(
+      (br) => br.value === dialog.selected
+    );
+
+    if (br_details) {
+      routeTo.add_page({
+        branch_code: br_details.value,
+        branch_location: br_details.label,
+      });
+    }
+
     dialog.show = false;
     is_new.value = false;
   };
+};
+
+const filterFn = (val, update) => {
+  update(() => {
+    const needle = val.toLocaleLowerCase();
+    branches.value = dumpBr.value.filter(
+      (v) => v["label"].toLocaleLowerCase().indexOf(needle) > -1
+    );
+  });
 };
 
 const updateVat = async (rfvNumber, vatable) => {
@@ -153,6 +172,21 @@ watch(dateTo, (newVal) => {
     dateFrom.value = newVal;
   }
 });
+
+watch(
+  () => brCode.value,
+  (newVal) => {
+    dialog.selected = newVal || null;
+  }
+);
+
+watch(
+  () => dialog.selected,
+  (newVal) => {
+    brCode.value = newVal || null;
+  }
+);
+
 onMounted(async () => {
   await getBranches();
   initialRows = await reportStore.fetchAllData(empid.value);
@@ -230,10 +264,14 @@ onMounted(async () => {
                     dense
                     outlined
                     clearable
+                    use-input
+                    fill-input
+                    hide-selected
+                    @filter="filterFn"
                     v-model="brCode"
                     :options="branches"
-                    option-value="value"
                     option-label="label"
+                    option-value="value"
                     emit-value
                     map-options
                     label="Select Branch"

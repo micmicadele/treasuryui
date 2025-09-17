@@ -10,10 +10,13 @@ import { addColumns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import SignatoryFilter from "../PCV/components/SignatoryFilter.vue";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 const { warning } = useNotify();
 const Employee = ref([]);
 const allEmployees = ref([]);
 const { getEmployees } = useLibraryStore();
+const { fetchLibrary } = useLibrariesStore();
+
 const props = defineProps({
   details: { type: Object, default: () => ({}) },
   action: { type: Function, default: () => {} },
@@ -100,11 +103,32 @@ const getDetails = async () => {
   loading.value = false;
 
   ///Account code
-  const acctData = await reportStore.getAccountDetials();
-  acctDetails.value = acctData;
-  filteredAcctDetails.value = acctData;
+  // const acctData = await reportStore.getAccountDetials();
+  // acctDetails.value = acctData;
+  // filteredAcctDetails.value = acctData;
   loading.value = false;
   return;
+};
+
+// accounts
+const getAccounts = async () => {
+  loading.value = true;
+
+  try {
+    const res = await fetchLibrary(
+      { brcode: details.value.brcode },
+      "accounts"
+    );
+
+    const { data: FetchedData } = res;
+
+    acctDetails.value = FetchedData;
+    filteredAcctDetails.value = FetchedData;
+  } catch (e) {
+    acctDetails.value = filteredAcctDetails.value = [];
+  }
+
+  loading.value = false;
 };
 
 const addDetails = () => {
@@ -112,21 +136,19 @@ const addDetails = () => {
     $q.notify({
       type: "negative",
       message: `Please specify if entry is in debit or credit!`,
-      position: "top",
+      position: "bottom",
     });
     return;
   }
   if (
-    !newAccount.gross ||
     (!newAccount.debit && !newAccount.credit) ||
     !newAccount.paidto ||
-    !newAccount.accountcode ||
-    !newAccount.particulars
+    !newAccount.accountcode
   ) {
     $q.notify({
       type: "negative",
       message: `Please fill in the required details.`,
-      position: "top",
+      position: "bottom",
     });
     return;
   }
@@ -357,36 +379,26 @@ watch(
   () => newAccount.accountcode,
   (newVal) => {
     const selected = acctDetails.value.find(
-      (acc) => acc.cde.trim() === newVal?.trim()
+      (acc) => acc.acctcode.trim() === newVal?.trim()
     );
     if (selected) {
-      newAccount.accountname = selected.nme.trim();
+      newAccount.accountname = selected.acctname.trim();
     } else {
       newAccount.accountname = "";
     }
   }
 );
 
-function filterAcct(val, update) {
+const filterAcct = (val, update, abort) => {
   update(() => {
-    if (!acctDetails.value) {
-      filteredAcctDetails.value = [];
-      return;
-    }
-    if (!val) {
-      filteredAcctDetails.value = acctDetails.value.slice(0, 20);
-    } else {
-      const needle = val.toLowerCase();
-      filteredAcctDetails.value = acctDetails.value
-        .filter(
-          (item) =>
-            item.cde.toLowerCase().includes(needle) ||
-            item.nme.toLowerCase().includes(needle)
-        )
-        .slice(0, 20);
-    }
+    const needle = val.toLocaleLowerCase();
+    filteredAcctDetails.value = acctDetails.value.filter(
+      (v) =>
+        v.custom_value.toString().toLocaleLowerCase().indexOf(needle) > -1 ||
+        v.acctcode.toString().toLocaleLowerCase().indexOf(needle) > -1
+    );
   });
-}
+};
 
 const filterFn = (val, update, abort, type) => {
   update(() => {
@@ -399,6 +411,7 @@ const filterFn = (val, update, abort, type) => {
     );
   });
 };
+
 const filterEmpFn = (val, update) => {
   if (val === "") {
     update(() => {
@@ -415,7 +428,7 @@ const filterEmpFn = (val, update) => {
   });
 };
 watch(
-  () => details.value.chkbookcode,
+  () => details.value.brcode,
   async (newVal) => {
     if (newVal) {
       await getBankDetails(newVal);
@@ -442,27 +455,27 @@ watch(
   }
 );
 
+// watch(
+//   () => details.value.chkbookname,
+//   async (newVal) => {
+//     if (!newVal) {
+//       details.value.chkbookcode = "";
+//       return;
+//     }
+
+//     const selected = initValues.branches.dump.find(
+//       (b) => b.label === newVal || b.value === newVal
+//     );
+
+//     if (selected) {
+//       details.value.chkbookcode = selected.value;
+//       details.value.chkbookname = selected.label;
+//     }
+//   }
+// );
+
 watch(
-  () => details.value.chkbookname,
-  async (newVal) => {
-    if (!newVal) {
-      details.value.chkbookcode = "";
-      return;
-    }
-
-    const selected = initValues.branches.dump.find(
-      (b) => b.label === newVal || b.value === newVal
-    );
-
-    if (selected) {
-      details.value.chkbookcode = selected.value;
-      details.value.chkbookname = selected.label;
-    }
-  }
-);
-
-watch(
-  () => [details.value.bankname, details.value.chkbookcode],
+  () => [details.value.bankname, details.value.brcode],
   async ([bankName, brCode]) => {
     if (!bankName || !brCode) {
       details.value.chknumber = "";
@@ -479,11 +492,21 @@ watch(
   }
 );
 
+watch(
+  () => details.value.brcode,
+  (newVal) => {
+    if (newVal) {
+      getAccounts();
+    }
+  }
+);
+
 onMounted(async () => {
   getDetails();
   getPayTo();
   fillTable();
   getSignatories();
+
   filteredAcctDetails.value = acctDetails.value || [];
   const today = new Date();
   if (!details.value.rfvdate) {
@@ -557,7 +580,7 @@ onMounted(async () => {
       </div>
 
       <div class="row">
-        <q-select
+        <!-- <q-select
           class="col-xs-4 col-md-3 q-pa-sm"
           label="Choose Check Book"
           outlined
@@ -575,9 +598,9 @@ onMounted(async () => {
           fill-input
           :options="initValues.branches.main"
           v-model="details.chkbookname"
-        />
+        /> -->
         <q-select
-          class="col-xs-6 col-md-3 q-pa-sm"
+          class="col-xs-6 col-md-4 q-pa-sm"
           label="Bank Information"
           outlined
           :clearable="true"
@@ -593,14 +616,14 @@ onMounted(async () => {
           v-model="details.bankname"
         />
         <q-input
-          class="col-xs-4 col-sm-3 q-pa-sm"
-          label="CheckNumber"
+          class="col-xs-4 col-sm-4 q-pa-sm"
+          label="Check Number"
           outlined
           readonly
           v-model="details.chknumber"
         />
         <q-input
-          class="col-xs-4 col-md-3 q-pa-sm"
+          class="col-xs-4 col-md-4 q-pa-sm"
           type="date"
           label="Check Date"
           outlined
@@ -649,12 +672,31 @@ onMounted(async () => {
   </CardContainer>
   <CardContainer>
     <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Accounts</p>
-    <div class="row">
+    <div class="row q-gutter-md justify-center">
       <q-select
-        class="col-xs-6 col-md-4 q-pa-sm"
+        class="col-xs-12 col-md-2"
+        label="Account Code"
+        outlined
+        clearable
+        use-input
+        input-debounce="0"
+        hide-selected
+        fill-input
+        option-label="custom_value"
+        option-value="acctcode"
+        emit-value
+        map-options
+        @filter="filterAcct"
+        :options="filteredAcctDetails"
+        v-model="newAccount.accountcode"
+      />
+      <q-select
+        class="col-xs-12 col-md-3"
         label="Paid To"
         outlined
         clearable
+        hide-selected
+        fill-input
         use-input
         input-debounce="0"
         option-label="RegName"
@@ -666,30 +708,15 @@ onMounted(async () => {
         v-model="newAccount.paidto"
       />
 
-      <q-select
-        class="col-xs-6 col-md-4 q-pa-sm"
-        label="Account Code"
-        outlined
-        clearable
-        use-input
-        input-debounce="0"
-        option-label="cde"
-        option-value="cde"
-        emit-value
-        map-options
-        @filter="filterAcct"
-        :options="filteredAcctDetails"
-        v-model="newAccount.accountcode"
-      />
-      <q-input
+      <!-- <q-input
         class="col-xs-6 col-md-4 q-pa-sm"
         outlined
         readonly=""
         v-model="newAccount.accountname"
         label="Account Name"
-      />
+      /> -->
       <q-select
-        class="col-xs-6 col-sm-4 q-pa-sm"
+        class="col-xs-12 col-md-1"
         label="Particulars"
         outlined
         use-input
@@ -701,7 +728,7 @@ onMounted(async () => {
         :options="particularOptions"
       />
       <q-select
-        class="col-xs-6 col-sm-2 q-pa-sm"
+        class="col-xs-12 col-md-1"
         label="Tax"
         outlined
         use-input
@@ -713,7 +740,7 @@ onMounted(async () => {
         v-model="newAccount.atc_code"
       />
       <q-input
-        class="col-xs-6 col-sm-2 q-pa-sm"
+        class="col-xs-12 col-md-1"
         label="Gross"
         outlined
         type="number"
@@ -723,7 +750,7 @@ onMounted(async () => {
       />
 
       <q-input
-        class="col-xs-6 col-sm-2 q-pa-sm"
+        class="col-xs-12 col-md-1"
         label="Debit"
         outlined
         type="number"
@@ -733,7 +760,7 @@ onMounted(async () => {
       />
 
       <q-input
-        class="col-xs-6 col-sm-2 q-pa-sm"
+        class="col-xs-12 col-md-1"
         label="Credit"
         outlined
         type="number"
@@ -741,9 +768,13 @@ onMounted(async () => {
         v-model.number="newAccount.credit"
         @blur="newAccount.credit = formatDecimal(newAccount.credit)"
       />
-    </div>
-    <div class="col-xs-12 col-sm-2 q-pa-sm flex justify-end">
-      <q-btn color="primary" icon="add" @click="addDetails">
+
+      <q-btn
+        class="col-xs-12 col-md-1"
+        color="primary"
+        icon="add"
+        @click="addDetails"
+      >
         <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
           Add account details
         </q-tooltip>
@@ -772,7 +803,7 @@ onMounted(async () => {
             @click="confirmAction('remove', props)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              remove account
+              Remove account
             </q-tooltip>
           </q-btn>
         </q-td>
@@ -780,10 +811,8 @@ onMounted(async () => {
 
       <template v-slot:bottom-row>
         <q-tr>
-          <q-td colspan="5" class="text-bold text-right">TOTAL: </q-td>
-          <q-td width="100px" class="text-right text-bold">
-            {{ totalgross }}
-          </q-td>
+          <q-td colspan="6" class="text-bold text-right">TOTAL: </q-td>
+
           <q-td width="100px" class="text-right text-bold">
             {{ totaldebit }}
           </q-td>
@@ -791,6 +820,8 @@ onMounted(async () => {
           <q-td width="100px" class="text-right text-bold">
             {{ totalcredit }}
           </q-td>
+
+          <q-td>&nbsp;</q-td>
         </q-tr>
       </template>
     </q-table>

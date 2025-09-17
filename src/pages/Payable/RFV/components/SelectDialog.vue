@@ -37,7 +37,7 @@ const selectOptions = reactive({
           "
           :optionProps="selectOptions"
           icon="inventory_2"
-          :single="false"
+          :single="true"
           :required="false"
           :loading="options.length == 0"
         />

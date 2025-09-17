@@ -85,7 +85,7 @@ export const addColumns = [
   {
     name: "particulars",
     required: true,
-    label: "particulars",
+    label: "Particulars",
     field: "particulars",
     align: /** @type {"left"} */ ("left"),
     format: (val) => `${val}`,
