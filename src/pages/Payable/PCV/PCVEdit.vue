@@ -8,6 +8,7 @@ import { usePCVStore } from "src/stores/Payables/pcv-store";
 import { redirect } from "./constants/route-names";
 import { onMounted, ref, reactive } from "vue";
 import { initval } from "./constants/intialval";
+import LoadingComponent from "src/components/LoadingComponent.vue";
 
 const authStore = useAuthStore();
 const details = reactive({ ...initval });
@@ -34,6 +35,7 @@ const handleUpdate = () => {
 };
 
 const updatePCV = async () => {
+  loading.value = true;
   const formData = {
     ...details,
     hoacctbrcode: auth_user.brcode == "001" ? true : false,
@@ -54,6 +56,8 @@ const updatePCV = async () => {
       message: `${error.response.data.message}`,
     });
   }
+
+  loading.value = false;
 };
 
 const getDetails = async () => {
@@ -113,4 +117,6 @@ onMounted(async () => {
       :pageLoading="loading"
     />
   </PageWrapper>
+
+  <LoadingComponent :isSubmitting="loading" />
 </template>

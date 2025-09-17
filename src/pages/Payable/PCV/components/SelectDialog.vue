@@ -9,6 +9,7 @@ const props = defineProps({
 });
 
 const { dialog, options } = toRefs(props);
+
 const selectOptions = reactive({
   label: "Branch",
   options: ref([...options.value]),
@@ -31,7 +32,7 @@ const selectOptions = reactive({
       <div class="row">
         <SelectFilter
           :design="
-            dialog.branch_selection
+            dialog.selected == ''
               ? 'col-xs-12 col-md-12 q-px-sm text-h1 q-py-md'
               : 'col-xs-12 col-md-8 q-px-sm text-h1 q-py-md'
           "
@@ -42,13 +43,12 @@ const selectOptions = reactive({
           :loading="options.length == 0"
         />
         <q-input
-          v-if="!dialog.branch_selection"
-          filled
+          v-if="dialog.selected != ''"
+          outlined
           class="col-xs-12 col-md-4 q-px-sm text-h5 q-py-md"
           label="No."
           input-class="text-center"
           v-model="dialog.uid"
-          bg-color="green-1"
           rows="3"
         />
 

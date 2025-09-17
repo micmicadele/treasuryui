@@ -513,7 +513,6 @@ onMounted(async () => {
 
       <div class="col-xs-12 col-md-2 q-pa-sm" align="left">
         <q-btn
-          align="right"
           class="q-pa-md"
           color="accent"
           icon="list_alt"
@@ -544,10 +543,10 @@ onMounted(async () => {
 
   <CardContainer>
     <p class="col-sm-12 col-md-4 q-ml-md text-bold">Account Details</p>
-    <div class="row justify-center">
+    <div class="row justify-center q-gutter-md">
       <!-- ACCOUNTS HERE -->
       <SelectFilter
-        design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
+        design="col-xs-12 col-md-2"
         :optionProps="optionAcctCode"
         :action="handleAcctCodeOnChange"
         @blur="handleAcctCodeBlur"
@@ -558,13 +557,13 @@ onMounted(async () => {
       />
       <q-input
         outlined
-        class="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
+        class="col-xs-12 col-md-1"
         label="Account Name"
         v-model="temp_val.acctname"
         readonly
       />
       <FilterTaxPayer
-        design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
+        design="col-xs-12 col-md-1"
         :optionProps="optionSuppliers"
         @blur="handlePaidToOnBlur"
         @action="handlePaidToOnBlur"
@@ -574,7 +573,16 @@ onMounted(async () => {
         clearable
       />
       <SelectFilter
-        design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
+        design="col-xs-12 col-md-1  "
+        :optionProps="optionPurchaseType"
+        icon="inventory_2"
+        :single="false"
+        :required="false"
+        :loading="ptype == 0"
+        clearable
+      />
+      <SelectFilter
+        design="col-xs-12 col-md-1"
         :optionProps="optionATC"
         icon="receipt"
         :single="false"
@@ -583,18 +591,10 @@ onMounted(async () => {
         @blur="handleTaxCodeOnBlur"
         clearable
       />
-      <SelectFilter
-        design="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
-        :optionProps="optionPurchaseType"
-        icon="inventory_2"
-        :single="false"
-        :required="false"
-        :loading="ptype == 0"
-        clearable
-      />
+
       <q-input
         outlined
-        class="col-xs-12 col-md-3 q-px-sm q-pt-md q-py-md"
+        class="col-xs-12 col-md-1"
         label="Gross"
         placeholder="0"
         v-model="temp_val.gross"
@@ -603,7 +603,7 @@ onMounted(async () => {
       />
       <q-input
         outlined
-        class="col-xs-12 col-md-2 q-px-sm q-pt-md q-py-md"
+        class="col-xs-12 col-md-1"
         label="Debit"
         placeholder="0"
         v-model="temp_val.debit"
@@ -612,26 +612,25 @@ onMounted(async () => {
       />
       <q-input
         outlined
-        class="col-xs-12 col-md-2 q-px-sm q-pt-md q-py-md"
+        class="col-xs-12 col-md-1"
         label="Credit"
         placeholder="0"
         :readonly="!!temp_val.debit"
         v-model="temp_val.credit"
         id="credit"
       />
-      <div class="col-2 q-mt-sm q-pa-sm" align="left">
-        <q-btn
-          align="right"
-          class="q-pa-md"
-          color="accent"
-          icon="add"
-          @click="handleAddEntry"
-        >
-          <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-            Add Item
-          </q-tooltip>
-        </q-btn>
-      </div>
+      <q-btn
+        dense
+        push
+        class="col-xs-12 col-md-1"
+        color="accent"
+        icon="add"
+        @click="handleAddEntry"
+      >
+        <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+          Add Item
+        </q-tooltip>
+      </q-btn>
     </div>
 
     <q-table
