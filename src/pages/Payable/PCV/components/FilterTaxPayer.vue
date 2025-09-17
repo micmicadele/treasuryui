@@ -88,8 +88,7 @@ watch(
     outlined
     :class="design"
     :options="options"
-    hint="Type four (4) characters first."
-    :label="label"
+    :label="label + '* Type four (4) characters first.'"
     use-input
     hide-selected
     :input-class="fontSize"
@@ -125,13 +124,12 @@ watch(
     outlined
     :class="design"
     :options="options"
-    :label="label"
+    :label="label + '* Type four (4) characters first.'"
     use-input
     hide-selected
     :input-class="fontSize"
     :popup-content-class="fontSize"
     fill-input
-    hint="Type four (4) characters first."
     input-debounce="0"
     v-model="model[key]"
     :option-label="optionLabel"

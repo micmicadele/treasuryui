@@ -12,27 +12,38 @@ import { pcv_columns, wout_action } from "./constants/columns";
 import { redirect } from "./constants/route-names.js";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
 import { useNotify } from "src/hooks/useNotify";
+import moment from "moment";
+import LoadingComponent from "src/components/LoadingComponent.vue";
 
 const selected_cols = ref(pcv_columns);
 const is_new = ref(false);
-const selected = ref([]);
-const dateFrom = ref(null);
-const dateTo = ref(null);
-const brCode = ref(null);
 const notify = useNotify();
 const authStore = useAuthStore();
 const auth_user = authStore.getSessionStorage();
-const dump_rows = ref([]);
 const $q = useQuasar();
-const loading = ref(true);
-const filter = ref("");
 const pcvStore = usePCVStore();
 const link = redirect();
+const today = moment().format("YYYY-MM-DD");
+
+const utility = reactive({
+  dateFrom: today,
+  dateTo: today,
+  brcode: null,
+  loading: false,
+  filter: "",
+});
+
+const data = reactive({
+  selected: [],
+  rows: [],
+  dump: [],
+});
+
 const options = reactive({
   branch: [],
   dump: [],
 });
-const today = new Date();
+
 const open_selection = ref(false);
 const no_post = ref(null);
 
@@ -83,11 +94,11 @@ const handlePrePostSelection = async () => {
   open_selection.value = !open_selection.value;
 
   if (open_selection.value == false) {
-    selected.value = [];
+    data.selected = [];
     selected_cols.value = [...pcv_columns];
   } else {
     selected_cols.value = [...wout_action];
-    if (rows.value.length == 0) {
+    if (data.rows.length == 0) {
       no_post.value = "No available record to pre-post.";
     } else {
       no_post.value = null;
@@ -120,7 +131,6 @@ const confirmAction = async (type, brcode, id, row = null) => {
       dialog.title = "Do you want to print this PCV?";
       dialog.action = () => printPCV(brcode.trim(), id);
       break;
-    // re print rrf
     case "print-rrf":
       dialog.icon = "print";
       dialog.title = "Do you want to print this RRF?";
@@ -160,7 +170,7 @@ const prePostAndPrint = async () => {
     );
   }
 
-  dump_rows.value = await pcvStore.getCurrentDayPCV();
+  utility.dump = await pcvStore.getCurrentDayPCV();
   selected.value = [];
   open_selection.value = false;
 
@@ -209,8 +219,8 @@ const postAndPrintRRF = async (brcode, id) => {
     );
   }
 
-  dump_rows.value = await pcvStore.getCurrentDayPCV();
-  selected.value = [];
+  utility.dump = await pcvStore.getCurrentDayPCV();
+  data.selected = [];
   open_selection.value = false;
 
   notify.pageLoading(false);
@@ -265,7 +275,7 @@ const printRRF = async (brcode, pcvnum) => {
 };
 
 const rows = computed(() => {
-  let filtered = dump_rows.value;
+  let filtered = data.dump;
 
   if (open_selection.value) {
     filtered = filtered.filter(
@@ -273,7 +283,8 @@ const rows = computed(() => {
     );
   }
 
-  const selectedIds = selected.value.map((row) => row.pcvnum);
+  const selectedIds = data.selected.map((row) => row.pcvnum);
+
   return filtered.slice().sort((a, b) => {
     const aSelected = selectedIds.includes(a.pcvnum);
     const bSelected = selectedIds.includes(b.pcvnum);
@@ -284,33 +295,51 @@ const rows = computed(() => {
   });
 });
 
+const fetchData = async () => {
+  utility.loading = true;
+
+  try {
+    const formData = {
+      brcode: utility.brcode,
+      dateFrom: utility.dateFrom,
+      dateTo: utility.dateTo,
+      empid: auth_user.EmpId,
+    };
+
+    open_selection.value = false;
+    data.rows = data.dump = await pcvStore.pcvFilter(formData);
+  } catch (e) {
+    data.rows = data.dump = [];
+  }
+
+  utility.loading = false;
+};
+
 watch(
-  [brCode, dateFrom, dateTo],
-  async ([newBrCode, newDateFrom, newDateTo]) => {
-    if (!newBrCode && !newDateFrom && !newDateTo) {
-      rows.value = [...dump_rows.value];
-      return;
+  () => [utility.brcode, utility.dateFrom, utility.dateTo],
+  ([brCode, newFrom, newTo]) => {
+    if (brCode) {
+      dialog.selected = brCode;
     }
 
-    notify.pageLoading(true, "Fetching filtered data...");
-    rows.value = [];
-
-    try {
-      const formData = {
-        brcode: newBrCode,
-        dateFrom: newDateFrom,
-        dateTo: newDateTo,
-      };
-
-      open_selection.value = false;
-      dump_rows.value = await pcvStore.pcvFilter(formData);
-      rows.value = [...dump_rows.value];
-    } catch (e) {
-      console.error("Error fetching filtered data:", e);
-      rows.value = [];
+    if (newFrom) {
+      if (!newTo) {
+        utility.dateTo = newFrom;
+      } else if (moment(newTo).isBefore(moment(newFrom))) {
+        utility.dateTo = newFrom;
+      }
     }
 
-    notify.pageLoading(false);
+    if (newTo) {
+      if (!newFrom) {
+        utility.dateFrom = newTo;
+      } else if (moment(newFrom).isAfter(moment(newTo))) {
+        utility.dateFrom = newTo;
+      }
+    }
+
+    //
+    fetchData();
   }
 );
 
@@ -324,16 +353,11 @@ const filterFn = (val, update) => {
 };
 
 onMounted(async () => {
-  notify.pageLoading(true, "Loading...");
-
-  dump_rows.value = await pcvStore.getCurrentDayPCV();
-
   options.branch = options.dump = await authStore.fetchBranchAccess(
     auth_user.EmpId
   );
 
-  notify.pageLoading(false);
-  loading.value = false;
+  fetchData();
 });
 </script>
 <template>
@@ -342,21 +366,21 @@ onMounted(async () => {
 
     <q-table
       :dense="$q.screen.lt.md"
-      :rows="rows"
+      :rows="data.rows"
       :columns="selected_cols"
       row-key="pcvnum"
-      :filter="filter"
-      :loading="loading"
+      :filter="utility.filter"
+      :loading="utility.loading"
       :rows-per-page-options="[10, 20, 30, 40, 50]"
       :no-data-label="
         no_post
           ? no_post
-          : loading
+          : utility.loading
           ? 'Loading...'
           : 'Try using filter on the right side of `Search`'
       "
       :selection="open_selection == true ? 'multiple' : 'none'"
-      v-model:selected="selected"
+      v-model:selected="data.selected"
     >
       <template v-slot:top>
         <q-btn
@@ -369,16 +393,26 @@ onMounted(async () => {
         <q-btn-group push class="q-mx-sm">
           <q-btn
             push
-            label="Select PCV"
-            icon="select_all"
-            :disable="rows.length === 0"
+            :disable="utility.brcode == null || utility.brcode == ''"
+            :label="open_selection ? 'Close Selection' : 'Select PCV'"
+            :icon="open_selection ? 'close' : 'select_all'"
             @click="handlePrePostSelection"
-          />
+          >
+            <q-tooltip>
+              {{
+                utility.brcode == null || utility.brcode == ""
+                  ? "Please select branch first."
+                  : open_selection
+                  ? "Close selection mode."
+                  : "Select multiple PCV to pre-post."
+              }}
+            </q-tooltip>
+          </q-btn>
           <q-btn
             push
             label="Pre-Post"
             icon="dynamic_feed"
-            :disable="selected.length === 0"
+            :disable="data.selected.length === 0"
             @click="confirmAction(`pre-post`, null, null)"
           />
         </q-btn-group>
@@ -392,11 +426,13 @@ onMounted(async () => {
         />
 
         <q-space />
+
         <q-input
+          class="q-mr-sm"
           outlined
           dense
           debounce="300"
-          v-model="filter"
+          v-model="utility.filter"
           placeholder="Search"
         >
           <template v-slot:append>
@@ -416,7 +452,7 @@ onMounted(async () => {
                 fill-input
                 hide-selected
                 @filter="filterFn"
-                v-model="brCode"
+                v-model="utility.brcode"
                 :options="options.branch"
                 option-label="label"
                 option-value="value"
@@ -431,7 +467,7 @@ onMounted(async () => {
                 clearable
                 dense
                 outlined
-                v-model="dateFrom"
+                v-model="utility.dateFrom"
                 mask="####-##-##"
                 placeholder="Date From"
               >
@@ -441,7 +477,7 @@ onMounted(async () => {
                       transition-show="scale"
                       transition-hide="scale"
                     >
-                      <q-date v-model="dateFrom" mask="YYYY-MM-DD" />
+                      <q-date v-model="utility.dateFrom" mask="YYYY-MM-DD" />
                     </q-popup-proxy>
                   </q-icon>
                 </template>
@@ -452,7 +488,7 @@ onMounted(async () => {
                 clearable
                 dense
                 outlined
-                v-model="dateTo"
+                v-model="utility.dateTo"
                 mask="####-##-##"
                 placeholder="Date To"
               >
@@ -462,7 +498,7 @@ onMounted(async () => {
                       transition-show="scale"
                       transition-hide="scale"
                     >
-                      <q-date v-model="dateTo" mask="YYYY-MM-DD" />
+                      <q-date v-model="utility.dateTo" mask="YYYY-MM-DD" />
                     </q-popup-proxy>
                   </q-icon>
                 </template>
@@ -488,35 +524,17 @@ onMounted(async () => {
             icon="edit"
             align="center"
             class="q-mx-xs"
-            v-if="props.row.posted == 0 && props.row.cancelled == 0"
+            :disable="props.row.posted != 0 && props.row.cancelled != 0"
             @click="confirmAction(`edit`, props.row.brcode, props.row.pcvnum)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Edit
+              {{
+                props.row.posted != 0 && props.row.cancelled != 0
+                  ? "Cannot edit posted/cancelled PCV"
+                  : "Edit PCV"
+              }}
             </q-tooltip>
           </q-btn>
-
-          <!-- <q-btn
-            dense
-            round
-            flat
-            icon="post_add"
-            align="center"
-            class="q-mx-xs"
-            v-if="props.row.posted == 0 && props.row.cancelled == 0"
-            @click="
-              confirmAction(
-                `post`,
-                props.row.brcode,
-                props.row.pcvnum,
-                props.row
-              )
-            "
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Post RPCF
-            </q-tooltip>
-          </q-btn> -->
 
           <q-btn-dropdown class="q-ml-xs" flat dense color="dark" icon="print">
             <!-- RRF -->
@@ -524,10 +542,10 @@ onMounted(async () => {
               <q-item
                 clickable
                 v-close-popup
-                v-if="
-                  props.row.posted == 1 &&
-                  props.row.cancelled == 0 &&
-                  props.row.rrfnumber != 0
+                :disable="
+                  props.row.posted != 1 &&
+                  props.row.cancelled != 0 &&
+                  props.row.rrfnumber == 0
                 "
                 @click="
                   confirmAction(`print-rrf`, props.row.brcode, props.row.rrfnum)
@@ -543,6 +561,15 @@ onMounted(async () => {
                 <q-item-section>
                   <q-item-label>Re-print RRF</q-item-label>
                 </q-item-section>
+                <q-tooltip>
+                  {{
+                    props.row.posted != 1 && props.row.cancelled != 0
+                      ? "Cannot print unposted/cancelled RRF"
+                      : props.row.rrfnumber == 0
+                      ? "No RRF number found"
+                      : "Re-print RRF"
+                  }}
+                </q-tooltip>
               </q-item>
             </q-list>
             <!-- PCV -->
@@ -550,7 +577,7 @@ onMounted(async () => {
               <q-item
                 clickable
                 v-close-popup
-                v-if="props.row.posted == 0 && props.row.cancelled == 0"
+                :disable="props.row.posted != 0 && props.row.cancelled != 0"
                 @click="
                   confirmAction(`print-pcv`, props.row.brcode, props.row.pcvnum)
                 "
@@ -565,6 +592,13 @@ onMounted(async () => {
                 <q-item-section>
                   <q-item-label>Print PCV</q-item-label>
                 </q-item-section>
+                <q-tooltip>
+                  {{
+                    props.row.posted != 0 && props.row.cancelled != 0
+                      ? "Cannot print posted/cancelled PCV"
+                      : "Print PCV"
+                  }}
+                </q-tooltip>
               </q-item>
             </q-list>
           </q-btn-dropdown>
@@ -586,4 +620,5 @@ onMounted(async () => {
     :options="options.branch"
     v-if="!is_new"
   />
+  <LoadingComponent :isSubmitting="utility.loading" />
 </template>

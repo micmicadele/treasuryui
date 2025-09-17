@@ -10,6 +10,7 @@ import { initval, required_fields } from "./constants/intialval";
 import { getFirstMissingFieldWithLabel } from "src/hooks/requiredField";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
 import { useNotify } from "src/hooks/useNotify";
+import LoadingComponent from "src/components/LoadingComponent.vue";
 
 const loading = ref(false);
 const notify = useNotify();
@@ -59,7 +60,7 @@ const validateFields = () => {
 };
 
 const storePCV = async () => {
-  notify.pageLoading(true, "Saving PCV...");
+  loading.value = true;
   validateFields();
 
   const formData = {
@@ -91,7 +92,7 @@ const storePCV = async () => {
   SessionStorage.remove("pcv-form");
   resetForm();
 
-  notify.pageLoading(false);
+  loading.value = false;
 };
 
 const handleSave = () => {
@@ -224,4 +225,6 @@ onMounted(async () => {
       :pageLoading="loading"
     />
   </PageWrapper>
+
+  <LoadingComponent :isSubmitting="loading" />
 </template>

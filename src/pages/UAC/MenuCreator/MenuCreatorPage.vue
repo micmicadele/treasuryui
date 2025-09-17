@@ -161,7 +161,7 @@ const populateMenus = () => {
 onMounted(async () => {
   await populateMenus();
   await getDetails();
-  data.Employee = data.modified_by = currentUser?.EmpId;
+  data.Employee = data.modified_by = +currentUser?.EmpId;
 });
 </script>
 <template>
