@@ -132,11 +132,11 @@ export const body_columns = [
     sortable: true,
   },
   {
-    name: "particular",
+    name: "particulars",
     required: true,
     label: "Particular(s)",
     align: /** @type {"left"} */ ("left"),
-    field: "particular",
+    field: "particulars",
     format: (val) => `${val}`,
     sortable: true,
   },
