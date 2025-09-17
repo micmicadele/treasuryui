@@ -180,21 +180,33 @@ export const usePCVStore = defineStore(storeName, () => {
   const printing = async (type, formData) => {
     let new_base = `${baseUrl}/transactions/${type}`;
 
-    const url = {
-      // PRINT PCV, ref: PCV_PRINT.PHP
-      "print-pcv": `${new_base}/brcode-${formData.brcode}/pcvnum-${formData.pcvnum}`,
-      // PRE-POST, ref: PCV_Post.php and PCV_Post1.php
-      "pre-print1": `${new_base}/brcode-${formData.brcode}/empid-${formData.EmpId}/pcv-numbers:${formData.pcvnumbers}`,
-      // POST RRF, ref: PCV_POST_HO.PHP AND PCV_POST2.PHP
-      "print-2": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnum}`,
-      "print-ho": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnum}/dvnumber-${formData.dvnumber}`,
-      // PRINT RRF, ref: PCV_PRINT3.PHP
-      "print-3": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnumber}`,
-    };
+    // const url = {
+    //   // PRINT PCV, ref: PCV_PRINT.PHP
+    //   "print-pcv": `${new_base}/brcode-${formData.brcode}/pcvnum-${formData.pcvnum}`,
+    //   // PRE-POST, ref: PCV_Post.php and PCV_Post1.php
+    //   "pre-print1": `${new_base}/brcode-${formData.brcode}/empid-${formData.EmpId}/pcv-numbers:${formData.pcvnumbers}`,
+    //   // POST RRF, ref: PCV_POST_HO.PHP AND PCV_POST2.PHP
+    //   "print-2": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnum}`,
+    //   "print-ho": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnum}/dvnumber-${formData.dvnumber}`,
+    //   // PRINT RRF, ref: PCV_PRINT3.PHP
+    //   "print-3": `${new_base}/brcode-${formData.brcode}/rrfnumber-${formData.rrfnumber}`,
+    // };
 
     try {
-      const response = await api.get(`${url[type]}`);
-      return response;
+      const { data } = await api.post(`${new_base}`, formData, {
+        responseType: "blob",
+        headers: {
+          Accept: "application/pdf",
+        },
+      });
+
+      const blob = new Blob([data], { type: "application/pdf" });
+      const res_url = window.URL.createObjectURL(blob);
+      window.open(
+        res_url,
+        `post-rrf-and-printing`,
+        "status=1,toolbar=1,menubar=1"
+      );
     } catch (error) {
       handleApiError(error, "Error printing");
     }

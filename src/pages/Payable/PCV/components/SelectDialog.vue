@@ -43,7 +43,7 @@ const selectOptions = reactive({
           :loading="options.length == 0"
         />
         <q-input
-          v-if="dialog.selected != ''"
+          v-if="!dialog.branch_selection"
           outlined
           class="col-xs-12 col-md-4 q-px-sm text-h5 q-py-md"
           label="No."
