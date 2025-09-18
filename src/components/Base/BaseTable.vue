@@ -50,6 +50,7 @@ const filter = ref("");
         <q-input
           outlined
           dense
+          class="q-mr-sm"
           debounce="300"
           v-model="filter"
           placeholder="Search"

@@ -6,6 +6,7 @@ import { useALStore } from "src/stores/Payables/al-store";
 import { useInitialData } from "../composable/useInitialData";
 import { redirect } from "../constants/route-names";
 import { useNotify } from "src/hooks/useNotify";
+import { ref } from "vue";
 
 defineProps({ dialog: Object });
 
@@ -15,6 +16,7 @@ const { add_page } = redirect();
 const { pageLoading, showNotify } = useNotify();
 const { checkIfValid } = useALStore();
 const emits = defineEmits(["close"]);
+const dump = ref(branch.value);
 
 const handleRedirect = async () => {
   try {
@@ -29,6 +31,15 @@ const handleRedirect = async () => {
     console.log(e);
     pageLoading(false);
   }
+};
+
+const filterFn = (val, update) => {
+  update(() => {
+    const needle = val.toLocaleLowerCase();
+    branch.value = dump.value.filter(
+      (v) => v["label"].toLocaleLowerCase().indexOf(needle) > -1
+    );
+  });
 };
 </script>
 
@@ -53,16 +64,13 @@ const handleRedirect = async () => {
     </template>
     <template #body>
       <div class="row">
-        <InputForm
-          icon=""
-          :model="select"
-          id="rfvnum"
-          label="RFV Number:"
-          design="col-xs-12 col-md-6 q-pa-xs"
-        />
         <q-select
           outlined
           clearable
+          use-input
+          hide-selected
+          fill-input
+          @filter="filterFn"
           class="col-xs-12 col-md-6 q-pa-xs"
           v-model="select.brcode"
           :options="branch"
@@ -73,8 +81,15 @@ const handleRedirect = async () => {
           label="Branch"
           :null-value="null"
         />
+        <InputForm
+          icon=""
+          :model="select"
+          id="rfvnum"
+          label="RFV Number:"
+          design="col-xs-12 col-md-6 q-pa-xs"
+        />
       </div>
-      <div align="right">
+      <div align="right" class="q-mt-md">
         <BaseButton
           align="right"
           :flat="false"
