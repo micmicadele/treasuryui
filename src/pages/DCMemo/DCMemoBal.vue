@@ -34,7 +34,7 @@ const validateFields = () => {
   if (missing) {
     notify.showDialog(
       "<span class='text-h5 text-bold'>Missing Field</span>",
-      `<span class="text-h6">The field "${missing.label}" is required.</span>`,
+      `<span class="text-h6">"${missing.label}"</span>`,
       {
         persistent: true,
         html: true,
@@ -52,21 +52,16 @@ const storeMemo = async () => {
     encoder: user_details.EmpId,
   };
 
+  console.log(formData);
+
   SessionStorage.set("dcmemo-balance", formData);
 
-  try {
-    const response = await dcmemoStore.submitForm(formData, "save-balance");
+  const response = await dcmemoStore.submitForm("balance", formData);
 
-    notify.showNotify("positive", `${response.data.message}`);
-    SessionStorage.remove("dcmemo-balance");
+  notify.showNotify("positive", `${response.message}`);
+  SessionStorage.remove("dcmemo-balance");
 
-    link.dashboard_page();
-  } catch (error) {
-    const message =
-      error?.response?.data?.message ||
-      "An error occurred while saving the form.";
-    notify.showNotify("negative", message);
-  }
+  link.dashboard_page();
 };
 
 const handleSave = () => {
@@ -148,10 +143,6 @@ const handleAdvancesOnChange = async () => {
     loan: details?.advamount || 0,
     amountpaid: details?.amountpaid || 0,
     amountbal: parseFloat(details?.advamount - details?.amountpaid) || 0,
-    pdate:
-      details?.pmonth || details?.pyear
-        ? details?.pmonth + " " + details?.pyear
-        : null,
     descript: details?.advdesc || null,
   });
 };
@@ -193,38 +184,52 @@ const handleAdvancesOnChange = async () => {
           outlined
           class="col-xs-12 col-md-2 q-px-sm q-py-md"
           label="Loan Amount"
+          readonly
           v-model="data.loan"
         />
         <q-input
           outlined
+          readonly
           class="col-xs-12 col-md-2 q-px-sm q-py-md"
           label="Monthly Due"
           v-model="data.monthly_due"
-        >
-          <template v-slot:prepend>
-            <q-icon name="date_range" class="cursor-pointer" />
-          </template>
-        </q-input>
+        />
         <q-input
           outlined
           class="col-xs-12 col-md-2 q-px-sm q-py-md"
+          readonly
           label="Total Payment"
           v-model="data.amountpaid"
         />
         <q-input
           outlined
           class="col-xs-12 col-md-2 q-px-sm q-py-md"
+          readonly
           label="Balance"
           v-model="data.amountbal"
         />
         <q-input
           outlined
-          class="col-xs-12 col-md-2 q-px-sm q-py-md"
-          label="Last Payment Date"
+          class="col-xs-12 col-md-4 q-px-sm q-py-md"
           v-model="data.pdate"
+          mask="date"
+          label="Last Payment Date"
+          readonly
         >
           <template v-slot:prepend>
-            <q-icon name="date_range" class="cursor-pointer" />
+            <q-icon name="date_range" class="cursor-pointer">
+              <q-popup-proxy
+                cover
+                transition-show="scale"
+                transition-hide="scale"
+              >
+                <q-date v-model="data.pdate">
+                  <div class="row items-center justify-end">
+                    <q-btn v-close-popup label="Close" color="primary" flat />
+                  </div>
+                </q-date>
+              </q-popup-proxy>
+            </q-icon>
           </template>
         </q-input>
       </div>
@@ -268,7 +273,7 @@ const handleAdvancesOnChange = async () => {
           outlined
           class="col-xs-12 col-md-4 q-px-sm q-py-md"
           label="Amount"
-          v-model="data.amount"
+          v-model="data.oramount"
         />
 
         <q-input

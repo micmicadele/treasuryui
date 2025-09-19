@@ -237,7 +237,7 @@ const printPCV = async (brcode, pcvnum) => {
 };
 
 const printRRF = async (brcode, id) => {
-  notify.pageLoading(true, "Re-Printing RRF...");
+  notify.pageLoading(true, "Re-printing RRF...");
 
   const formPrint = {
     brcode: brcode?.trim?.() ?? brcode,
@@ -547,7 +547,7 @@ onMounted(async () => {
                   />
                 </q-item-section>
                 <q-item-section>
-                  <q-item-label>Re-print RRF</q-item-label>
+                  <q-item-label>Print RRF</q-item-label>
                 </q-item-section>
                 <q-tooltip>
                   {{

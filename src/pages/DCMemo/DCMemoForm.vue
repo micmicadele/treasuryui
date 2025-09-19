@@ -7,21 +7,21 @@ import SelectFilter from "./components/SelectFilter.vue";
 import CardContainer from "src/components/CardContainer.vue";
 import { particular_type } from "./constants/options";
 import { body_columns } from "./constants/columns";
-import { useLibraryStore } from "src/stores/library-store/library-store";
 import { tempval } from "./constants/initialval";
 import { redirect } from "./constants/route-names";
 import { useDCMemoStore } from "src/stores/dcmemo-store/dcmemo-store";
 import { formatData } from "src/hooks/DataFormatter";
 import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 
+const { fetchLibrary } = useLibrariesStore();
 const { ParseCurrency } = formatData();
 const notify = useNotify();
 const temp_val = reactive({ ...tempval });
 const { get_params } = redirect();
-const libStore = useLibraryStore();
 const dcmemoStore = useDCMemoStore();
-const emps = ref([]);
+const employees = ref([]);
 const rows = ref([]);
 const companies = ref([]);
 const loading = ref(false);
@@ -66,7 +66,7 @@ const particularOptions = reactive({
 
 const nameOptions = reactive({
   label: "Name",
-  options: emps,
+  options: employees,
   optionClone: dump_emps,
   optionLabel: "wname",
   optionValue: "custom_value",
@@ -77,9 +77,9 @@ const nameOptions = reactive({
 const companyOptions = reactive({
   label: "Paying Company",
   options: companies,
-  optionClone: dump_companies,
+  optionClone: companies,
   optionLabel: "BrLoc",
-  optionValue: "BrLoc",
+  optionValue: "brcode",
   key: "company",
   model: data,
 });
@@ -87,7 +87,7 @@ const companyOptions = reactive({
 // signatories
 const optionPrep = reactive({
   label: "Prepared By",
-  options: emps,
+  options: employees,
   optionClone: dump_emps,
   optionLabel: "wname",
   optionValue: "custom_value",
@@ -97,7 +97,7 @@ const optionPrep = reactive({
 
 const optionChk = reactive({
   label: "Checked By",
-  options: emps,
+  options: employees,
   optionClone: dump_emps,
   optionLabel: "wname",
   optionValue: "custom_value",
@@ -107,7 +107,7 @@ const optionChk = reactive({
 
 const optionApp = reactive({
   label: "Approved By",
-  options: emps,
+  options: employees,
   optionClone: dump_emps,
   optionLabel: "wname",
   optionValue: "custom_value",
@@ -169,16 +169,31 @@ const totals = computed(() => ({
   ),
 }));
 
-onMounted(async () => {
+const fetchDatas = async () => {
   const params = {
     ...user_details,
   };
 
-  dump_emps.value = await libStore.getEmployees();
-  emps.value = dump_emps.value;
-
-  dump_companies.value = await dcmemoStore.fetchDatas(`companies`, params);
+  // Companies
+  const branches = await fetchLibrary(params, "branches");
+  dump_companies.value = branches.data.map((branch) => ({
+    BrLoc: branch.branch_location,
+    brcode: branch.branch_code,
+  }));
   companies.value = dump_companies.value;
+
+  // Employees
+  const emps = await fetchLibrary(params, "employees");
+
+  dump_emps.value = emps.data.map((emp) => ({
+    wname: emp.wname,
+    custom_value: emp.custom_value,
+  }));
+  employees.value = dump_emps.value;
+};
+
+onMounted(async () => {
+  await fetchDatas();
 });
 </script>
 <template>

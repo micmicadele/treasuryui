@@ -43,7 +43,7 @@ const updateMemo = async () => {
   };
 
   try {
-    const response = await memoStore.submitForm(id, formData, "update");
+    const response = await memoStore.submitForm("update", formData, id);
 
     $q.notify({
       type: "positive",

@@ -230,11 +230,12 @@ onMounted(async () => {
 
         <q-space />
         <q-input
-          borderless
+          outlined
           dense
           debounce="300"
           v-model="filter"
           placeholder="Search"
+          class="q-mr-sm"
         >
           <template v-slot:append>
             <q-icon name="search" />
@@ -321,11 +322,17 @@ onMounted(async () => {
             icon="edit"
             align="center"
             class="q-mx-xs"
-            v-if="props.row.status == 0"
+            :disable="props.row.status != 0"
             @click="confirmAction(`edit`, props.row.dmcm_no)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Edit
+              {{
+                props.row.status == 0
+                  ? `Edit`
+                  : props.row.status == 1
+                  ? `This is posted and cannot be edited.`
+                  : `This is cancelled and cannot be edited.`
+              }}
             </q-tooltip>
           </q-btn>
 
@@ -336,20 +343,27 @@ onMounted(async () => {
             icon="cancel"
             align="center"
             class="q-mx-xs"
+            :disable="props.row.status != 0"
             @click="confirmAction(`cancel`, props.row.dmcm_no)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Cancel
+              {{
+                props.row.status == 0
+                  ? `Cancel`
+                  : props.row.status == 1
+                  ? `This is posted and cannot be cancelled.`
+                  : `This is cancelled and cannot be cancelled.`
+              }}
             </q-tooltip>
           </q-btn>
 
-          <q-btn-dropdown class="q-ml-xs" outline color="dark" icon="print">
+          <q-btn-dropdown class="q-ml-xs" flat color="dark" icon="print">
             <!-- RRF -->
             <q-list>
               <q-item
                 clickable
                 v-close-popup
-                v-if="props.row.status != 2"
+                :disable="props.row.status != 2"
                 @click="confirmAction(`print-memo`, props.row.dmcm_no)"
               >
                 <q-item-section avatar>

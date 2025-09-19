@@ -54,10 +54,12 @@ const storeMemo = async () => {
     encoder: user_details.EmpId,
   };
 
+  console.log(formData);
+
   SessionStorage.set("dcmemo-form", formData);
 
   try {
-    const response = await dcmemoStore.submitForm(formData, "save-memo");
+    const response = await dcmemoStore.submitForm("save-memo", formData);
 
     notify.showNotify("positive", `${response.data.message}`);
     SessionStorage.remove("dcmemo-form");

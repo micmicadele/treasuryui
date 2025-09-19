@@ -21,12 +21,12 @@ export const initval = {
 export const balance_init = {
   empid: null,
   descript: null,
-  body: [],
   empname: null,
   particular: null,
   ornumber: null,
   ordate: null,
-  amount: null,
+  amountbal: null,
+  oramount: null,
   remarks: null,
   loan: null,
   monthly_due: null,
@@ -57,10 +57,10 @@ export const required_fields = {
 };
 
 export const balance_required_fields = {
-  name: "Please select name!",
-  adv_type: "Please select advances type!",
-  dmcm_no: "Please enter memo number!",
+  empname: "Please select name!",
+  particular: "Please select advances type!",
+  // dmcm_no: "Please enter memo number!",
   ornumber: "OR Number?",
   ordate: "OR Date?",
-  amount: "Amount?",
+  oramount: "Amount?",
 };

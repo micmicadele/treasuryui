@@ -16,7 +16,7 @@ export const useDCMemoStore = defineStore(storeName, () => {
     return;
   };
 
-  const submitForm = async (id = null, formData, type) => {
+  const submitForm = async (type, formData, id = null) => {
     let submit_type = "save-dcmemo";
     let method = "post";
 
