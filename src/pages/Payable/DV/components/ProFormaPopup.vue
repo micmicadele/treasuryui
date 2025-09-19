@@ -21,7 +21,7 @@ const { success, danger } = useNotify();
 const { fetchLibrary } = useLibrariesStore();
 const formattedDate = ref("");
 //get user id
-const EmpId = authStore.getSessionStorage()?.user?.EmpId || "";
+const user = authStore.getSessionStorage();
 const { dialog } = toRefs(props);
 const $q = useQuasar();
 
@@ -51,8 +51,8 @@ const formData = reactive({
   auditedby: "",
   recommendapp: "",
   approvedby: "",
-  encoded: EmpId,
-  edited: EmpId,
+  encoded: user?.EmpId,
+  edited: user?.EmpId,
   date1: "",
   date2: "",
   certno: "",
@@ -291,6 +291,20 @@ const saveChanges = async () => {
       data.entries.reduce((a, b) => a + b, 0)
     ) {
       danger("Total Debit and Credit must be equal.");
+      return;
+    }
+
+    //check if debit or credit = 0
+
+    if (
+      data.entries.some(
+        (entry) =>
+          (entry.debit === 0 && entry.credit === 0) ||
+          entry.debit < 0 ||
+          entry.credit < 0
+      )
+    ) {
+      danger("Debit and Credit amounts must be greater than zero.");
       return;
     }
 
@@ -616,7 +630,6 @@ onMounted(() => {
             <q-input
               dense
               outlined
-              readonly
               class="col-xs-12 col-md-1"
               label="W/Tax Rate"
               v-model="utility.taxRate"
@@ -628,13 +641,23 @@ onMounted(() => {
               label="Certification No."
               v-model="formData.certno"
               @blur="fetchCFPDetails()"
-            />
+            >
+              <template v-slot:append>
+                <q-btn
+                  icon="search"
+                  dense
+                  color="primary"
+                  name="search"
+                  class="cursor-pointer"
+                  @click="fetchCFPDetails()"
+                />
+              </template>
+            </q-input>
             <q-input
               dense
               type="number"
               step="any"
               outlined
-              readonly
               class="col-xs-12 col-md-2"
               label="Gross Amount"
               v-model="formData.gross"

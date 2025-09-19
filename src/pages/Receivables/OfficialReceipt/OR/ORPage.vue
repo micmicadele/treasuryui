@@ -4,12 +4,14 @@ import { date, useQuasar } from "quasar";
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import { bal_columns } from "./constants/columns";
-import { onMounted, reactive } from "vue";
+import { onMounted, reactive, watch } from "vue";
 import useOfficialReceiptStore from "src/stores/or-store/official-receipt";
 import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { redirect } from "./constants/route-names.js";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
+import { printPopUp } from "src/hooks/printUtility";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 
 const routeTo = redirect();
 const { success, danger } = useNotify();
@@ -17,36 +19,93 @@ const authStore = useAuthStore();
 const currentUser = authStore.getSessionStorage();
 const { getORDetails, cancelOfficialReceipt, printOfficialReceipt } =
   useOfficialReceiptStore();
+const { fetchLibrary } = useLibrariesStore();
 const $q = useQuasar();
+const today = moment().format("YYYY-MM-DD");
 
 const utility = reactive({
   filter: "",
   brcode: "",
-  dateFrom: "",
-  dateTo: "",
+  dateFrom: today,
+  dateTo: today,
   loading: false,
 });
 
 const data = reactive({
   rows: [],
   row_val: { OrNumber: "", BrCode: "", UniqueId: "" },
+  branches: { main: [], dump: [] },
 });
+
+//for select filter
+const filterFn = (val, update, abort) => {
+  update(() => {
+    const needle = val.toLocaleLowerCase();
+    data.branches["main"] = data.branches["dump"].filter(
+      (v) =>
+        v["branch_location"].toLocaleLowerCase().indexOf(needle) > -1 ||
+        v["branch_code"].toLocaleLowerCase().indexOf(needle) > -1
+    );
+  });
+};
+
+watch(
+  () => [utility.dateFrom, utility.dateTo],
+  ([newFrom, newTo]) => {
+    if (newFrom) {
+      if (!newTo) {
+        utility.dateTo = newFrom;
+      } else if (moment(newTo).isBefore(moment(newFrom))) {
+        utility.dateTo = newFrom;
+      }
+    }
+
+    if (newTo) {
+      if (!newFrom) {
+        utility.dateFrom = newTo;
+      } else if (moment(newFrom).isAfter(moment(newTo))) {
+        utility.dateFrom = newTo;
+      }
+    }
+  }
+);
+
+const getDetails = async () => {
+  utility.loading = true;
+
+  try {
+    const res = await fetchLibrary({}, "branches");
+
+    const { data: brData } = res;
+
+    data.branches["main"] = data.branches["dump"] = brData;
+  } catch (e) {
+    data.branches["main"] = data.branches["dump"] = [];
+  }
+
+  utility.loading = false;
+  return;
+};
 
 const getOR = async () => {
   utility.loading = true;
 
   const formData = {
-    BrCode: null,
-    DatePeriods: null,
+    BrCode: utility.brcode || null,
+    DatePeriods: { start: utility.dateFrom, end: utility.dateTo },
+    empid: currentUser?.EmpId || null,
   };
 
   try {
     const response = await getORDetails(formData);
-
+    console.log(response);
     data.rows = response;
-  } catch (error) {}
+  } catch (error) {
+    data.rows = [];
+  }
 
   utility.loading = false;
+  return;
 };
 
 const printOR = async () => {
@@ -61,13 +120,7 @@ const printOR = async () => {
   try {
     const response = await printOfficialReceipt(formData);
 
-    const { responseURL } = response?.request;
-
-    window.open(
-      responseURL,
-      `OR-#${formData.OrNumber}|${formData.BrCode}`,
-      "width=800,height=600"
-    );
+    printPopUp(`OR-#${formData.OrNumber}|${formData.BrCode}`, response);
   } catch (error) {
     danger(`${error?.response?.data?.message || "Failed to print OR"}`);
   }
@@ -96,6 +149,7 @@ const cancelOR = async () => {
   }
 
   utility.loading = false;
+  return;
 };
 
 const confirmAction = (action, rowValue) => {
@@ -126,10 +180,20 @@ const confirmAction = (action, rowValue) => {
         break;
     }
   });
+
+  return;
 };
+
+watch(
+  () => [utility.brcode, utility.dateFrom, utility.dateTo],
+  () => {
+    getOR();
+  }
+);
 
 onMounted(() => {
   getOR();
+  getDetails();
 });
 </script>
 <template>
@@ -150,7 +214,11 @@ onMounted(() => {
         50,
         data?.rows?.length ? data?.rows.length : 100,
       ]"
-      no-data-label="No Records Available."
+      :no-data-label="
+        utility.loading
+          ? 'Loading...'
+          : 'Try using filter on the right side of `Search`'
+      "
     >
       <template v-slot:top>
         <q-btn
@@ -186,10 +254,15 @@ onMounted(() => {
                 dense
                 outlined
                 clearable
-                :options="[]"
-                option-label="brloc"
-                option-value="brcode"
+                use-input
+                hide-selected
+                fill-input
+                @filter="filterFn"
+                :options="data.branches['main']"
+                option-label="branch_location"
+                option-value="branch_code"
                 emit-value
+                v-model="utility.brcode"
                 map-options
                 label="Select Branch"
                 :null-value="null"
@@ -202,6 +275,7 @@ onMounted(() => {
                 outlined
                 mask="####-##-##"
                 placeholder="Date From"
+                v-model="utility.dateFrom"
               >
                 <template v-slot:append>
                   <q-icon name="event" class="cursor-pointer">
@@ -209,7 +283,7 @@ onMounted(() => {
                       transition-show="scale"
                       transition-hide="scale"
                     >
-                      <q-date mask="YYYY-MM-DD" />
+                      <q-date v-model="utility.dateFrom" mask="YYYY-MM-DD" />
                     </q-popup-proxy>
                   </q-icon>
                 </template>
@@ -222,6 +296,7 @@ onMounted(() => {
                 outlined
                 mask="####-##-##"
                 placeholder="Date To"
+                v-model="utility.dateTo"
               >
                 <template v-slot:append>
                   <q-icon name="event" class="cursor-pointer">
@@ -229,7 +304,7 @@ onMounted(() => {
                       transition-show="scale"
                       transition-hide="scale"
                     >
-                      <q-date mask="YYYY-MM-DD" />
+                      <q-date v-model="utility.dateTo" mask="YYYY-MM-DD" />
                     </q-popup-proxy>
                   </q-icon>
                 </template>
@@ -249,7 +324,7 @@ onMounted(() => {
       <template v-slot:body-cell-action="props">
         <q-td align="center">
           <q-btn
-            color="red"
+            color="black"
             icon="cancel"
             dense
             flat
@@ -260,7 +335,7 @@ onMounted(() => {
             </q-tooltip>
           </q-btn>
           <q-btn
-            color="primary"
+            color="black"
             icon="edit"
             dense
             flat
