@@ -6,7 +6,7 @@ import SelectDialog from "./components/SelectDialog.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
 import ChipStatus from "./components/ChipStatus.vue";
-import { useQuasar } from "quasar";
+import { SessionStorage, useQuasar } from "quasar";
 import { onMounted, ref, reactive, watch, computed } from "vue";
 import { pcv_columns, wout_action } from "./constants/columns";
 import { redirect } from "./constants/route-names.js";
@@ -109,7 +109,7 @@ const handlePrePostSelection = async () => {
 const confirmAction = async (type, brcode, id, row = null) => {
   dialog.show = true;
   is_new.value = false;
-
+  console.log("print", type, brcode, id, row);
   switch (type) {
     case "pre-post":
       dialog.icon = "print";
@@ -189,8 +189,8 @@ const postAndPrintRRF = async (brcode, id) => {
   }
 
   const formData = {
-    brcode: brcode?.trim?.() ?? brcode,
-    rrfnum: id?.trim?.() ?? id,
+    BrCode: brcode?.trim?.() ?? brcode,
+    rrfnumber: id?.trim?.() ?? id,
     EmpId: auth_user.EmpId,
   };
 
@@ -206,17 +206,10 @@ const postAndPrintRRF = async (brcode, id) => {
       }
     );
 
-    const print = await pcvStore.printing(print_type, {
+    await pcvStore.printing(print_type, {
       ...formData,
       dvnumber: post.data.dvnumber,
     });
-    const { responseURL } = print.request;
-
-    window.open(
-      `${responseURL}`,
-      `post-rrf-and-printing`,
-      "status=1,toolbar=1,menubar=1"
-    );
   }
 
   utility.dump = await pcvStore.getCurrentDayPCV();
@@ -230,19 +223,12 @@ const printPCV = async (brcode, pcvnum) => {
   notify.pageLoading(true, "Printing PCV...");
 
   const formPrint = {
-    brcode: brcode?.trim?.() ?? brcode,
-    pcvnum: pcvnum?.trim?.() ?? pcvnum,
+    BrCode: brcode?.trim?.() ?? brcode,
+    pcvNumber: pcvnum?.trim?.() ?? pcvnum,
   };
 
   try {
-    const response = await pcvStore.printing("print-pcv", formPrint);
-    const { responseURL } = response.request;
-
-    window.open(
-      `${responseURL}`,
-      `pcv-printing`,
-      "status=1,toolbar=1,menubar=1"
-    );
+    await pcvStore.printing("print-pcv", formPrint);
   } catch (error) {
     console.error("Error printing report:", error);
   }
@@ -250,23 +236,18 @@ const printPCV = async (brcode, pcvnum) => {
   notify.pageLoading(false);
 };
 
-const printRRF = async (brcode, pcvnum) => {
+const printRRF = async (brcode, id) => {
   notify.pageLoading(true, "Re-Printing RRF...");
 
   const formPrint = {
     brcode: brcode?.trim?.() ?? brcode,
-    pcvnum: pcvnum?.trim?.() ?? pcvnum,
+    rrfnumber: id?.trim?.() ?? id,
+    mybrcode: auth_user.brcode,
   };
 
   try {
-    const response = await pcvStore.printing("print-3", formPrint);
-    const { responseURL } = response.request;
-
-    window.open(
-      `${responseURL}`,
-      `rrf-printing`,
-      "status=1,toolbar=1,menubar=1"
-    );
+    console.log(formPrint, id, brcode);
+    await pcvStore.printing("print-3", formPrint);
   } catch (error) {
     console.error("Error printing report:", error);
   }
@@ -299,6 +280,12 @@ const fetchData = async () => {
   utility.loading = true;
 
   try {
+    const session_brcode = SessionStorage.getItem("brcode");
+
+    if (session_brcode) {
+      utility.brcode = session_brcode;
+    }
+
     const formData = {
       brcode: utility.brcode,
       dateFrom: utility.dateFrom,
@@ -318,6 +305,8 @@ const fetchData = async () => {
 watch(
   () => [utility.brcode, utility.dateFrom, utility.dateTo],
   ([brCode, newFrom, newTo]) => {
+    // Check session storage for brcode
+
     if (brCode) {
       dialog.selected = brCode;
     }
@@ -338,7 +327,6 @@ watch(
       }
     }
 
-    //
     fetchData();
   }
 );

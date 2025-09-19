@@ -184,8 +184,8 @@ const resetForm = async () => {
     date.getMonth() + 1
   )}/${pad(date.getDate())}`;
 
+  SessionStorage.set("brcode", get_params().brcode);
   data.pcvdate = formattedDate;
-  data.brcode = get_params().brcode;
   data.pcvnum = await pcvStore.getPCVNumber(get_params().brcode);
   data.preparedby = user_details.wname.toUpperCase();
   data.prepared_pos = user_details.Positn;

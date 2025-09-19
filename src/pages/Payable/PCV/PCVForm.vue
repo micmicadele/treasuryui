@@ -403,6 +403,7 @@ const getAccountCodes = async () => {
 
   const branch_details = branches.value.find((item) => item.BrCode == brcode);
   company.value = branch_details.Company;
+  data.value.branch = branch_details.BrLoc;
 
   if (company.value != "EGMPC") {
     temp_acctcodes.value = await pcvStore.getOtherCOA(branch_details.BrCode);
@@ -459,8 +460,8 @@ onMounted(async () => {
       <q-input
         outlined
         class="col-xs-12 col-md-3 q-px-sm q-py-sm"
-        label="Branch Code"
-        v-model="data.brcode"
+        label="Branch"
+        v-model="data.branch"
         id="brcode"
         readonly
       />
@@ -663,11 +664,11 @@ onMounted(async () => {
 
       <template v-slot:bottom-row>
         <q-tr>
-          <q-td colspan="5" class="text-bold text-right">TOTAL: </q-td>
+          <q-td colspan="6" class="text-bold text-right">TOTAL: </q-td>
 
-          <q-td width="100px" class="text-right text-bold">
+          <!-- <q-td width="100px" class="text-right text-bold">
             {{ parseFloat(totals.gross).toFixed(2) }}
-          </q-td>
+          </q-td> -->
 
           <q-td width="100px" class="text-right text-bold">
             {{ parseFloat(totals.debit).toFixed(2) }}
