@@ -46,14 +46,13 @@ const filterFn = (val, update) => {
 <template>
   <ModalView :modal-data="dialog" :fullWidth="false" :full-height="false">
     <template #head>
-      <div class="row q-gutter-md">
-        <span
-          class="col-9"
-          style="color: white; font-weight: bold; align-content: center"
-        >
+      <div class="row items-center">
+        <span style="color: white; font-weight: bold; align-content: center">
           Advances Liquiditaion
         </span>
+
         <BaseButton
+          :class="'absolute-top-right q-ma-sm'"
           :round="true"
           color="red"
           dense="col"

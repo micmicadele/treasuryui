@@ -70,7 +70,7 @@ const handleNewDialog = (type) => {
     default:
       dialog.branch_selection = true;
       dialog.title = "Select branch to create new PCV";
-      dialog.action = () => addNew(dialog.selected.value);
+      dialog.action = () => addNew(dialog.selected);
       break;
   }
 };
@@ -140,8 +140,7 @@ const confirmAction = async (type, brcode, id, row = null) => {
 };
 
 const prePostAndPrint = async () => {
-  notify.pageLoading(true, "Pre-posting RPCF...");
-
+  utility.loading = true;
   const mapped = selected.value.map((element) => element.pcvnum);
   const brcode = selected.value[0].brcode.trim();
   const formData = {
@@ -174,12 +173,11 @@ const prePostAndPrint = async () => {
   selected.value = [];
   open_selection.value = false;
 
-  notify.pageLoading(false);
+  utility.loading = false;
 };
 
 const postAndPrintRRF = async (brcode, id) => {
-  notify.pageLoading(true, "Posting RPCF...");
-
+  utility.loading = true;
   let post_type = `post-2`;
   let print_type = `print-2`;
 
@@ -216,11 +214,11 @@ const postAndPrintRRF = async (brcode, id) => {
   data.selected = [];
   open_selection.value = false;
 
-  notify.pageLoading(false);
+  utility.loading = false;
 };
 
 const printPCV = async (brcode, pcvnum) => {
-  notify.pageLoading(true, "Printing PCV...");
+  utility.loading = true;
 
   const formPrint = {
     BrCode: brcode?.trim?.() ?? brcode,
@@ -233,11 +231,11 @@ const printPCV = async (brcode, pcvnum) => {
     console.error("Error printing report:", error);
   }
 
-  notify.pageLoading(false);
+  utility.loading = false;
 };
 
 const printRRF = async (brcode, id) => {
-  notify.pageLoading(true, "Re-Printing RRF...");
+  utility.loading = true;
 
   const formPrint = {
     brcode: brcode?.trim?.() ?? brcode,
@@ -252,7 +250,7 @@ const printRRF = async (brcode, id) => {
     console.error("Error printing report:", error);
   }
 
-  notify.pageLoading(false);
+  utility.loading = false;
 };
 
 const rows = computed(() => {

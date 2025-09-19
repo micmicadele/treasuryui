@@ -60,7 +60,10 @@ const handleCheckForm = async () => {
       const { message, status } = response;
       if (status === 401) return showNotify("negative", message);
     } else {
-      const response = await getDv(formdata.value.dvnumber,formdata.value.brcode);
+      const response = await getDv(
+        formdata.value.dvnumber,
+        formdata.value.brcode
+      );
 
       Object.assign(select.value, response);
     }
@@ -73,7 +76,18 @@ onMounted(async () => {
 </script>
 
 <template>
-  <CardContainer title="FORM HEADER">
+  <CardContainer>
+    <div class="row items-center q-gutter-md q-pa-sm">
+      <!-- Title -->
+      <p class="text-subtitle1 text-bold q-mb-none">Check Preparation Form</p>
+
+      <!-- Toggle -->
+      <q-checkbox
+        label="Various"
+        v-model="formdata.various"
+        :readonly="formdata.dvchck.length > 0"
+      />
+    </div>
     <div class="row">
       <SelectFilter
         v-for="(option, index) in optionProps"
@@ -85,18 +99,12 @@ onMounted(async () => {
         :readonly="formdata.dvchck.length > 0"
       />
       <InputForm
-        design="col-xs-12 col-md-3 q-px-sm"
+        design="col-xs-12 col-md-4 q-px-sm"
         icon="tag"
         :label="formdata.various ? 'DV Number' : 'Check Number'"
         :id="formdata.various ? 'dvnumber' : 'checknumber'"
         :model="formdata"
         @blur="handleCheckForm"
-        :readonly="formdata.dvchck.length > 0"
-      />
-      <q-checkbox
-        class="col q-px-sm q-mb-sm text-h6"
-        v-model="formdata.various"
-        label="Various"
         :readonly="formdata.dvchck.length > 0"
       />
     </div>

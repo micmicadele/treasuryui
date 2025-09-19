@@ -32,13 +32,13 @@ const selectOptions = reactive({
       <div class="row">
         <SelectFilter
           :design="
-            dialog.selected == ''
+            dialog.branch_selection
               ? 'col-xs-12 col-md-12 q-px-sm text-h1 q-py-md'
               : 'col-xs-12 col-md-8 q-px-sm text-h1 q-py-md'
           "
           :optionProps="selectOptions"
           icon="inventory_2"
-          :single="false"
+          :single="true"
           :required="false"
           :loading="options.length == 0"
         />
