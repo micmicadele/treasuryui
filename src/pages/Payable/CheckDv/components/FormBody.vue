@@ -16,19 +16,19 @@ const inputs = ref([
     id: "payee",
     label: "Payee",
     icon: "person",
-    readonly: true
+    readonly: true,
   },
   {
     id: "checkamount",
     label: "Check Amount",
     icon: "payments",
-    readonly: true
+    readonly: true,
   },
   {
     id: "paidamount",
     label: "Paid Amount",
     icon: "payments",
-    readonly: false
+    readonly: false,
   },
 ]);
 
@@ -54,7 +54,8 @@ const handleAdd = async () => {
   if (
     dvchck.some(
       (dv) =>
-        dv.dvnumber === select.value.dvnumber && dv.checknumber === select.value.checknumber
+        dv.dvnumber === select.value.dvnumber &&
+        dv.checknumber === select.value.checknumber
     )
   ) {
     return showNotify(
@@ -69,13 +70,13 @@ const handleAdd = async () => {
 
 <template>
   <CardContainer title="Details of Disbursement Voucher">
-    <div class="row">
+    <div class="row q-gutter-md justify-center">
       <InputForm
         :model="select"
         :id="formdata.various ? 'checknumber' : 'dvnumber'"
         :label="formdata.various ? 'Check Number' : 'DV Number'"
         icon="tag"
-        design="col-xs-12 col-md-6 q-px-sm q-my-xs"
+        design="col-xs-12 col-md-4"
       />
       <InputForm
         v-for="(input, index) in inputs"
@@ -85,17 +86,17 @@ const handleAdd = async () => {
         :label="input.label"
         :icon="input.icon"
         :readonly="input.readonly"
-        design="col-xs-12 col-md-6 q-px-sm q-my-xs"
+        design="col-xs-12 col-md-2"
       />
-    </div>
-    <div align="right">
+
       <BaseButton
-        design="q-px-sm q-py-xs q-mx-sm"
+        design="col-xs-12 col-md-1"
         :flat="false"
         icon="add"
         label="Add"
         @click="handleAdd"
       />
     </div>
+    <div align="right"></div>
   </CardContainer>
 </template>

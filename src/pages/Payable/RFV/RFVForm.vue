@@ -691,7 +691,7 @@ onMounted(async () => {
         v-model="newAccount.accountcode"
       />
       <q-select
-        class="col-xs-12 col-md-3"
+        class="col-xs-12 col-md-2"
         label="Paid To"
         outlined
         clearable

@@ -19,17 +19,17 @@ export const useDVStore = defineStore(storeName, () => {
 
     switch (type) {
       case "dv":
-        route = "dv-print";
+        route = "reports/dv-print";
         break;
       case "dv-detail":
-        route = "dv-detailed-print";
+        route = "reports/dv-detailed-print";
         break;
       case "2307":
-        route = "2307-print";
+        route = "reports/2307-print";
         break;
     }
 
-    const response = await api.post(`${baseURL}/reports/${route}`, formData, {
+    const response = await api.post(`${baseURL}/${route}`, formData, {
       responseType: "blob",
       headers: {
         Accept: "application/pdf",
@@ -55,23 +55,33 @@ export const useDVStore = defineStore(storeName, () => {
 
     switch (type) {
       case "dv":
-        route = "fetch-dv";
+        route = "transactions/fetch-dv";
         break;
       case "dv-detail":
-        route = "fetch-dv-details";
+        route = "transactions/fetch-dv-details";
         break;
       case "cfp":
-        route = "fetch-cfp";
+        route = "transactions/fetch-cfp";
         break;
       case "tax-compute":
-        route = "auto-compute-tax";
+        route = "transactions/auto-compute-tax";
+        break;
+      // pro forma
+      case "suppliers":
+        route = "utilities/fetch-util-suppliers";
+        break;
+      case "var":
+        route = "utilities/fetch-var";
+        break;
+      case "util-proforma-entries":
+        route = "transactions/fetch-pro-forma-entries";
+        break;
+      case "util-fetch-cfp":
+        route = "transactions/fetch-info-from-cfp";
         break;
     }
 
-    const response = await api.post(
-      `${baseURL}/transactions/${route}`,
-      formData
-    );
+    const response = await api.post(`${baseURL}/${route}`, formData);
 
     return response;
   };
@@ -87,20 +97,20 @@ export const useDVStore = defineStore(storeName, () => {
 
     switch (type) {
       case "save-dv":
-        route = "save-dv";
+        route = "transactions/save-dv";
+        break;
+      case "save-util-dv":
+        route = "transactions/save-util-dv";
         break;
       case "save-cfp":
-        route = "update-cfp";
+        route = "transactions/update-cfp";
         break;
       case "cancel-dv":
-        route = "cancel-dv";
+        route = "transactions/cancel-dv";
         break;
     }
 
-    const response = await api.post(
-      `${baseURL}/transactions/${route}`,
-      formData
-    );
+    const response = await api.post(`${baseURL}/${route}`, formData);
 
     return response;
   };

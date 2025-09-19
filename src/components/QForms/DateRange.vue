@@ -18,8 +18,10 @@ const dateOptions = ref([
 ]);
 
 watchEffect(() => {
-  if (!dates.value.datefrom) dates.value.datefrom = moment().format("YYYY-MM-DD");
-  if (dates.value.datefrom && !dates.value.dateto) dates.value.dateto = dates.value.datefrom;
+  if (!dates.value.datefrom)
+    dates.value.datefrom = moment().format("YYYY-MM-DD");
+  if (dates.value.datefrom && !dates.value.dateto)
+    dates.value.dateto = dates.value.datefrom;
 });
 </script>
 
