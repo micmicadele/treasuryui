@@ -358,25 +358,35 @@ onMounted(() => {
       <template v-slot:body-cell-action="props">
         <q-td align="center">
           <q-btn
-            color="red"
+            :disable="props.row.cancelled == 1"
+            color="black"
             icon="cancel"
             dense
             flat
             @click="confirmAction('cancel', props.row)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Cancel Disbursement Voucher
+              {{
+                props.row.cancelled == 1
+                  ? "DV Cancelled"
+                  : "Cancel Disbursement Voucher"
+              }}
             </q-tooltip>
           </q-btn>
           <q-btn
-            color="primary"
+            :disable="props.row.cancelled == 1"
+            color="black"
             icon="edit"
             dense
             flat
             @click="confirmAction('edit', props.row)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Edit Disbursement Voucher
+              {{
+                props.row.cancelled == 1
+                  ? "DV Cancelled"
+                  : "Edit Disbursement Voucher"
+              }}
             </q-tooltip>
           </q-btn>
           <q-btn
