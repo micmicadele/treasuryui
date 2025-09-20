@@ -229,7 +229,6 @@ onMounted(() => {
           push
           label="New"
           icon="add"
-          disable
           color="primary"
           @click="routeTo.add_page()"
         >

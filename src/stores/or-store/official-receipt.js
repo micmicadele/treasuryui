@@ -65,12 +65,23 @@ const useOfficialReceiptStore = defineStore(storeName, () => {
   };
 
   const printOfficialReceipt = async (formData) => {
-    const response = await api.get(
-      `/accounts-receivable/official-receipt/transactions/print-or/${formData.OrNumber}/${formData.BrCode}/${formData.UniqueId}`,
-      formData
+    const response = await api.post(
+      `/accounts-receivable/official-receipt/transactions/print-or`,
+      formData,
+      {
+        responseType: "blob",
+        headers: {
+          Accept: "application/pdf",
+        },
+      }
     );
 
-    return response;
+    const { data } = response;
+
+    const blob = new Blob([data], { type: "application/pdf" });
+    const url = window.URL.createObjectURL(blob);
+
+    return url;
   };
 
   const getORSeriesOfBranches = async (EmpId) => {

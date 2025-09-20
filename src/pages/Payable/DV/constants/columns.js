@@ -206,3 +206,41 @@ export const proforma_columns = [
     format: (val) => ` ${val != 0 ? formatNumber(val) : "-"}`,
   },
 ];
+
+export const dvAccount_Columns = [
+  {
+    name: "acctcode",
+    required: true,
+    label: "Code",
+    align: "left",
+    field: "acctcode",
+    sortable: false,
+  },
+  {
+    name: "acctname",
+    required: true,
+    label: "Account",
+    align: "left",
+    field: "acctname",
+    sortable: false,
+  },
+
+  {
+    name: "Debit",
+    required: true,
+    label: "Debit",
+    align: "right",
+    field: "debit",
+    sortable: false,
+    format: (val) => ` ${val != 0 ? formatNumber(val) : "-"}`,
+  },
+  {
+    name: "Credit",
+    required: true,
+    label: "Credit",
+    align: "right",
+    field: "credit",
+    sortable: false,
+    format: (val) => ` ${val != 0 ? formatNumber(val) : "-"}`,
+  },
+];
