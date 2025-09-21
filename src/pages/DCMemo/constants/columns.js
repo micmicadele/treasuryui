@@ -150,11 +150,11 @@ export const body_columns = [
     sortable: true,
   },
   {
-    name: "amount",
+    name: "advamount",
     required: true,
     label: "Amount",
     align: /** @type {"right"} */ ("right"),
-    field: "amount",
+    field: "advamount",
     format: (val) => `${val ? parseFloat(val).toFixed(2) : "-"}`,
     sortable: true,
   },

@@ -5,7 +5,6 @@ import DialogForm from "src/components/QForms/DialogForm.vue";
 import SignatoryFilter from "./components/SelectFilter.vue";
 import SelectFilter from "./components/SelectFilter.vue";
 import CardContainer from "src/components/CardContainer.vue";
-import { particular_type } from "./constants/options";
 import { body_columns } from "./constants/columns";
 import { tempval } from "./constants/initialval";
 import { redirect } from "./constants/route-names";
@@ -15,12 +14,13 @@ import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 
+const particular_type = ref([]);
 const { fetchLibrary } = useLibrariesStore();
 const { ParseCurrency } = formatData();
 const notify = useNotify();
 const temp_val = reactive({ ...tempval });
 const { get_params } = redirect();
-const dcmemoStore = useDCMemoStore();
+const { fetchDatas } = useDCMemoStore();
 const employees = ref([]);
 const rows = ref([]);
 const companies = ref([]);
@@ -55,11 +55,11 @@ const refTypeOptions = reactive({
 });
 
 const particularOptions = reactive({
-  label: " ",
-  options: particular_type.value,
-  optionClone: [...particular_type],
+  label: "Particular",
+  options: particular_type,
+  optionClone: particular_type,
   optionLabel: "label",
-  optionValue: "label",
+  optionValue: "custom_value",
   key: "particular",
   model: temp_val,
 });
@@ -77,9 +77,9 @@ const nameOptions = reactive({
 const companyOptions = reactive({
   label: "Paying Company",
   options: companies,
-  optionClone: companies,
-  optionLabel: "BrLoc",
-  optionValue: "brcode",
+  optionClone: dump_companies,
+  optionLabel: "brloc",
+  optionValue: "custom_value",
   key: "company",
   model: data,
 });
@@ -115,10 +115,27 @@ const optionApp = reactive({
   model: data,
 });
 
-const handleNameOnChange = (e) => {
-  const emp_details = e.custom_value.split("|");
-  data.value.wname = emp_details[0];
+const handleNameOnChange = (val) => {
+  const emp_details = val.split("|");
+  data.value.name = emp_details[0];
   data.value.empid = emp_details[1];
+  let payco = emp_details[2]?.trim();
+
+  if (payco === "Mortuary-CDO") {
+    payco = "Eternal Chapels - Cagayan De Oro";
+  } else if (payco === "Mortuary-Naga") {
+    payco = "Eternal Chapels - Naga";
+  } else if (payco === "Crematory") {
+    payco = "Eternal Crematory - Baesa";
+  }
+
+  const company_details = dump_companies.value.find(
+    (data) => data.brloc === payco
+  );
+  console.log([payco, company_details, dump_companies.value]);
+
+  data.value.PayCoBrCode = company_details ? company_details.brcode : null;
+  data.value.company = company_details ? company_details.brloc : null;
 };
 
 const handleAddEntry = () => {
@@ -138,20 +155,26 @@ const handleAddEntry = () => {
     return;
   }
 
+  const particular_details = temp_val.particular.split(" | ");
+
   data.value.body.push({
     no: data.value.body.length + 1,
     particulars: temp_val.particular,
     monthly_due: temp_val.monthly_due ?? 0,
-    amount: temp_val.amount ?? 0,
+    advamount: temp_val.amount ?? 0,
+    // hidden values
+    advid: particular_details[0],
   });
 
-  temp_val.particular = "ADVANCES - AFFIALIATED COMPANIES";
+  console.log(data.value.body);
+
+  temp_val.particular = "";
   temp_val.monthly_due = "";
   temp_val.amount = "";
 };
 
 const handleDeleteEntry = (no) => {
-  const index = data.value.body.findIndex((item) => item.no === no);
+  const index = data.value.body.findIndex((item) => item.no == no);
   if (index > -1) {
     data.value.body.splice(index, 1);
   }
@@ -169,17 +192,14 @@ const totals = computed(() => ({
   ),
 }));
 
-const fetchDatas = async () => {
+const getDatas = async () => {
   const params = {
     ...user_details,
   };
 
   // Companies
-  const branches = await fetchLibrary(params, "branches");
-  dump_companies.value = branches.data.map((branch) => ({
-    BrLoc: branch.branch_location,
-    brcode: branch.branch_code,
-  }));
+  const branches = await fetchDatas("iaps-branches", params);
+  dump_companies.value = branches;
   companies.value = dump_companies.value;
 
   // Employees
@@ -190,10 +210,13 @@ const fetchDatas = async () => {
     custom_value: emp.custom_value,
   }));
   employees.value = dump_emps.value;
+
+  // advances
+  particular_type.value = await fetchDatas("advances", params);
 };
 
 onMounted(async () => {
-  await fetchDatas();
+  await getDatas();
 });
 </script>
 <template>
@@ -202,14 +225,14 @@ onMounted(async () => {
       <q-input
         outlined
         class="col-xs-12 col-md-4 q-px-sm q-py-sm"
-        label="Memo Number"
-        v-model="data.dmcmno"
+        :label="data.dmcm_no ? `Memo Number` : `Memo Number (Auto Generated)`"
+        v-model="data.dmcm_no"
         readonly
       />
       <q-input
         outlined
         class="col-xs-12 col-md-4 q-px-sm q-py-sm"
-        v-model="data.TransDate"
+        v-model="data.FirstDueDate"
         mask="date"
         label="First Due Date"
         readonly
@@ -221,7 +244,7 @@ onMounted(async () => {
               transition-show="scale"
               transition-hide="scale"
             >
-              <q-date v-model="data.TransDate">
+              <q-date v-model="data.FirstDueDate">
                 <div class="row items-center justify-end">
                   <q-btn v-close-popup label="Close" color="primary" flat />
                 </div>
@@ -291,6 +314,13 @@ onMounted(async () => {
       <SelectFilter
         design="col-xs-9 col-md-8 q-px-sm q-pt-md q-py-md"
         :optionProps="companyOptions"
+        :action="
+          (val) => {
+            const comp_details = val.split('|');
+            data.company = comp_details[1];
+            data.PayCoBrCode = comp_details[0];
+          }
+        "
         :single="true"
         :required="false"
         clearable
@@ -311,9 +341,10 @@ onMounted(async () => {
       />
       <q-input
         outlined
-        class="col-xs-3 col-md-4 q-px-sm q-pt-md q-py-sm"
+        class="col-xs-3 col-md-4 q-px-sm q-pt-md q-py-md"
         label="No #"
         v-model="data.refno"
+        hint="Separate with (,) comma for multiple entries"
       />
     </div>
   </CardContainer>
@@ -324,6 +355,11 @@ onMounted(async () => {
         ref="particular"
         design="col-xs-12 col-md-6 q-px-sm q-pt-md q-py-md"
         :optionProps="particularOptions"
+        @action="
+          (val) => {
+            console.log(val);
+          }
+        "
         :single="true"
         :required="false"
         clearable
@@ -346,8 +382,7 @@ onMounted(async () => {
       />
       <div class="col-xs-12 col-md-2 q-pa-sm q-pt-md" align="left">
         <q-btn
-          align="right"
-          class="q-pa-md"
+          class="q-pa-md col-xs-12"
           color="accent"
           icon="add"
           @click="handleAddEntry"
@@ -378,7 +413,7 @@ onMounted(async () => {
             icon="remove_circle"
             dense
             flat
-            @click="handleDeleteEntry(props.row.acctcode)"
+            @click="handleDeleteEntry(props.row.no)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Remove Account
@@ -434,7 +469,6 @@ onMounted(async () => {
         icon="person_pin"
         :required="false"
         clearable
-        :readonly="data.dmcm_no ? true : false"
       />
 
       <SignatoryFilter
@@ -444,7 +478,6 @@ onMounted(async () => {
         icon="person_pin"
         :required="false"
         clearable
-        :readonly="data.dmcm_no ? true : false"
       />
     </div>
 

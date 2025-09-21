@@ -363,7 +363,7 @@ onMounted(async () => {
               <q-item
                 clickable
                 v-close-popup
-                :disable="props.row.status != 2"
+                :disable="props.row.status == 2"
                 @click="confirmAction(`print-memo`, props.row.dmcm_no)"
               >
                 <q-item-section avatar>

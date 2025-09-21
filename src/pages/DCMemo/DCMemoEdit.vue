@@ -3,11 +3,12 @@ import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import DCMemoForm from "./DCMemoForm.vue";
-import { useQuasar } from "quasar";
+import { useQuasar, SessionStorage } from "quasar";
 import { redirect } from "./constants/route-names";
 import { onMounted, ref, reactive } from "vue";
 import { initval } from "./constants/initialval";
 import { useDCMemoStore } from "src/stores/dcmemo-store/dcmemo-store";
+import { getFirstMissingFieldWithLabel } from "src/hooks/requiredField";
 
 const authStore = useAuthStore();
 const details = reactive({ ...initval });
@@ -33,30 +34,64 @@ const handleUpdate = () => {
   form_dialog.action = updateMemo;
 };
 
+const validateFields = () => {
+  const missing = getFirstMissingFieldWithLabel(data, required_fields);
+
+  if (missing) {
+    notify.showDialog(
+      "<span class='text-h5 text-bold'>Missing Entry</span>",
+      `<span class="text-h6">${missing.label}</span>`,
+      {
+        persistent: true,
+        html: true,
+      }
+    );
+    return;
+  }
+};
+
 const updateMemo = async () => {
+  if (!data.sd && !data.credit && !data.debit) {
+    notify.showDialog(
+      "<span class='text-h5 text-bold'>Missing Entry</span>",
+      `<span class="text-h6">Memo Type (Debit/Credit)?</span>`,
+      {
+        persistent: true,
+        html: true,
+      }
+    );
+    return;
+  }
+
+  if (data.empid >= 1 && data.sd == false) {
+    notify.showDialog(
+      "<span class='text-h5 text-bold'>Missing Entry</span>",
+      `<span class="text-h6">SD?</span>`,
+      {
+        persistent: true,
+        html: true,
+      }
+    );
+    return;
+  }
+
   details.memoType = details.credit == true ? "CREDIT" : "DEBIT";
 
+  validateFields();
   const formData = {
     ...details,
     hoacctbrcode: auth_user.brcode == "001" ? true : false,
     encoder: auth_user.EmpId,
   };
+  console.log(formData);
 
-  try {
-    const response = await memoStore.submitForm("update", formData, id);
+  SessionStorage.set("dcmemo-form", formData);
+  const response = await memoStore.submitForm("update", formData, id);
 
-    $q.notify({
-      type: "positive",
-      message: `${response.message}`,
-    });
+  notify.showNotify("positive", `${response.message}`);
+  SessionStorage.remove("dcmemo-form");
 
-    link.dashboard_page();
-  } catch (error) {
-    $q.notify({
-      type: "negative",
-      message: `${error.response.message}`,
-    });
-  }
+  link.dashboard_page();
 };
 
 const getDetails = async () => {
