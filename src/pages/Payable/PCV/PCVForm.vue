@@ -512,15 +512,15 @@ onMounted(async () => {
         readonly
       />
 
-      <div class="col-xs-12 col-md-2 q-pa-sm" align="left">
-        <q-btn
-          class="q-pa-md"
-          color="accent"
-          icon="list_alt"
-          label="Tax List"
-          @click="handleTaxList"
-        />
-      </div>
+      <q-btn
+        dense
+        push
+        class="col-xs-12 col-md-1 q-my-sm"
+        color="accent"
+        icon="list_alt"
+        label="Tax List"
+        @click="handleTaxList"
+      />
 
       <q-input
         outlined
@@ -547,7 +547,7 @@ onMounted(async () => {
     <div class="row justify-center q-gutter-md">
       <!-- ACCOUNTS HERE -->
       <SelectFilter
-        design="col-xs-12 col-md-2"
+        design="col-xs-12 col-md-2 "
         :optionProps="optionAcctCode"
         :action="handleAcctCodeOnChange"
         @blur="handleAcctCodeBlur"
@@ -564,7 +564,7 @@ onMounted(async () => {
         readonly
       />
       <FilterTaxPayer
-        design="col-xs-12 col-md-1"
+        design="col-xs-12 col-md-1 "
         :optionProps="optionSuppliers"
         @blur="handlePaidToOnBlur"
         @action="handlePaidToOnBlur"
@@ -574,7 +574,7 @@ onMounted(async () => {
         clearable
       />
       <SelectFilter
-        design="col-xs-12 col-md-1  "
+        design="col-xs-12 col-md-1 "
         :optionProps="optionPurchaseType"
         icon="inventory_2"
         :single="false"
@@ -583,7 +583,7 @@ onMounted(async () => {
         clearable
       />
       <SelectFilter
-        design="col-xs-12 col-md-1"
+        design="col-xs-12 col-md-1 "
         :optionProps="optionATC"
         icon="receipt"
         :single="false"
@@ -665,10 +665,6 @@ onMounted(async () => {
       <template v-slot:bottom-row>
         <q-tr>
           <q-td colspan="6" class="text-bold text-right">TOTAL: </q-td>
-
-          <!-- <q-td width="100px" class="text-right text-bold">
-            {{ parseFloat(totals.gross).toFixed(2) }}
-          </q-td> -->
 
           <q-td width="100px" class="text-right text-bold">
             {{ parseFloat(totals.debit).toFixed(2) }}

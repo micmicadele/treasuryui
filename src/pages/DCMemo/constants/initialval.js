@@ -1,10 +1,10 @@
 export const initval = {
   body: [],
-  dmcmno: "Auto Generated",
-  BrCode: null,
+  dmcm_no: null,
+  brcode: null,
   PayCoBrCode: null,
   company: null,
-  TransDate: null,
+  FirstDueDate: null,
   memoType: null,
   name: null,
   empid: null,
@@ -21,12 +21,12 @@ export const initval = {
 export const balance_init = {
   empid: null,
   descript: null,
-  body: [],
   empname: null,
   particular: null,
   ornumber: null,
   ordate: null,
-  amount: null,
+  amountbal: null,
+  oramount: null,
   remarks: null,
   loan: null,
   monthly_due: null,
@@ -36,7 +36,7 @@ export const balance_init = {
 
 export const tempval = {
   no: null,
-  particular: "ADVANCES - AFFIALIATED COMPANIES",
+  particular: null,
   monthly_due: null,
   amount: null,
 
@@ -46,21 +46,20 @@ export const tempval = {
 };
 
 export const required_fields = {
-  empname: "Memo For?",
-  memotype: "Memo Type (Debit/Credit)?",
-  empid: "SD?",
-  reftype: "Reference Type?",
+  name: "Memo For?",
+  memoType: "Memo Type?",
+  ref_type: "Reference Type?",
   refno: "Reference Number?",
-  sign1: "Prepared by?",
-  sign2: "Checked by?",
-  sign3: "Approved by?",
+  preparedby: "Prepared by?",
+  checkedby: "Checked by?",
+  approvedby: "Approved by?",
 };
 
 export const balance_required_fields = {
-  name: "Please select name!",
-  adv_type: "Please select advances type!",
-  dmcm_no: "Please enter memo number!",
+  empname: "Please select name!",
+  particular: "Please select advances type!",
+  // dmcm_no: "Please enter memo number!",
   ornumber: "OR Number?",
   ordate: "OR Date?",
-  amount: "Amount?",
+  oramount: "Amount?",
 };

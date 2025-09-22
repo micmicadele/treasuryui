@@ -25,20 +25,22 @@ const validateFields = () => {
 
   if (missing) {
     notify.showDialog(
-      "Missing Field",
-      `The field "${missing.label}" is required.`
+      "<span class='text-h5 text-bold'>Missing Entry</span>",
+      `<span class="text-h6">${missing.label}</span>`,
+      {
+        persistent: true,
+        html: true,
+      }
     );
     return;
   }
 };
 
 const storeMemo = async () => {
-  validateFields();
-
   if (!data.sd && !data.credit && !data.debit) {
     notify.showDialog(
       "<span class='text-h5 text-bold'>Missing Entry</span>",
-      `<span class="text-h6">At least one of the fields "SD", "CREDIT", or "DEBIT" must be checked.</span>`,
+      `<span class="text-h6">Memo Type (Debit/Credit)?</span>`,
       {
         persistent: true,
         html: true,
@@ -47,28 +49,37 @@ const storeMemo = async () => {
     return;
   }
 
-  data.memoType = data.credit == true ? "CREDIT" : "DEBIT";
+  if (data.empid >= 1 && data.sd == false) {
+    notify.showDialog(
+      "<span class='text-h5 text-bold'>Missing Entry</span>",
+      `<span class="text-h6">SD?</span>`,
+      {
+        persistent: true,
+        html: true,
+      }
+    );
+    return;
+  }
+
+  data.memoType = data.credit == true ? "Credit" : "Debit";
+
+  validateFields();
 
   const formData = {
     ...data,
     encoder: user_details.EmpId,
   };
 
+  console.log(formData);
+
   SessionStorage.set("dcmemo-form", formData);
 
-  try {
-    const response = await dcmemoStore.submitForm(formData, "save-memo");
+  const response = await dcmemoStore.submitForm("save-memo", formData);
 
-    notify.showNotify("positive", `${response.data.message}`);
-    SessionStorage.remove("dcmemo-form");
+  notify.showNotify("positive", `${response.message}`);
+  SessionStorage.remove("dcmemo-form");
 
-    link.dashboard_page();
-  } catch (error) {
-    const message =
-      error?.response?.data?.message ||
-      "An error occurred while saving the form.";
-    notify.showNotify("negative", message);
-  }
+  link.dashboard_page();
 };
 
 const handleSave = () => {
@@ -81,10 +92,12 @@ const handleSave = () => {
 // get signs
 const getPreviousSignatoriesName = async () => {
   const signs = await dcmemoStore.fetchDatas("previous-signatory");
-  const { checkedby, approvedby } = signs;
+  const { checkedby, approvedby, sign2, sign3 } = signs;
 
   data.checkedby = checkedby;
   data.approvedby = approvedby;
+  data.sign2 = sign2;
+  data.sign3 = sign3;
 };
 
 const form_dialog = reactive({
@@ -108,9 +121,9 @@ onMounted(async () => {
       date.getMonth() + 1
     )}/${pad(date.getDate())}`;
 
-    data.TransDate = formattedDate;
+    data.FirstDueDate = formattedDate;
     data.preparedby = user_details.wname.toUpperCase();
-    data.prepared_pos = user_details.Positn;
+    data.sign1 = user_details.EmpId;
 
     await getPreviousSignatoriesName();
   }

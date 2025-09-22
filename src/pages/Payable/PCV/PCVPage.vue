@@ -545,7 +545,7 @@ onMounted(async () => {
                   />
                 </q-item-section>
                 <q-item-section>
-                  <q-item-label>Re-print RRF</q-item-label>
+                  <q-item-label>Print RRF</q-item-label>
                 </q-item-section>
                 <q-tooltip>
                   {{
