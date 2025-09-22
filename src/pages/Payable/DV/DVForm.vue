@@ -1,17 +1,68 @@
-<script setup lang="ts">
+<script setup>
 import CardContainer from "src/components/CardContainer.vue";
 import { formatNumber } from "src/hooks/useDataManipulation";
 import { reactive } from "vue";
-import { dvAccount_Columns } from "./constants/columns";
+import { dv_account_columns } from "./constants/columns";
 
 const utility = reactive({
   loading: false,
   showOptionalInfo: false,
   showInputDetails: false,
   showVariousPayee: false,
+  datePeriod: {
+    from: "",
+    to: "",
+  },
 });
 
-const formData = { dvnumber: "" };
+const formData = {
+  vatable: 0,
+  dvnumber: "",
+  brcode: "",
+  dvtransmital: "",
+  dvdate: "",
+  payee: "",
+  tin: "",
+  terms: "",
+  duedate: "",
+  particulars: "",
+  refnumber: "",
+  payfrom: "",
+  payto: "",
+  certno: "",
+  rpcfnumber: "",
+  rrfnumber: "",
+  cancelled: 0,
+  posted: 0,
+  canceldate: "",
+  ContraBranch: "",
+  ContraBrCode: "",
+  preparedby: "",
+  checkedby: "",
+  auditedby: "",
+  recommendapp: "",
+  approvedby: "",
+  encoded: "",
+  edited: "",
+  jvnumber: "",
+  jvbrcode: "",
+  paidamount: 0,
+  date1: "",
+  date2: "",
+  remarks: "",
+  dateprinted: "",
+  referenceDoc: "",
+  referenceNo: "",
+  invoicenumber: "",
+  entries: [
+    {
+      acctcode: "",
+      acctname: "",
+      debit: 0,
+      credit: 0,
+    },
+  ],
+};
 </script>
 
 <template>
@@ -36,7 +87,7 @@ const formData = { dvnumber: "" };
         outlined
         class="col-xs-12 col-md-4 q-pa-md"
         label="Transmit To"
-        v-model="formData.dvnumber"
+        v-model="formData.dvtransmital"
         readonly
       />
       <q-input
@@ -50,7 +101,7 @@ const formData = { dvnumber: "" };
         outlined
         class="col-xs-12 col-md-4 q-pa-md"
         label="DV Date"
-        v-model="formData.dvnumber"
+        v-model="formData.dvdate"
         readonly
       />
     </div>
@@ -60,7 +111,7 @@ const formData = { dvnumber: "" };
         outlined
         class="col-xs-12 col-md-4 q-pa-md"
         label="Pay To"
-        v-model="formData.dvnumber"
+        v-model="formData.payee"
       >
         <template v-slot:append>
           <q-btn
@@ -88,7 +139,7 @@ const formData = { dvnumber: "" };
         outlined
         class="col-xs-12 col-md-4 q-pa-md"
         label="TIN"
-        v-model="formData.dvnumber"
+        v-model="formData.tin"
       >
         <template v-slot:append>
           <q-btn flat dense round icon="info" size="16px" color="red">
@@ -107,7 +158,7 @@ const formData = { dvnumber: "" };
         outlined
         class="col-xs-12 col-md-4 q-pa-md"
         label="Terms"
-        v-model="formData.dvnumber"
+        v-model="formData.terms"
         readonly
       />
     </div>
@@ -117,7 +168,7 @@ const formData = { dvnumber: "" };
         outlined
         class="col-xs-12 col-md-4 q-pa-md"
         label="Due Date"
-        v-model="formData.dvnumber"
+        v-model="formData.duedate"
         readonly
       />
 
@@ -125,14 +176,14 @@ const formData = { dvnumber: "" };
         outlined
         class="col-xs-12 col-md-4 q-pa-md"
         label="Reference No."
-        v-model="formData.dvnumber"
+        v-model="formData.referenceNo"
         readonly
       />
       <q-input
         outlined
         class="col-xs-12 col-md-4 q-pa-md"
         label="Reference Document"
-        v-model="formData.dvnumber"
+        v-model="formData.referenceDoc"
         readonly
       />
     </div>
@@ -143,7 +194,7 @@ const formData = { dvnumber: "" };
         outlined
         class="col-xs-12 col-md-12 q-pa-md"
         label="Particulars"
-        v-model="formData.dvnumber"
+        v-model="formData.particulars"
         readonly
       />
     </div>
@@ -174,7 +225,7 @@ const formData = { dvnumber: "" };
         outlined
         class="col-xs-12 col-md-5"
         label="Date Period"
-        v-model="formData.dvnumber"
+        v-model="utility.datePeriod.from"
         readonly
       >
         <template v-slot:append>
@@ -213,7 +264,7 @@ const formData = { dvnumber: "" };
         outlined
         class="col-12 q-px-md"
         label="RPCF No."
-        v-model="formData.dvnumber"
+        v-model="formData.rpcfnumber"
         readonly
         hint="For multiple PCV replenishment, please separate by comma."
       />
@@ -221,7 +272,7 @@ const formData = { dvnumber: "" };
         outlined
         class="col-12 q-px-md"
         label="RRF No."
-        v-model="formData.dvnumber"
+        v-model="formData.rrfnumber"
         readonly
         hint="For multiple RFV replenishment, please separate by comma."
       />
@@ -229,7 +280,7 @@ const formData = { dvnumber: "" };
         outlined
         class="col-12 q-px-md"
         label="Certification No."
-        v-model="formData.dvnumber"
+        v-model="formData.certno"
         readonly
         hint="For multiple certifications, please separate by comma."
       />
@@ -282,16 +333,15 @@ const formData = { dvnumber: "" };
 
     <q-table
       title="Account Entries"
-      :dense="$q.screen.lt.md"
-      :rows="[]"
       flat
-      :columns="dvAccount_Columns"
+      :dense="$q.screen.lt.md"
+      :rows="formData.entries"
+      class="q-mt-md q-mb-xl"
+      :columns="dv_account_columns"
       row-key="acctcode"
       :loading="utility.loading"
       :rows-per-page-options="[0]"
       :pagination="{ rowsPerPage: 0 }"
-      no-data-label="No Records available."
-      class="q-mt-md q-mb-xl"
       hide-bottom
     >
       <template v-slot:bottom-row>
@@ -333,7 +383,7 @@ const formData = { dvnumber: "" };
         outlined
         class="col-xs-12 col-md-4 q-pa-md"
         label="Audited By"
-        v-model="formData.recommendapp"
+        v-model="formData.auditedby"
       />
       <q-input
         dense
@@ -353,7 +403,12 @@ const formData = { dvnumber: "" };
       />
     </div>
     <div align="right">
-      <q-btn label="Save" icon="save" color="primary" />
+      <q-btn
+        label="Save"
+        icon="save"
+        color="primary"
+        @click="() => console.log(formData)"
+      />
     </div>
   </CardContainer>
 </template>

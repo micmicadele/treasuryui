@@ -15,6 +15,7 @@ import { printPopUp } from "src/hooks/printUtility";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import CFPPopup from "./components/CFPPopup.vue";
 import ProFormaPopup from "./components/ProFormaPopup.vue";
+import SelectDialog from "./components/SelectDialog.vue";
 
 const routeTo = redirect();
 const { success, danger } = useNotify();
@@ -31,6 +32,10 @@ const utility = reactive({
   fromDate: currentDate,
   toDate: currentDate,
   loading: false,
+});
+
+const options = reactive({
+  branch: { main: [], dump: [] },
 });
 
 const dialog = reactive({
@@ -412,6 +417,11 @@ onMounted(() => {
 
     <CFPPopup :dialog="dialog" v-if="dialog.type == 'cfp'" />
     <ProFormaPopup :dialog="dialog" v-if="dialog.type == 'proforma'" />
+    <SelectDialog
+      :dialog="dialog"
+      :options="{ branches: options.branch.main, dump: options.branch.main }"
+      v-if="'new-dv'"
+    />
     <LoadingComponent :isSubmitting="utility.loading" />
   </PageWrapper>
 </template>

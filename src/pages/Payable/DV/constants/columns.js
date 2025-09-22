@@ -207,7 +207,7 @@ export const proforma_columns = [
   },
 ];
 
-export const dvAccount_Columns = [
+export const dv_account_columns = [
   {
     name: "acctcode",
     required: true,
@@ -224,7 +224,6 @@ export const dvAccount_Columns = [
     field: "acctname",
     sortable: false,
   },
-
   {
     name: "Debit",
     required: true,
@@ -242,5 +241,13 @@ export const dvAccount_Columns = [
     field: "credit",
     sortable: false,
     format: (val) => ` ${val != 0 ? formatNumber(val) : "-"}`,
+  },
+  {
+    name: "action",
+    required: true,
+    label: "Action",
+    align: "center",
+    field: "action",
+    sortable: false,
   },
 ];

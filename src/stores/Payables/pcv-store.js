@@ -204,7 +204,7 @@ export const usePCVStore = defineStore(storeName, () => {
       const res_url = window.URL.createObjectURL(blob);
       window.open(
         res_url,
-        `post-rrf-and-printing`,
+        `post-rrf-and-printing|${type}`,
         "status=1,toolbar=1,menubar=1"
       );
     } catch (error) {
