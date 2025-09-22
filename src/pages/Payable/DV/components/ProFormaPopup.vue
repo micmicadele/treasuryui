@@ -287,8 +287,8 @@ const saveChanges = async () => {
     }
 
     if (
-      data.entries.reduce((a, b) => a + b, 0) !==
-      data.entries.reduce((a, b) => a + b, 0)
+      data.entries.reduce((a, b) => parseFloat(a) + parseFloat(b.debit), 0) !==
+      data.entries.reduce((a, b) => parseFloat(a) + parseFloat(b.credit), 0)
     ) {
       danger("Total Debit and Credit must be equal.");
       return;

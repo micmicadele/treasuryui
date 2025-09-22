@@ -138,8 +138,11 @@ const saveChanges = async () => {
     }
 
     if (
-      data.cfpDetails.reduce((a, b) => a + b.Debit, 0) !==
-      data.cfpDetails.reduce((a, b) => a + b.Credit, 0)
+      data.cfpDetails.reduce(
+        (a, b) => parseFloat(a) + parseFloat(b.Debit),
+        0
+      ) !==
+      data.cfpDetails.reduce((a, b) => parseFloat(a) + parseFloat(b.Credit), 0)
     ) {
       danger("Total Debit and Credit must be equal.");
       return;
@@ -349,8 +352,14 @@ watch(
     formData.AcctName = account ? account.acctname : "";
 
     if (formData.AcctName == "VOUCHERS PAYABLE") {
-      let nvp_debit = data.cfpDetails.reduce((a, b) => a + b.Debit, 0);
-      let nvp_credit = data.cfpDetails.reduce((a, b) => a + b.Credit, 0);
+      let nvp_debit = data.cfpDetails.reduce(
+        (a, b) => parseFloat(a) + parseFloat(b.Debit),
+        0
+      );
+      let nvp_credit = data.cfpDetails.reduce(
+        (a, b) => parseFloat(a) + parseFloat(b.Credit),
+        0
+      );
 
       formData.Credit = parseFloat(nvp_debit - nvp_credit);
     }
