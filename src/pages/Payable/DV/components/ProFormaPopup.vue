@@ -683,14 +683,22 @@ onMounted(() => {
 
                 <q-td width="100px" class="text-right text-bold">
                   {{
-                    formatNumber(data.entries?.reduce((a, b) => a + b.debit, 0))
+                    formatNumber(
+                      data.entries?.reduce(
+                        (a, b) => parseFloat(a) + parseFloat(b.debit),
+                        0
+                      )
+                    )
                   }}</q-td
                 >
 
                 <q-td width="100px" class="text-right text-bold">
                   {{
                     formatNumber(
-                      data.entries?.reduce((a, b) => a + b.credit, 0)
+                      data.entries?.reduce(
+                        (a, b) => parseFloat(a) + parseFloat(b.credit),
+                        0
+                      )
                     )
                   }}</q-td
                 >

@@ -682,7 +682,10 @@ onMounted(() => {
                 <q-td width="100px" class="text-right text-bold">
                   {{
                     formatNumber(
-                      data.cfpDetails.reduce((a, b) => a + b.Debit, 0)
+                      data.cfpDetails.reduce(
+                        (a, b) => parseFloat(a) + parseFloat(b.Debit),
+                        0
+                      )
                     )
                   }}</q-td
                 >
@@ -690,7 +693,10 @@ onMounted(() => {
                 <q-td width="100px" class="text-right text-bold">
                   {{
                     formatNumber(
-                      data.cfpDetails.reduce((a, b) => a + b.Credit, 0)
+                      data.cfpDetails.reduce(
+                        (a, b) => parseFloat(a) + parseFloat(b.Credit),
+                        0
+                      )
                     )
                   }}</q-td
                 >
