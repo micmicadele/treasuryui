@@ -140,11 +140,7 @@ const addDetails = () => {
     });
     return;
   }
-  if (
-    (!newAccount.debit && !newAccount.credit) ||
-    !newAccount.paidto ||
-    !newAccount.accountcode
-  ) {
+  if ((!newAccount.debit && !newAccount.credit) || !newAccount.accountcode) {
     $q.notify({
       type: "negative",
       message: `Please fill in the required details.`,
