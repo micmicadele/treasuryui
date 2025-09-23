@@ -7,8 +7,11 @@ export const redirect = () => {
     return router.push({ name: "treasury-route-dv-dashboard" });
   };
 
-  const add_page = () => {
-    return router.push({ name: "treasury-route-dv-add" });
+  const add_page = (brcode) => {
+    return router.push({
+      name: "treasury-route-dv-add",
+      params: { brcode: brcode },
+    });
   };
 
   const edit_page = (dvnum, branch_code) => {

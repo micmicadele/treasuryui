@@ -57,6 +57,9 @@ export const useDVStore = defineStore(storeName, () => {
       case "dv":
         route = "transactions/fetch-dv";
         break;
+      case "dv-form":
+        route = "utilities/pre-form";
+        break;
       case "dv-detail":
         route = "transactions/fetch-dv-details";
         break;
@@ -65,6 +68,10 @@ export const useDVStore = defineStore(storeName, () => {
         break;
       case "tax-compute":
         route = "transactions/auto-compute-tax";
+        break;
+      // fetch dv form pre-filled
+      case "dv-form":
+        route = "transactions/fetch-dv-form";
         break;
       // pro forma
       case "suppliers":

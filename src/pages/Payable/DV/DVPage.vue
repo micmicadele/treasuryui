@@ -6,7 +6,6 @@ import PageWrapper from "src/components/PageWrapper.vue";
 import { bal_columns } from "./constants/columns";
 import { onMounted, reactive, watch } from "vue";
 import { useNotify } from "src/hooks/useNotify";
-import useAuthStore from "src/stores/auth-user/auth-store";
 import { redirect } from "./constants/route-names.js";
 import { useDVStore } from "src/stores/Payables/DV/dv-store";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
@@ -19,7 +18,6 @@ import SelectDialog from "./components/SelectDialog.vue";
 
 const routeTo = redirect();
 const { success, danger } = useNotify();
-const authStore = useAuthStore();
 const { fetchData, submitForm, printReport } = useDVStore();
 const { fetchLibrary } = useLibrariesStore();
 const currentDate = moment().format("YYYY-MM-DD");
@@ -28,7 +26,7 @@ const $q = useQuasar();
 
 const utility = reactive({
   filter: "",
-  brcode: "",
+  brcode: route?.currentRoute?.value?.params?.brcode || null,
   fromDate: currentDate,
   toDate: currentDate,
   loading: false,
@@ -41,12 +39,12 @@ const options = reactive({
 const dialog = reactive({
   show: false,
   type: "",
+  action: "",
+  modelData: { brcode: "" },
 });
 
 const data = reactive({
   rows: [],
-  branches: [],
-  dump_branches: [],
   row_val: { dvnumber: "", brcode: "", type: "" },
 });
 
@@ -76,7 +74,7 @@ watch(
 const filterFn = (val, update, abort) => {
   update(() => {
     const needle = val.toLocaleLowerCase();
-    data.branches = data.dump_branches.filter(
+    options.branch["main"] = options.branch["dump"].filter(
       (v) =>
         v["branch_location"].toLocaleLowerCase().indexOf(needle) > -1 ||
         v["branch_code"].toLocaleLowerCase().indexOf(needle) > -1
@@ -91,9 +89,9 @@ const getDetails = async () => {
 
     const { data: brData } = res;
 
-    data.branches = data.dump_branches = brData;
+    options.branch["main"] = options.branch["dump"] = brData;
   } catch (e) {
-    data.branches = data.dump_branches = [];
+    options.branch["main"] = options.branch["dump"] = [];
   }
 
   utility.loading = false;
@@ -168,9 +166,17 @@ const confirmAction = (action, rowValue) => {
     data.row_val[key] = rowValue[key] || "";
   });
 
+  let title = "this Disbursement Voucher";
+
+  switch (action) {
+    default:
+      title = `${action} this Disbursement Voucher`;
+      break;
+  }
+
   $q.dialog({
     title: "Confirm Action",
-    message: `Are you sure you want to ${action} this Disbursement Voucher?`,
+    message: `Are you sure you want to ${title}?`,
     cancel: true,
     persistent: true,
     ok: {
@@ -196,6 +202,9 @@ const confirmAction = (action, rowValue) => {
 watch(
   () => [utility.brcode, utility.fromDate, utility.toDate],
   () => {
+    if (utility.brcode) {
+      dialog.modelData["brcode"] = utility.brcode;
+    }
     getDV();
   }
 );
@@ -235,7 +244,13 @@ onMounted(() => {
           label="New"
           icon="add"
           color="primary"
-          @click="routeTo.add_page()"
+          @click="
+            () => {
+              dialog.show = true;
+              dialog.type = 'new-dv';
+              dialog.action = routeTo.add_page;
+            }
+          "
         >
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             New DV
@@ -297,7 +312,7 @@ onMounted(() => {
                 v-model="utility.brcode"
                 use-input
                 @filter="filterFn"
-                :options="data.branches"
+                :options="options.branch['main']"
                 option-label="branch_location"
                 option-value="branch_code"
                 emit-value
@@ -417,11 +432,15 @@ onMounted(() => {
 
     <CFPPopup :dialog="dialog" v-if="dialog.type == 'cfp'" />
     <ProFormaPopup :dialog="dialog" v-if="dialog.type == 'proforma'" />
-    <!-- <SelectDialog
+    <SelectDialog
       :dialog="dialog"
-      :options="{ branches: options.branch.main, dump: options.branch.main }"
-      v-if="'new-dv'"
-    /> -->
+      :options="{
+        data: options.branch['main'],
+        props: { optionLabel: 'branch_location', optionValue: 'branch_code' },
+        key: 'brcode',
+      }"
+      v-if="dialog.type == 'new-dv'"
+    />
     <LoadingComponent :isSubmitting="utility.loading" />
   </PageWrapper>
 </template>
