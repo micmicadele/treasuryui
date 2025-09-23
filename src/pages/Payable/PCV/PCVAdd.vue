@@ -76,7 +76,7 @@ const storePCV = async () => {
   if (response.status == 200) {
     const formPrint = {
       brcode: data.brcode?.trim?.(),
-      pcvnum: data.pcvnum,
+      pcvnumber: data.pcvnum,
     };
 
     await pcvStore.printing("print-pcv", formPrint);

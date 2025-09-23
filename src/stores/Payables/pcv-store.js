@@ -185,6 +185,7 @@ export const usePCVStore = defineStore(storeName, () => {
           Accept: "application/pdf",
         },
       });
+      console.log(data);
 
       const blob = new Blob([data], { type: "application/pdf" });
       const res_url = window.URL.createObjectURL(blob);
