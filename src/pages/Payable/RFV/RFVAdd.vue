@@ -75,24 +75,27 @@ const resetForm = async () => {
     payto: "",
     tableData: [],
   });
+
   details.rfvnum = await reportStore.latestRfvNum(details.brcode);
 };
+
 onMounted(() => {
   details.brcode = route.query.branch_code;
 });
+
 const SaveDetails = async () => {
   loading.value = true;
 
   const current_user = await authStore.getSessionStorage();
   details.empid = current_user.EmpId;
 
-  console.log(details);
-
   const response = await reportStore.save(details);
 
   try {
     if (response?.message === "RFV saved successfully!") {
       $q.notify({ type: "positive", message: response.message });
+      //print rfv
+      await reportStore.printRfv(details.rfvnum, details.brcode);
       resetForm();
     } else {
       $q.notify({

@@ -528,10 +528,10 @@ onMounted(async () => {
               <q-item
                 clickable
                 v-close-popup
-                :disable="
-                  props.row.posted != 1 &&
-                  props.row.cancelled != 0 &&
-                  props.row.rrfnumber == 0
+                v-if="
+                  props.row.posted == 1 &&
+                  props.row.cancelled == 0 &&
+                  props.row.rrfnumber > 0
                 "
                 @click="
                   confirmAction(`print-rrf`, props.row.brcode, props.row.rrfnum)
@@ -563,7 +563,7 @@ onMounted(async () => {
               <q-item
                 clickable
                 v-close-popup
-                :disable="props.row.posted != 0 && props.row.cancelled != 0"
+                v-if="props.row.posted == 0 && props.row.cancelled == 0"
                 @click="
                   confirmAction(`print-pcv`, props.row.brcode, props.row.pcvnum)
                 "
