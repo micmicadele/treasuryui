@@ -141,8 +141,8 @@ const confirmAction = async (type, brcode, id, row = null) => {
 
 const prePostAndPrint = async () => {
   utility.loading = true;
-  const mapped = selected.value.map((element) => element.pcvnum);
-  const brcode = selected.value[0].brcode.trim();
+  const mapped = data.selected.map((element) => element.pcvnum);
+  const brcode = data.selected[0].brcode.trim();
   const formData = {
     EmpId: auth_user.EmpId,
     pcvnumbers: mapped,
@@ -157,21 +157,15 @@ const prePostAndPrint = async () => {
       EmpId: auth_user.EmpId,
       brcode: brcode,
       pcvnumbers: mapped,
+      temp_rrfnumber: post.data.temp_rrfnumber,
     };
 
-    const print = await pcvStore.printing("pre-print1", formPrint);
-    const { responseURL } = print.request;
-
-    window.open(
-      `${responseURL}`,
-      `pre-post-and-pre-printing`,
-      "status=1,toolbar=1,menubar=1"
-    );
+    await pcvStore.printing("pre-print1", formPrint);
   }
 
-  utility.dump = await pcvStore.getCurrentDayPCV();
-  selected.value = [];
+  data.selected = [];
   open_selection.value = false;
+  utility.dump = await pcvStore.getCurrentDayPCV();
 
   utility.loading = false;
 };
@@ -244,7 +238,6 @@ const printRRF = async (brcode, id) => {
   };
 
   try {
-    console.log(formPrint, id, brcode);
     await pcvStore.printing("print-3", formPrint);
   } catch (error) {
     console.error("Error printing report:", error);
@@ -276,14 +269,13 @@ const rows = computed(() => {
 
 const fetchData = async () => {
   utility.loading = true;
+  const session_brcode = SessionStorage.getItem("brcode");
+
+  if (session_brcode) {
+    utility.brcode = session_brcode;
+  }
 
   try {
-    const session_brcode = SessionStorage.getItem("brcode");
-
-    if (session_brcode) {
-      utility.brcode = session_brcode;
-    }
-
     const formData = {
       brcode: utility.brcode,
       dateFrom: utility.dateFrom,
@@ -307,6 +299,7 @@ watch(
 
     if (brCode) {
       dialog.selected = brCode;
+      SessionStorage.remove("brcode");
     }
 
     if (newFrom) {

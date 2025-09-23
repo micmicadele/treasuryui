@@ -80,13 +80,6 @@ const storePCV = async () => {
     };
 
     await pcvStore.printing("print-pcv", formPrint);
-    // const { responseURL } = print?;
-
-    // window.open(
-    //   `${responseURL}`,
-    //   `pcv-printing`,
-    //   "status=1,toolbar=1,menubar=1"
-    // );
   }
 
   SessionStorage.remove("pcv-form");

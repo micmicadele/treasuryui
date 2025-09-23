@@ -233,7 +233,7 @@ const handleAddEntry = () => {
   atc_codes.value = [];
 };
 
-const handleAutoTax = async (gross) => {
+const handleAutoTax = async (val) => {
   let ITAX = "100 500-01";
   let WTPC = "200 500-03";
   let WTPE = "200 500-04";
@@ -252,18 +252,18 @@ const handleAutoTax = async (gross) => {
   }
 
   if (temp_val.acctcode == WTPC || temp_val.acctcode == WTPE) {
-    if (!isNaN(gross)) {
-      var gross = parseFloat(gross);
+    if (!isNaN(val)) {
+      var gross = parseFloat(val);
 
-      const rate = await pcvStore.getRate(
+      const res = await pcvStore.getRate(
         temp_val.taxdesc.atc_code,
         temp_val.paidtin
       );
 
-      if (!rate) {
+      if (!res) {
         focus_gross_field.value = true;
-        notify.showNotify("warning", `Rate is not defined.`);
       } else {
+        const rate = res.data;
         temp_val.credit = 0;
         temp_val.credit = ((gross * parseFloat(rate)) / 100).toFixed(2);
 
@@ -404,6 +404,7 @@ const getAccountCodes = async () => {
   const branch_details = branches.value.find((item) => item.BrCode == brcode);
   company.value = branch_details.Company;
   data.value.branch = branch_details.BrLoc;
+  data.value.brcode = brcode;
 
   if (company.value != "EGMPC") {
     temp_acctcodes.value = await pcvStore.getOtherCOA(branch_details.BrCode);
@@ -424,8 +425,8 @@ onMounted(async () => {
 <template>
   <CardContainer>
     <div class="row">
-      <div class="col-sm-12 col-md-12 q-ml-md q-pt-md flex items-center">
-        <p class="text-bold q-mr-md q-mt-md">Basic Information</p>
+      <div class="col-sm-12 col-md-12 q-ml-md flex items-center">
+        <p class="text-bold q-mr-md q-pt-md">Basic Information</p>
         <q-checkbox
           class="text-h6 text-bold q-ml-md"
           label="VATABLE"
