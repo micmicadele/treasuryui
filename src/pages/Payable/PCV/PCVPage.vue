@@ -65,7 +65,7 @@ const handleNewDialog = (type) => {
       dialog.branch_selection = false;
       dialog.title = "Enter branch and temporary RPCF #";
       dialog.action = () =>
-        confirmAction("post", dialog.selected.value, dialog.uid, null);
+        confirmAction("post", dialog.selected, dialog.uid, null);
       break;
     default:
       dialog.branch_selection = true;
@@ -141,8 +141,8 @@ const confirmAction = async (type, brcode, id, row = null) => {
 
 const prePostAndPrint = async () => {
   utility.loading = true;
-  const mapped = selected.value.map((element) => element.pcvnum);
-  const brcode = selected.value[0].brcode.trim();
+  const mapped = data.selected.map((element) => element.pcvnum);
+  const brcode = data.selected[0].brcode.trim();
   const formData = {
     EmpId: auth_user.EmpId,
     pcvnumbers: mapped,
@@ -170,7 +170,7 @@ const prePostAndPrint = async () => {
   }
 
   utility.dump = await pcvStore.getCurrentDayPCV();
-  selected.value = [];
+  data.selected = [];
   open_selection.value = false;
 
   utility.loading = false;
