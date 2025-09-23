@@ -179,7 +179,6 @@ export const usePCVStore = defineStore(storeName, () => {
 
   const printing = async (type, formData) => {
     let new_base = `${baseUrl}/transactions/${type}`;
-
     // const url = {
     //   // PRINT PCV, ref: PCV_PRINT.PHP
     //   "print-pcv": `${new_base}/brcode-${formData.brcode}/pcvnum-${formData.pcvnum}`,

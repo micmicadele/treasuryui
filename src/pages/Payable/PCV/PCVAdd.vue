@@ -35,7 +35,7 @@ const validateFields = () => {
         html: true,
       }
     );
-    return;
+    return true;
   }
 
   const totalDebit = data.pcvbody.reduce(
@@ -56,12 +56,22 @@ const validateFields = () => {
         html: true,
       }
     );
+    return true;
   }
+
+  return false;
 };
 
 const storePCV = async () => {
+  data.brcode = get_params().brcode;
+
+  let isValid = validateFields();
+
+  if (isValid) {
+    return;
+  }
+
   loading.value = true;
-  validateFields();
 
   const formData = {
     ...data,
@@ -70,29 +80,29 @@ const storePCV = async () => {
 
   SessionStorage.set("pcv-form", formData);
 
-  const response = await pcvStore.storePCV(formData);
-  notify.showNotify("positive", `${response.data.message}`);
+  try {
+    const response = await pcvStore.storePCV(formData);
+    notify.showNotify("positive", `${response.data.message}`);
 
-  if (response.status == 200) {
     const formPrint = {
-      brcode: data.brcode?.trim?.(),
-      pcvnum: data.pcvnum,
+      BrCode: data.brcode?.trim?.(),
+      pcvNumber: data.pcvnum,
     };
 
     await pcvStore.printing("print-pcv", formPrint);
-    // const { responseURL } = print?;
-
-    // window.open(
-    //   `${responseURL}`,
-    //   `pcv-printing`,
-    //   "status=1,toolbar=1,menubar=1"
-    // );
+  } catch (e) {
+    console.log(e);
+    notify.showNotify(
+      "negative",
+      `${e?.response?.data?.message || "An error occurred"}`
+    );
   }
 
   SessionStorage.remove("pcv-form");
   resetForm();
 
   loading.value = false;
+  return;
 };
 
 const handleSave = () => {
