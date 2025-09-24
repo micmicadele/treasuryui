@@ -4,7 +4,9 @@ export const redirect = () => {
   const router = useRouter();
 
   const dashboard_page = () => {
-    return router.push({ name: "treasury-route-dv-dashboard" });
+    return router.push({
+      name: "treasury-route-dv-dashboard",
+    });
   };
 
   const add_page = (brcode) => {

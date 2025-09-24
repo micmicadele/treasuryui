@@ -15,8 +15,10 @@ import LoadingComponent from "src/components/LoadingComponent.vue";
 import CFPPopup from "./components/CFPPopup.vue";
 import ProFormaPopup from "./components/ProFormaPopup.vue";
 import SelectDialog from "./components/SelectDialog.vue";
+import { useRouter } from "vue-router";
 
 const routeTo = redirect();
+const route = useRouter();
 const { success, danger } = useNotify();
 const { fetchData, submitForm, printReport } = useDVStore();
 const { fetchLibrary } = useLibrariesStore();

@@ -427,7 +427,6 @@ watch(
     }
 
     const taxpayers = newVal;
-    console.log(taxpayers?.atc_code);
     data.atc_codes.main = taxpayers?.atc_code || [];
     formData["taxpayer"] = taxpayers ? taxpayers.RegName : "";
     formData["tin"] = taxpayers ? taxpayers.TIN : "";

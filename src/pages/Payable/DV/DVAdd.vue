@@ -42,7 +42,8 @@ const details = reactive({
   canceldate: "",
   ContraBranch: "",
   ContraBrCode: "",
-  preparedby: "",
+  preparedby:
+    user?.last_name + ", " + user?.first_name + " " + user?.middle_name,
   checkedby: "",
   auditedby: "",
   recommendapp: "",
@@ -104,7 +105,7 @@ onMounted(async () => {
           color="green"
           icon="arrow_back"
           class="q-pa-sm q-mr-sm"
-          @click="dashboard_page()"
+          @click="dashboard_page(details.brcode)"
         />
         <PageTitle />
       </div>
