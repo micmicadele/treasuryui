@@ -11,6 +11,7 @@ import { useLibraryStore } from "src/stores/library-store/library-store";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import SignatoryFilter from "../PCV/components/SignatoryFilter.vue";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
+
 const { warning } = useNotify();
 const Employee = ref([]);
 const allEmployees = ref([]);
@@ -22,6 +23,7 @@ const props = defineProps({
   action: { type: Function, default: () => {} },
   label: { type: String, default: "Save" },
 });
+
 const reportStore = useReportStore();
 const signatories = [ref];
 const { details } = toRefs(props);
@@ -35,6 +37,7 @@ const filteredPayTo = ref([]);
 const filteredPaidTo = ref([]);
 const acctDetails = ref([]);
 const filteredAcctDetails = ref([]);
+
 const totalgross = computed(() =>
   (details.value?.tableData ?? [])
     .reduce((acc, curr) => acc + (Number(curr.gross) || 0), 0)
@@ -67,6 +70,7 @@ const formatDecimal = (val) => {
   if (val === null || val === undefined || val === "") return null;
   return parseFloat(val).toFixed(2); // always 2 decimal places
 };
+
 ///Accounts
 const newAccount = reactive({
   gross: "",
@@ -263,10 +267,7 @@ const validateDetailsBeforeSave = () => {
     $q.notify({ type: "negative", message: "Branch is required" });
     return false;
   }
-  if (!details.value.chkbookname) {
-    $q.notify({ type: "negative", message: "Check Book is required" });
-    return false;
-  }
+
   if (!details.value.bankname) {
     $q.notify({ type: "negative", message: "Bank is required" });
     return false;

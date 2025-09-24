@@ -35,7 +35,7 @@ const validateFields = () => {
         html: true,
       }
     );
-    return;
+    return true;
   }
 
   const totalDebit = data.pcvbody.reduce(
@@ -56,12 +56,22 @@ const validateFields = () => {
         html: true,
       }
     );
+    return true;
   }
+
+  return false;
 };
 
 const storePCV = async () => {
+  data.brcode = get_params().brcode;
+
+  let isValid = validateFields();
+
+  if (isValid) {
+    return;
+  }
+
   loading.value = true;
-  validateFields();
 
   const formData = {
     ...data,
@@ -86,6 +96,7 @@ const storePCV = async () => {
   resetForm();
 
   loading.value = false;
+  return;
 };
 
 const handleSave = () => {

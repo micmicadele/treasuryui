@@ -65,7 +65,7 @@ const handleNewDialog = (type) => {
       dialog.branch_selection = false;
       dialog.title = "Enter branch and temporary RPCF #";
       dialog.action = () =>
-        confirmAction("post", dialog.selected.value, dialog.uid, null);
+        confirmAction("post", dialog.selected, dialog.uid, null);
       break;
     default:
       dialog.branch_selection = true;
@@ -372,7 +372,11 @@ onMounted(async () => {
         <q-btn-group push class="q-mx-sm">
           <q-btn
             push
-            :disable="utility.brcode == null || utility.brcode == '' || data.rows.length == 0"
+            :disable="
+              utility.brcode == null ||
+              utility.brcode == '' ||
+              data.rows.length == 0
+            "
             :label="open_selection ? 'Close Selection' : 'Select PCV'"
             :icon="open_selection ? 'close' : 'select_all'"
             @click="handlePrePostSelection"
@@ -521,10 +525,10 @@ onMounted(async () => {
               <q-item
                 clickable
                 v-close-popup
-                :disable="
-                  props.row.posted != 1 &&
-                  props.row.cancelled != 0 &&
-                  props.row.rrfnumber == 0
+                v-if="
+                  props.row.posted == 1 &&
+                  props.row.cancelled == 0 &&
+                  props.row.rrfnumber > 0
                 "
                 @click="
                   confirmAction(`print-rrf`, props.row.brcode, props.row.rrfnum)
@@ -556,7 +560,7 @@ onMounted(async () => {
               <q-item
                 clickable
                 v-close-popup
-                :disable="props.row.posted != 0 && props.row.cancelled != 0"
+                v-if="props.row.posted == 0 && props.row.cancelled == 0"
                 @click="
                   confirmAction(`print-pcv`, props.row.brcode, props.row.pcvnum)
                 "
