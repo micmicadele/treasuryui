@@ -417,7 +417,10 @@ const getAccountCodes = async () => {
 
 onMounted(async () => {
   dump_emps.value = await libStore.getEmployees();
-  emps.value = dump_emps.value;
+  dump_emps.value.push({ complete_name: ".", custom_value: ".||" });
+  emps.value = dump_emps.value.sort((a, b) =>
+    a.complete_name === "." ? -1 : b.complete_name === "." ? 1 : 0
+  );
 
   await getAccountCodes();
 });
@@ -529,7 +532,13 @@ onMounted(async () => {
         type="textarea"
         label="Particulars"
         v-model="data.particular"
-        rows="1"
+        :rows="
+          data.pcvnum != null
+            ? (data.particular || '').length > 50
+              ? 4
+              : 1
+            : 1
+        "
       />
 
       <q-input

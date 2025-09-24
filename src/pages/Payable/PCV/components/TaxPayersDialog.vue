@@ -45,10 +45,14 @@ watch(
       details = newRegName.custom_value.split("|");
     }
 
-    data.value.payto = details[0];
     data.value.paytin = details[1];
 
     temp_data.taxpayer_name = details[0];
+
+    if (details[0]) {
+      temp_data.taxpayer_name = details[0].replace(/\[.*?\]/, "");
+      data.value.payto = details[0].replace(/\[.*?\]/, "");
+    }
     temp_data.tin = details[1];
   }
 );

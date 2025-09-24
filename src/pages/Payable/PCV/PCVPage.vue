@@ -372,7 +372,7 @@ onMounted(async () => {
         <q-btn-group push class="q-mx-sm">
           <q-btn
             push
-            :disable="utility.brcode == null || utility.brcode == ''"
+            :disable="utility.brcode == null || utility.brcode == '' || data.rows.length == 0"
             :label="open_selection ? 'Close Selection' : 'Select PCV'"
             :icon="open_selection ? 'close' : 'select_all'"
             @click="handlePrePostSelection"
