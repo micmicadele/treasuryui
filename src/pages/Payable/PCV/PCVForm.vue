@@ -55,8 +55,8 @@ const optionAcctCode = reactive({
   label: "Account Code",
   options: acctcodes,
   optionClone: temp_acctcodes,
-  optionLabel: "AccountName",
-  optionValue: "AccountName",
+  optionLabel: "custom_value",
+  optionValue: "custom_value",
   key: "acctcode",
   model: temp_val,
 });
@@ -132,7 +132,7 @@ const optionApp = reactive({
 });
 
 const handleAcctCodeOnChange = (e) => {
-  const account_details = e.AccountName.split("|");
+  const account_details = e.custom_value.split("|");
   temp_val.acctname = account_details[1];
   temp_val.acctcode = account_details[0];
 
@@ -201,6 +201,11 @@ const handleAddEntry = () => {
   ) {
     notify.showNotify("warning", "Please provide gross amount!");
     focus_gross_field.value = true;
+    return;
+  }
+
+  if (data.value.pcvbody.some((item) => item.acct_code == temp_val.acctcode)) {
+    notify.showNotify("warning", "Account already exist!");
     return;
   }
 
