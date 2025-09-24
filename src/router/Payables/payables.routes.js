@@ -82,7 +82,18 @@ export const payables = {
       },
       component: () => import("pages/Payable/RFV/RFVEdit.vue"),
     },
-
+    {
+      path: "revolving-fund-voucher-replenish",
+      name: "treasury-route-revolving-fund-voucher-replenish",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        NavCode: "002-02",
+        title: "Replenishment of Revolving Fund",
+      },
+      component: () => import("pages/Payable/RFV/ReplenishRFV.vue"),
+    },
     // Advances Liquidation
     {
       path: "al",

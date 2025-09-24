@@ -18,5 +18,14 @@ export const redirect = () => {
       query: row,
     });
   };
-  return { add_page, dashboard_page, edit_page };
+  const replenish = (details) => {
+    return router.push({
+      name: "treasury-route-revolving-fund-voucher-replenish",
+      query: {
+        data: details.data,
+      },
+    });
+  };
+
+  return { add_page, dashboard_page, edit_page, replenish };
 };
