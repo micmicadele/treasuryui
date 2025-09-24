@@ -15,7 +15,7 @@ const handleAdd = () => {
 };
 
 const handleDelete = (row) => {
-  emits("delete");
+  emits("delete", row);
 };
 
 const handleSave = async () => {

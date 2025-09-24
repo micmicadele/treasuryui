@@ -4,14 +4,12 @@ import BaseTable from "src/components/Base/BaseTable.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import TableAction from "./components/TableAction.vue";
-import moment from "moment/moment";
 import { onMounted, watchEffect } from "vue";
 import { useAction } from "./composables/useAction";
 import { useCheckDVStore } from "src/stores/check-store/check-dv-store";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import { useNotify } from "src/hooks/useNotify";
 import { dashboard_column } from "./constants/columns";
-import { getYears } from "src/hooks/useDateFormat";
 import { redirect } from "./constants/route-names";
 import { useInitialData } from "./composables/useInitilData";
 import TableHeader from "./components/TableHeader.vue";
@@ -35,14 +33,9 @@ const handleGetTransit = async () => {
 
 onMounted(async () => {
   pageLoading(true);
-  // const curryear = getYears();
-  // year.value = curryear.map((year) => {
-  //   return { year: year.toString() };
-  // });
   const branches = await getBranches();
   branch.value.push({ BrCode: "1234", BrLoc: "All Branches" });
   branch.value.push(...branches);
-  // select.year = moment().year();
   pageLoading(false);
 });
 

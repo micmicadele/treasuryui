@@ -13,6 +13,10 @@ const props = defineProps({
     type: String,
     default: "col-xs-12 col-md-12 q-px-sm",
   },
+  clearable: {
+    type: Boolean,
+    default: true,
+  },
   required: {
     type: Boolean,
     default: true,
@@ -58,7 +62,7 @@ const setModel = (val) => {
   <q-select
     v-if="required"
     outlined
-    clearable
+    :clearable="clearable"
     :class="design"
     :options="options"
     :label="label"
@@ -99,7 +103,7 @@ const setModel = (val) => {
   <q-select
     v-else
     outlined
-    clearable
+    :clearable="clearable"
     :class="design"
     :options="options"
     :label="label"

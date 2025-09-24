@@ -10,24 +10,24 @@ import { reactive } from "vue";
 const { formdata } = useInitialData();
 const select = reactive({});
 const { dashboard_page } = redirect();
-const { saveTransmit } = useCheckDVStore();
+const { saveCheckPrep } = useCheckDVStore();
 const { pageLoading, showNotify } = useNotify();
 
 const handleAdd = () => {
-  formdata.dvchck.push(select);
+  formdata.dvchck.push(JSON.parse(JSON.stringify(select)));
 };
 
-const handleDelete = () => {
+const handleDelete = (row) => {
   formdata.dvchck = formdata.dvchck.filter(
     (obj) =>
-      obj.dvnumber !== select.dvnumber && obj.checknumber !== select.checknumber
+      !(obj.dvnumber == row.dvnumber && obj.checknumber == row.checknumber)
   );
 };
 
 const handleSave = async () => {
   try {
     pageLoading(true);
-    const { message, status } = await saveTransmit(formdata);
+    const { message, status } = await saveCheckPrep(formdata);
     pageLoading(false);
     if (status === 401) return showNotify("negative", message);
     showNotify("positive", message);

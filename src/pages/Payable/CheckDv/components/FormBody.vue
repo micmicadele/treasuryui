@@ -2,40 +2,78 @@
 import BaseButton from "src/components/Base/BaseButton.vue";
 import CardContainer from "src/components/CardContainer.vue";
 import InputForm from "src/components/QForms/InputForm.vue";
+import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import { reactive, ref, toRefs } from "vue";
 import { useCheckDVStore } from "src/stores/check-store/check-dv-store";
 import { useNotify } from "src/hooks/useNotify";
+import { useInitialData } from "../composables/useInitilData";
 
 const props = defineProps({ formdata: Object, select: Object });
 const { formdata, select } = toRefs(props);
 const emits = defineEmits(["add"]);
 const { showNotify } = useNotify();
+const { payees } = useInitialData();
 
 const inputs = ref([
   {
-    id: "payee",
-    label: "Payee",
-    icon: "person",
+    id: "dvamount",
+    label: "DV Amount",
+    design: "col-xs-12 col-md",
     readonly: true,
   },
   {
     id: "checkamount",
     label: "Check Amount",
-    icon: "payments",
-    readonly: true,
+    design: "col-xs-12 col-md",
+    readonly: false,
   },
   {
     id: "paidamount",
     label: "Paid Amount",
-    icon: "payments",
-    readonly: false,
+    design: "col-xs-12 col-md",
+    readonly: true,
   },
 ]);
 
+const optionPayeeProps = reactive({
+  label: "Payee",
+  options: payees.value,
+  optionClone: payees,
+  optionLabel: "label",
+  optionValue: "value",
+  key: "payee",
+  model: select.value,
+});
+
 const { checkForm, getDv } = useCheckDVStore();
+
+const handleCheckForm = async () => {
+  if (formdata.value.bank) {
+    if (!formdata.value.various) {
+      const response = await getDv(
+        formdata.value.brcode,
+        select.value.dvnumber
+      );
+
+      Object.assign(select.value, response);
+    } else {
+      const response = await checkForm({
+        checknumber: select.value.checknumber,
+        bank: formdata.value.bank,
+        acctnum: formdata.value.acctnum,
+      });
+
+      const { message, status } = response;
+      if (status === 401) return showNotify("negative", message);
+    }
+  }
+};
+
+const handleChangeDV = async () => {};
 
 const handleAdd = async () => {
   const { dvchck } = formdata.value;
+
   if (formdata.value.various) {
     const { message, status } = await checkForm({
       checknumber: select.value.checknumber,
@@ -46,7 +84,7 @@ const handleAdd = async () => {
     select.value.dvnumber = formdata.value.dvnumber;
   } else {
     select.value.checknumber = formdata.value.checknumber;
-    const response = await getDv(select.value.dvnumber, formdata.value.brcode);
+    const response = await getDv(formdata.value.brcode, select.value.dvnumber);
 
     Object.assign(select.value, response);
   }
@@ -75,8 +113,17 @@ const handleAdd = async () => {
         :model="select"
         :id="formdata.various ? 'checknumber' : 'dvnumber'"
         :label="formdata.various ? 'Check Number' : 'DV Number'"
-        icon="tag"
+        icon=""
+        design="col-xs-12 col-md"
+        @blur="handleCheckForm()"
+      />
+      <SelectFilter
+        icon=""
+        :clearable="false"
         design="col-xs-12 col-md-4"
+        :optionProps="optionPayeeProps"
+        :readonly="!formdata.various || payees.length == 0"
+        @blur="handleChangeDV()"
       />
       <InputForm
         v-for="(input, index) in inputs"
@@ -84,13 +131,13 @@ const handleAdd = async () => {
         :model="select"
         :id="input.id"
         :label="input.label"
-        :icon="input.icon"
+        icon=""
         :readonly="input.readonly"
-        design="col-xs-12 col-md-2"
+        design="col-xs-12 col-md"
       />
 
       <BaseButton
-        design="col-xs-12 col-md-1"
+        design="col-xs-12 col-md-1 q-mb-md"
         :flat="false"
         icon="add"
         label="Add"

@@ -26,6 +26,18 @@ export const useInitialData = () => {
   const year = ref([]);
   const checklist = ref([]);
   const stats = ref(status);
+  const payees = ref([]);
 
-  return { branch, formdata, rows, tablerow, select, year, checklist, stats };
+  return {
+    branch,
+    formdata,
+    rows,
+    tablerow,
+    select,
+    year,
+    checklist,
+    stats,
+    payees,
+    user,
+  };
 };
