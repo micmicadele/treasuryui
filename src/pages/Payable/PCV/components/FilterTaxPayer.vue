@@ -64,7 +64,7 @@ watch(
     options.value = [];
     optionClone.value = [];
 
-    if (newVal.length < 4) {
+    if (newVal.length < 4 && key.value == "paidto") {
       options.value = [];
       loading.value = true;
     }
@@ -104,7 +104,6 @@ watch(
     @filter="filterFn"
     @input-value="setModel"
     lazy-rules
-    :loading="loading"
     :rules="[
       (val) =>
         (val !== null && val !== undefined && val !== '') ||
