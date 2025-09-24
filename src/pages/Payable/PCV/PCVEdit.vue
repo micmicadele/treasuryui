@@ -76,6 +76,10 @@ const getDetails = async () => {
     const audited_details = auditedby.split("|");
     const prepared_details = preparedby.split("|");
 
+    details.approvedby = approved_details[0];
+    details.checkedby = checked_details[0];
+    details.auditedby = audited_details[0];
+    details.preparedby = prepared_details[0];
     details.approved_pos = approved_details[1];
     details.checked_pos = checked_details[1];
     details.audited_pos = audited_details[1];
