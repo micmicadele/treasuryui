@@ -84,5 +84,8 @@ const filter = ref("");
         <slot name="action" :row="props.row" />
       </q-td>
     </template>
+    <template v-slot:bottom-row>
+      <slot name="bottom" />
+    </template>
   </q-table>
 </template>

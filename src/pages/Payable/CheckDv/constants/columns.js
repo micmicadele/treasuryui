@@ -70,6 +70,61 @@ export const dashboard_column = [
   },
 ];
 
+// <th width='25' class="py-sm border">NO.</th>
+// <th width='135' class="py-sm border">BRANCH</th>
+// <th width='50' class="py-sm border">DV NO.</th>
+// <th width='70' class="py-sm border">AMOUNT</th>
+// <th width='200' class="py-sm border">PAYEE</th>
+// <th width='55' class="py-sm border">CHECK NO.</th>
+
+export const release_column = [
+  {
+    name: "BRANCH",
+    required: true,
+    label: "BRANCH",
+    align: "left",
+    field: "brloc",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "dvnumber",
+    required: true,
+    label: "DV NO.",
+    align: "left",
+    field: "dvnumber",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "AMOUNT",
+    required: true,
+    label: "AMOUNT",
+    align: "left",
+    field: "checkamount",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "payee",
+    required: true,
+    label: "PAYEE",
+    align: "left",
+    field: "payee",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "checknumber",
+    required: true,
+    label: "CHECK NO.",
+    align: "left",
+    field: "checknumber",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+];
+
 export const form_column = [
   {
     name: "dvnumber",
@@ -99,29 +154,11 @@ export const form_column = [
     sortable: true,
   },
   {
-    name: "DVAmount",
-    required: true,
-    label: "DV Amount",
-    align: "left",
-    field: "dvamount",
-    format: (val) => `${val}`,
-    sortable: true,
-  },
-  {
     name: "CheckAmount",
     required: true,
     label: "Check Amount",
     align: "left",
     field: "checkamount",
-    format: (val) => `${val}`,
-    sortable: true,
-  },
-  {
-    name: "PaidAmount",
-    required: true,
-    label: "Paid Amount",
-    align: "left",
-    field: "paidamount",
     format: (val) => `${val}`,
     sortable: true,
   },

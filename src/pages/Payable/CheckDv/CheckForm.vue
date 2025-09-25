@@ -1,5 +1,6 @@
 <script setup>
 import BaseButton from "src/components/Base/BaseButton.vue";
+import CardContainer from "src/components/CardContainer.vue";
 import FormBody from "./components/FormBody.vue";
 import FormHeader from "./components/FormHeader.vue";
 import FormTable from "./components/FormTable.vue";
@@ -25,15 +26,17 @@ const handleSave = async () => {
 
 <template>
   <FormHeader :formdata="formdata" :select="select" />
-  <FormBody :formdata="formdata" :select="select" @add="handleAdd" />
-  <FormTable :formdata="formdata" @delete="handleDelete" />
-  <div align="right">
-    <BaseButton
-      design="q-px-md q-py-xs q-my-sm"
-      :flat="false"
-      icon="save"
-      label="Save"
-      @click="handleSave"
-    />
-  </div>
+  <CardContainer title="Details of Disbursement Voucher">
+    <FormBody :formdata="formdata" :select="select" @add="handleAdd" />
+    <FormTable :formdata="formdata" @delete="handleDelete" />
+    <div align="right">
+      <BaseButton
+        design="q-px-md q-py-xs q-my-sm"
+        :flat="false"
+        icon="save"
+        label="Save"
+        @click="handleSave"
+      />
+    </div>
+  </CardContainer>
 </template>
