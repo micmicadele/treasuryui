@@ -22,6 +22,7 @@ const $q = useQuasar();
 
 const utility = reactive({
   loading: false,
+  taxpayer: "",
 });
 
 const options = reactive({
@@ -73,13 +74,14 @@ const optionTaxPayers = reactive({
   optionLabel: "custom_value",
   optionValue: "custom_value",
   key: "taxpayer",
-  model: formData,
+  model: utility,
 });
 
 watch(
-  () => formData.taxpayer,
+  () => utility.taxpayer,
   (newVal) => {
     const taxpayers = newVal;
+
     options.atc_codes.main = taxpayers?.atc_code || [];
     formData["taxpayer"] = taxpayers ? taxpayers.RegName : "";
     formData["tin"] = taxpayers ? taxpayers.TIN : "";
@@ -172,7 +174,6 @@ const manipulateEntry = async (accountCode, action) => {
   }
 
   clearForm();
-
   return;
 };
 
@@ -205,12 +206,13 @@ const autoComputeTax = async (atc) => {
 
     //fetch rate
     try {
-      const res = await fetchedData(
+      const res = await fetchData(
         { atc_code: atc, tin: formData.tin },
         "tax-compute"
       );
 
-      const { data: fetchedData } = res;
+      const { rate: atcRate } = res?.data;
+      rate = atcRate || 0;
     } catch (e) {
       danger("No tax rate found for the selected ATC.");
       rate = 0;

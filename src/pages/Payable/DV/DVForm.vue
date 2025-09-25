@@ -5,7 +5,6 @@ import { onMounted, reactive, ref, toRefs, watch } from "vue";
 import { dv_account_columns } from "./constants/columns";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
-import { data } from "autoprefixer";
 import { useQuasar } from "quasar";
 import VariousPayeePopup from "./components/VariousPayeePopup.vue";
 import AccountDetailsPopup from "./components/AccountDetailsPopup.vue";
@@ -23,6 +22,7 @@ const formattedDate = ref("");
 const dialog = reactive({
   show: false,
   type: "",
+  dvnumber: formData.value.dvnumber,
   data: { payees: [], accounts: [] },
 });
 
@@ -515,6 +515,7 @@ onMounted(() => {
           />
         </template>
       </q-input>
+
       <q-input
         outlined
         :disable="formData.certno != '' || formData.rpcfnumber != ''"
