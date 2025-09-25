@@ -2,27 +2,68 @@
 import ALForm from "./ALForm.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import { useALStore } from "src/stores/Payables/al-store";
+import useAuthStore from "src/stores/auth-user/auth-store";
+import { useLibraryStore } from "src/stores/library-store/library-store";
 import { useInitialData } from "./composable/useInitialData";
 import { useNotify } from "src/hooks/useNotify";
 import { onMounted } from "vue";
 import { redirect } from "./constants/route-names";
 
-const { formdata } = useInitialData();
-const { getInitialData } = useALStore();
-const { pageLoading } = useNotify();
+const { formdata, taxes } = useInitialData();
+const { getInitialData, saveForm } = useALStore();
+const { fetchBranchAccess, getSessionStorage } = useAuthStore();
+const { getBranchDetails } = useLibraryStore();
+const { pageLoading, showNotify } = useNotify();
 const { params, dashboard_page } = redirect();
+
+const handleSave = async () => {
+  try {
+    pageLoading(true);
+    const response = await saveForm(formdata);
+    pageLoading(false);
+    const { message, status } = response;
+
+    if (status == 201) return showNotify("positive", message);
+    return showNotify("negative", message);
+  } catch (e) {
+    showNotify("negative", e);
+    pageLoading(false);
+  }
+};
+
+const handleTax = async () => {
+  const branch = await getBranchDetails(formdata.brcode);
+
+  if (branch.company == "EGMPC") return;
+  if (
+    branch.company == "VENTURES" ||
+    branch.company == "CREMATORY" ||
+    branch.company == "KIA"
+  ) {
+    taxes.itax = "100 500-04";
+  }
+  taxes.wtax1 = "200 400-03";
+  taxes.wtax2 = "200 400-04";
+};
 
 onMounted(async () => {
   pageLoading(true);
   Object.assign(formdata, params);
+  const user = getSessionStorage();
   const initial_data = await getInitialData(params);
   if (initial_data) Object.assign(formdata, initial_data);
+  const branches = await fetchBranchAccess(user.EmpId);
+  const find = branches.find((br) => br.value == formdata.brcode);
+  formdata.branch = find?.label;
+  formdata.preparedby = user?.wname;
+  formdata.preparedpos = user?.Positn;
+  await handleTax();
   pageLoading(false);
 });
 </script>
 
 <template>
   <PageContainer :redirectPage="() => dashboard_page()">
-    <ALForm :formdata="formdata" />
+    <ALForm :formdata="formdata" @save="handleSave" />
   </PageContainer>
 </template>

@@ -54,7 +54,7 @@ export const useALStore = defineStore("alStore", () => {
   };
 
   const saveForm = async (formdata) => {
-    const { data } = await api.get(`al/save`, formdata);
+    const { data } = await api.post(`al/save`, formdata);
     return data;
   };
 
