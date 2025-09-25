@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup>
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import { computed, onMounted, ref, watch, reactive } from "vue";
@@ -9,6 +9,7 @@ import { columns } from "./constants/columns";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { redirect } from "./constants/route-name";
 import SelectDialog from "./components/SelectDialog.vue";
+import ChecksDialog from "./components/ChecksDialog.vue";
 import { useLink } from "vue-router";
 import moment from "moment";
 
@@ -27,7 +28,7 @@ const brCodeError = ref(false);
 const loading = ref(true);
 const rows = ref([]);
 const filter = ref("");
-const loadingPrint = ref(false);
+const loadingForm = ref(false);
 const dateTo = ref(today);
 const dateFrom = ref(today);
 const vatable = ref(false);
@@ -35,6 +36,8 @@ let initialRows = [];
 const routeTo = redirect();
 const empid = ref("");
 const is_new = ref(false);
+const is_check = ref(false);
+const checks = ref([]);
 const dialog = reactive({
   show: false,
   title: "Select Branch",
@@ -52,7 +55,7 @@ const getBranches = async () => {
   return response;
 };
 
-const newRFV = async () => {
+const handleAction = async (type) => {
   is_new.value = true;
   dialog.show = true;
 
@@ -61,11 +64,31 @@ const newRFV = async () => {
       (br) => br.value === dialog.selected
     );
 
-    if (br_details) {
-      routeTo.add_page({
-        branch_code: br_details.value,
-        branch_location: br_details.label,
-      });
+    switch (type) {
+      case "post":
+        if (br_details) {
+          // routeTo.post_page(br_details);
+          replenishRFV(br_details);
+        } else {
+          $q.notify({
+            type: "negative",
+            message: "Please select a branch before posting.",
+          });
+          return;
+        }
+        break;
+
+      default:
+        if (br_details) {
+          addNew(br_details);
+        } else {
+          $q.notify({
+            type: "negative",
+            message: "Please select a branch before adding.",
+          });
+          return;
+        }
+        break;
     }
 
     dialog.show = false;
@@ -73,6 +96,35 @@ const newRFV = async () => {
   };
 };
 
+const replenishRFV = async (br_details) => {
+  br_details;
+  const response = await reportStore.replenishRFV(br_details.value);
+
+  if (response.message) {
+    $q.notify({
+      type: "negative",
+      message: response.message,
+    });
+  } else {
+    checkDialog(response, br_details.value, br_details.label);
+  }
+};
+const addNew = (br_details) => {
+  routeTo.add_page({
+    branch_code: br_details.value,
+    branch_location: br_details.label,
+  });
+};
+
+const checkDialog = async (data, brcode) => {
+  is_check.value = true;
+  dialog.show = true;
+  checks.value = data.checks;
+  dialog.title = "UN-Printed Check";
+  dialog.action = async () => {
+    routeTo.replenish(brcode);
+  };
+};
 const filterFn = (val, update) => {
   update(() => {
     const needle = val.toLocaleLowerCase();
@@ -107,17 +159,19 @@ const confirmAction = async (action, row) => {
   }).onOk(async () => {
     switch (action) {
       case "edit":
-        loadingPrint.value = true; // start loading
+        loadingForm.value = true; // start loading
         routeTo.edit_page(row);
 
-        loadingPrint.value = false;
+        loadingForm.value = false;
         break;
       case "print":
-        loadingPrint.value = true; // start loading
+        loadingForm.value = true; // start loading
 
         await reportStore.printRfv(row.rfvnum, row.brcode);
-        loadingPrint.value = false;
+        loadingForm.value = false;
         break;
+      case "replenish":
+        loadingForm.value = true;
     }
   });
 };
@@ -131,8 +185,6 @@ watch(
 
     loading.value = true;
     try {
-      console.log(newDateFrom, newDateTo);
-
       rows.value = await reportStore.fetchAllData(
         empid.value,
         newBrCode,
@@ -188,10 +240,11 @@ watch(
 );
 
 onMounted(async () => {
+  loadingForm.value = true;
   await getBranches();
   initialRows = await reportStore.fetchAllData(empid.value);
   rows.value = [...initialRows];
-  loading.value = false;
+  loadingForm.value = false;
 });
 </script>
 
@@ -203,7 +256,7 @@ onMounted(async () => {
       :columns="columns"
       row-key="id"
       :filter="filter"
-      :loading="loading"
+      :loading="loadingForm"
       :rows-per-page-options="[10, 20]"
       :no-data-label="
         loading
@@ -214,12 +267,29 @@ onMounted(async () => {
       <template v-slot:top>
         <div class="row items-center justify-between full-width">
           <!-- Left: New Button -->
-          <q-btn push label="New" icon="add" color="primary" @click="newRFV">
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Add New Revolving Fund Voucher
-            </q-tooltip>
-          </q-btn>
+          <div class="row no-wrap">
+            <q-btn
+              push
+              label="New"
+              icon="add"
+              color="primary"
+              @click="handleAction('new')"
+            >
+              <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+                Add New Revolving Fund Voucher
+              </q-tooltip>
+            </q-btn>
 
+            <!-- Normal space using q-ml-sm -->
+            <q-btn
+              push
+              label="Replenish RFV"
+              icon="send"
+              color="primary"
+              class="q-ml-sm"
+              @click="handleAction('post')"
+            />
+          </div>
           <!-- Right: Search + Filter -->
           <div class="row items-center q-gutter-sm">
             <!-- Search -->
@@ -340,6 +410,7 @@ onMounted(async () => {
               Edit RFV
             </q-tooltip>
           </q-btn>
+
           <q-btn
             color="black"
             icon="print"
@@ -354,7 +425,8 @@ onMounted(async () => {
         </q-td>
       </template>
     </q-table>
-    <LoadingComponent :isSubmitting="loadingPrint" />
+    <LoadingComponent :isSubmitting="loadingForm" />
     <SelectDialog :dialog="dialog" :options="branches" v-if="is_new" />
+    <ChecksDialog :dialog="dialog" :checks="checks" v-if="is_check" />
   </PageContainer>
 </template>

@@ -73,7 +73,7 @@ const manipulateEntry = async (TIN, action) => {
     return;
   }
 
-  if (formData.amount == 0) {
+  if (formData.amount <= 0) {
     danger("Please provide a valid amount!");
     return;
   }

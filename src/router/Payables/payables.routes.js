@@ -45,6 +45,7 @@ export const payables = {
     {
       path: "revolving-fund-voucher",
       name: "treasury-route-rfv",
+      props: true,
       meta: {
         // requiresAuth: true,
         role: "treasury",
@@ -60,6 +61,7 @@ export const payables = {
     {
       path: "revolving-fund-voucher-add",
       name: "treasury-route-revolving-fund-voucher-add",
+      props: true,
       meta: {
         // requiresAuth: true,
         role: "treasury",
@@ -73,6 +75,7 @@ export const payables = {
     {
       path: "revolving-fund-voucher-edit",
       name: "treasury-route-revolving-fund-voucher-edit",
+      props: true,
       meta: {
         // requiresAuth: true,
         role: "treasury",
@@ -82,7 +85,19 @@ export const payables = {
       },
       component: () => import("pages/Payable/RFV/RFVEdit.vue"),
     },
-
+    {
+      path: "/treasury/revolving-fund-voucher-replenish/:brcode/:data?",
+      name: "treasury-route-revolving-fund-voucher-replenish",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        NavCode: "002-02",
+        title: "Replenishment of Revolving Fund",
+      },
+      component: () => import("pages/Payable/RFV/ReplenishRFV.vue"),
+      props: true,
+    },
     // Advances Liquidation
     {
       path: "al",

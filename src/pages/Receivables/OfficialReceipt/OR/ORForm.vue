@@ -303,15 +303,15 @@ const confirmSubmission = () => {
       <div class="row">
         <q-input
           class="col-xs-12 col-md-4 q-pa-sm"
-          label="Check Number"
-          outlined
-          v-model="details.CheckNumber"
-        />
-        <q-input
-          class="col-xs-12 col-md-3 q-pa-sm"
           label="Bank Name"
           v-model="details.BankName"
           outlined
+        />
+        <q-input
+          class="col-xs-12 col-md-2 q-pa-sm"
+          label="Check Number"
+          outlined
+          v-model="details.CheckNumber"
         />
 
         <q-input
@@ -348,7 +348,7 @@ const confirmSubmission = () => {
           </template>
         </q-input>
         <q-input
-          class="col-xs-12 col-md-1 q-pa-sm"
+          class="col-xs-12 col-md-2 q-pa-sm"
           label="VAT"
           outlined
           step="0.01"
@@ -356,163 +356,158 @@ const confirmSubmission = () => {
           type="number"
         />
       </div>
-
-      <div class="row">
-        <q-select
-          class="col-xs-12 col-md-4 q-pa-sm"
-          label="Account Code"
-          outlined
-          :clearable="true"
-          :use-input="true"
-          :input-debounce="300"
-          @filter="(val, update, abort) => filterFn(val, update, abort, 'coa')"
-          option-value="value"
-          option-label="label"
-          emit-value
-          :options="initValues.coa.main"
-          v-model="accountDetails.accountcode"
-        />
-        <q-input
-          class="col-xs-12 col-md-3 q-pa-sm"
-          label="Account Name"
-          outlined
-          readonly
-          v-model="accountDetails.accountname"
-        />
-        <q-input
-          class="col-xs-12 col-md-2 q-pa-sm"
-          label="Debit"
-          type="number"
-          outlined
-          :readonly="accountDetails.credit > 0"
-          step="0.01"
-          v-model="accountDetails.debit"
-        />
-        <q-input
-          class="col-xs-12 col-md-2 q-pa-sm"
-          label="Credit"
-          type="number"
-          outlined
-          v-model="accountDetails.credit"
-          :readonly="accountDetails.debit > 0"
-          step="0.01"
-        />
-        <q-btn
-          class="col-xs-12 col-md-1 q-pa-sm"
-          color="secondary"
-          icon="add"
-          flat
-          @click="addAccount()"
-        >
-          <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-            Add Account
-          </q-tooltip>
-        </q-btn>
-      </div>
-
-      <q-separator />
-
-      <q-table
-        :dense="$q.screen.lt.md"
-        :rows="details.Accounts"
-        :columns="form_columns"
-        row-key="accountcode"
-        no-data-label="No Accounting Entries"
-        :rows-per-page-options="[0]"
-      >
-        <template v-slot:body-cell-debit="props">
-          <q-td :props="props">
-            {{
-              props.row.debit == 0
-                ? "-"
-                : parseFloat(props.row.debit).toFixed(2)
-            }}
-          </q-td>
-        </template>
-
-        <template v-slot:body-cell-credit="props">
-          <q-td :props="props">
-            {{
-              props.row.credit == 0
-                ? "-"
-                : parseFloat(props.row.credit).toFixed(2)
-            }}
-          </q-td>
-        </template>
-
-        <template v-slot:body-cell-action="props">
-          <q-td :props="props" align="center">
-            <q-btn
-              color="red"
-              icon="remove_circle"
-              dense
-              flat
-              @click="removeAccount(props.row)"
-            >
-              <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-                Remove Account
-              </q-tooltip>
-            </q-btn>
-          </q-td>
-        </template>
-
-        <template v-slot:bottom-row>
-          <q-tr>
-            <q-td key="action"> &nbsp; </q-td>
-            <q-td align="left" key="total">
-              <strong>Total</strong>
-            </q-td>
-            <q-td key="debit" align="right">
-              {{
-                details.Accounts.reduce(
-                  (sum, acc) => sum + (acc.debit ? parseFloat(acc.debit) : 0),
-                  0
-                ).toFixed(2) > 0
-                  ? details.Accounts.reduce(
-                      (sum, acc) =>
-                        sum + (acc.debit ? parseFloat(acc.debit) : 0),
-                      0
-                    ).toFixed(2)
-                  : "-"
-              }}
-            </q-td>
-            <q-td key="credit" align="right">
-              {{
-                details.Accounts.reduce(
-                  (sum, acc) => sum + (acc.credit ? parseFloat(acc.credit) : 0),
-                  0
-                ).toFixed(2) > 0
-                  ? details.Accounts.reduce(
-                      (sum, acc) =>
-                        sum + (acc.credit ? parseFloat(acc.credit) : 0),
-                      0
-                    ).toFixed(2)
-                  : "-"
-              }}
-            </q-td>
-            <q-td key="action"> &nbsp; </q-td>
-          </q-tr>
-        </template>
-      </q-table>
-
-      <div align="right">
-        <q-btn
-          :disable="details.BrCode === ''"
-          class="q-pa-sm"
-          type="submit"
-          color="primary"
-          label="Save"
-          @click="confirmSubmission()"
-          :loading="loading"
-        >
-          <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-            {{
-              details.BrCode === "" ? "Please select a branch first" : "Save OR"
-            }}
-          </q-tooltip>
-        </q-btn>
-      </div>
     </q-form>
+  </CardContainer>
+  <CardContainer>
+    <p class="text-subtitle1 text-bold">Accounting Entries</p>
+    <div class="row q-gutter-md justify-center">
+      <q-select
+        class="col-xs-12 col-md-3"
+        label="Account Code"
+        outlined
+        :clearable="true"
+        :use-input="true"
+        :input-debounce="300"
+        @filter="(val, update, abort) => filterFn(val, update, abort, 'coa')"
+        option-value="value"
+        option-label="label"
+        emit-value
+        :options="initValues.coa.main"
+        v-model="accountDetails.accountcode"
+      />
+      <q-input
+        class="col-xs-12 col-md-3"
+        label="Account Name"
+        outlined
+        readonly
+        v-model="accountDetails.accountname"
+      />
+      <q-input
+        class="col-xs-12 col-md-2"
+        label="Debit"
+        type="number"
+        outlined
+        :readonly="accountDetails.credit > 0"
+        step="0.01"
+        v-model="accountDetails.debit"
+      />
+      <q-input
+        class="col-xs-12 col-md-2"
+        label="Credit"
+        type="number"
+        outlined
+        v-model="accountDetails.credit"
+        :readonly="accountDetails.debit > 0"
+        step="0.01"
+      />
+      <q-btn
+        class="col-xs-12 col-md-1"
+        dense
+        color="primary"
+        icon="add"
+        @click="addAccount()"
+      />
+    </div>
+
+    <q-table
+      class="q-mt-md"
+      flat
+      :dense="$q.screen.lt.md"
+      :rows="details.Accounts"
+      :columns="form_columns"
+      row-key="accountcode"
+      no-data-label="No Accounting Entries"
+      :rows-per-page-options="[0]"
+    >
+      <template v-slot:body-cell-debit="props">
+        <q-td :props="props">
+          {{
+            props.row.debit == 0 ? "-" : parseFloat(props.row.debit).toFixed(2)
+          }}
+        </q-td>
+      </template>
+
+      <template v-slot:body-cell-credit="props">
+        <q-td :props="props">
+          {{
+            props.row.credit == 0
+              ? "-"
+              : parseFloat(props.row.credit).toFixed(2)
+          }}
+        </q-td>
+      </template>
+
+      <template v-slot:body-cell-action="props">
+        <q-td :props="props" align="center">
+          <q-btn
+            color="red"
+            icon="remove_circle"
+            dense
+            flat
+            @click="removeAccount(props.row)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Remove Account
+            </q-tooltip>
+          </q-btn>
+        </q-td>
+      </template>
+
+      <template v-slot:bottom-row>
+        <q-tr>
+          <q-td key="action"> &nbsp; </q-td>
+          <q-td align="right" key="total">
+            <strong>Total</strong>
+          </q-td>
+          <q-td key="debit" width="100px" align="right">
+            {{
+              details.Accounts.reduce(
+                (sum, acc) => sum + (acc.debit ? parseFloat(acc.debit) : 0),
+                0
+              ).toFixed(2) > 0
+                ? details.Accounts.reduce(
+                    (sum, acc) => sum + (acc.debit ? parseFloat(acc.debit) : 0),
+                    0
+                  ).toFixed(2)
+                : "-"
+            }}
+          </q-td>
+          <q-td key="credit" width="100px" align="right">
+            {{
+              details.Accounts.reduce(
+                (sum, acc) => sum + (acc.credit ? parseFloat(acc.credit) : 0),
+                0
+              ).toFixed(2) > 0
+                ? details.Accounts.reduce(
+                    (sum, acc) =>
+                      sum + (acc.credit ? parseFloat(acc.credit) : 0),
+                    0
+                  ).toFixed(2)
+                : "-"
+            }}
+          </q-td>
+          <q-td key="action" width="100px"> &nbsp; </q-td>
+        </q-tr>
+      </template>
+    </q-table>
+
+    <div align="right">
+      <q-btn
+        :disable="details.BrCode === ''"
+        class="q-pa-sm"
+        type="submit"
+        color="primary"
+        label="Save"
+        @click="confirmSubmission()"
+        :loading="loading"
+      >
+        <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+          {{
+            details.BrCode === "" ? "Please select a branch first" : "Save OR"
+          }}
+        </q-tooltip>
+      </q-btn>
+    </div>
   </CardContainer>
 
   <LoadingComponent :isSubmitting="loading" />
