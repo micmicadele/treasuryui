@@ -127,20 +127,35 @@ const filteredSelected = computed(() => {
 });
 
 // Move functions
-const moveAllToSelected = () => {
-  selected.value.push(
-    ...rfvs.value.filter((rfv) => !selected.value.includes(rfv))
+const moveSelected = () => {
+  selected.value.push(...selectedRfvs.value);
+
+  rfvs.value = rfvs.value.filter(
+    (item) => !selectedRfvs.value.some((sel) => sel.rfvnum === item.rfvnum)
   );
-  rfvs.value = [];
+
+  selectedRfvs.value = [];
 };
 
-const moveAllBack = () => {
-  rfvs.value.push(...selected.value.filter((rfv) => !rfvs.value.includes(rfv)));
-  selected.value.length = 0;
+const moveSelectedBack = () => {
+  rfvs.value.push(...selectedBack.value);
+
+  selected.value = selected.value.filter(
+    (item) => !selectedBack.value.some((sel) => sel.rfvnum === item.rfvnum)
+  );
+
+  selectedBack.value = [];
 };
-const onRowClick = (evt, row) => {
+const onRowClick = (evt, row, index) => {
   fetchAccounts(row);
 };
+const onSelectionChange = (selectedRows) => {
+  if (selectedRows.length) {
+    const latestRow = selectedRows[selectedRows.length - 1];
+    fetchAccounts(latestRow);
+  }
+};
+
 const fetchAccounts = async (row) => {
   const brcode = route.params.brcode;
   const payload = {
@@ -192,67 +207,80 @@ onMounted(() => {
             flex-direction: column;
             border: 1px solid #e0e0e0;
             border-radius: 4px;
-            overflow-y: auto;
           "
         >
           <!-- Sticky Title -->
           <div
-            class="text-center text-weight-bold q-pa-sm bg-grey-3"
-            style="position: sticky; top: 0; z-index: 10"
+            class="q-pa-sm bg-grey-3"
+            style="
+              position: sticky;
+              top: 0;
+              z-index: 10;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 8px;
+            "
           >
-            TO BE REPLENISHED
+            <q-input
+              dense
+              outlined
+              debounce="300"
+              v-model="filterAvailable"
+              placeholder="Search"
+              clearable
+              style="width: 150px"
+            >
+              <template v-slot:append>
+                <q-icon name="search" />
+              </template>
+            </q-input>
+
+            <div
+              class="text-center text-weight-bold q-pa-sm bg-grey-3"
+              style="position: sticky; top: 0; z-index: 10"
+            >
+              TO BE REPLENISHED
+            </div>
+            <q-btn
+              icon="arrow_forward"
+              color="primary"
+              :disable="selectedRfvs.length === 0"
+              @click="moveSelected"
+              dense
+            >
+              <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+                Move All to Selected
+              </q-tooltip>
+            </q-btn>
           </div>
-
-          <q-table
-            :rows="filteredRfvs"
-            :columns="replenishCol"
-            row-key="rfvnum"
-            flat
-            bordered
-            square
-            hide-bottom
-            v-model:selected="selectedRfvs"
-            no-data-label="No RFVs found"
-            :pagination="{ rowsPerPage: 0 }"
-            @row-click="onRowClick"
-            class="q-mb-md"
-            virtual-scroll
-          >
-            <template v-slot:top>
-              <div
-                class="row items-center justify-between q-pa-sm"
-                style="width: 100%"
-              >
-                <q-input
-                  dense
-                  outlined
-                  debounce="300"
-                  v-model="filterAvailable"
-                  placeholder="Search"
-                  clearable
-                  style="width: 150px"
-                >
-                  <template v-slot:append>
-                    <q-icon name="search" />
-                  </template>
-                </q-input>
-
-                <q-btn
-                  icon="arrow_forward"
-                  color="primary"
-                  :disable="rfvs.length === 0"
-                  @click="moveAllToSelected"
-                >
-                  <q-tooltip
-                    content-class="bg-grey-9 text-white"
-                    :offset="[5, 5]"
-                  >
-                    Move All to Selected
-                  </q-tooltip>
-                </q-btn>
-              </div>
-            </template>
-          </q-table>
+          <!-- Scrollable Table -->
+          <div style="flex: 1; overflow-y: auto">
+            <q-table
+              :rows="filteredRfvs"
+              :columns="replenishCol"
+              row-key="rfvnum"
+              flat
+              bordered
+              square
+              hide-bottom
+              v-model:selected="selectedRfvs"
+              selection="multiple"
+              no-data-label="No RFVs found"
+              :pagination="{ rowsPerPage: 0 }"
+              @row-click="onRowClick"
+              @update:selected="onSelectionChange"
+              class="q-mb-md"
+              virtual-scroll
+            >
+              <template v-slot:top>
+                <div
+                  class="row items-center justify-between q-pa-sm"
+                  style="width: 100%"
+                ></div>
+              </template>
+            </q-table>
+          </div>
         </div>
 
         <!-- Right Table -->
@@ -263,64 +291,83 @@ onMounted(() => {
             flex-direction: column;
             border: 1px solid #e0e0e0;
             border-radius: 4px;
-            overflow-y: auto;
           "
         >
           <!-- Sticky Title -->
           <div
-            class="text-center text-weight-bold q-pa-sm bg-grey-3"
-            style="position: sticky; top: 0; z-index: 10"
+            class="q-pa-sm bg-grey-3"
+            style="
+              position: sticky;
+              top: 0;
+              z-index: 10;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 8px;
+            "
           >
-            SELECTED
+            <q-btn
+              icon="arrow_back"
+              color="primary"
+              :disable="selectedBack.length === 0"
+              @click="moveSelectedBack"
+              dense
+            >
+              <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+                Move All Back
+              </q-tooltip>
+            </q-btn>
+            <!-- Title -->
+            <div
+              class="text-center text-weight-bold q-pa-sm bg-grey-3"
+              style="position: sticky; top: 0; z-index: 10"
+            >
+              SELECTED
+            </div>
+
+            <!-- Move Back Button -->
+
+            <!-- Search Input -->
+            <q-input
+              dense
+              outlined
+              debounce="300"
+              v-model="filterSelected"
+              placeholder="Search"
+              clearable
+              style="width: 150px"
+            >
+              <template v-slot:append>
+                <q-icon name="search" />
+              </template>
+            </q-input>
           </div>
 
-          <q-table
-            :rows="filteredSelected"
-            :columns="replenishCol"
-            row-key="rfvnum"
-            flat
-            bordered
-            square
-            hide-bottom
-            v-model:selected="selectedBack"
-            no-data-label="No RFVs selected"
-            :pagination="{ rowsPerPage: 0 }"
-          >
-            <template v-slot:top>
-              <div
-                class="row items-center justify-between q-pa-sm"
-                style="width: 100%"
-              >
-                <q-btn
-                  icon="arrow_back"
-                  color="primary"
-                  :disable="selected.length === 0"
-                  @click="moveAllBack"
-                >
-                  <q-tooltip
-                    content-class="bg-grey-9 text-white"
-                    :offset="[5, 5]"
-                  >
-                    Move All Back
-                  </q-tooltip>
-                </q-btn>
-
-                <q-input
-                  dense
-                  outlined
-                  debounce="300"
-                  v-model="filterSelected"
-                  placeholder="Search"
-                  clearable
-                  style="width: 150px"
-                >
-                  <template v-slot:append>
-                    <q-icon name="search" />
-                  </template>
-                </q-input>
-              </div>
-            </template>
-          </q-table>
+          <!-- Scrollable Table -->
+          <div style="flex: 1; overflow-y: auto">
+            <q-table
+              :rows="filteredSelected"
+              :columns="replenishCol"
+              row-key="rfvnum"
+              flat
+              bordered
+              square
+              hide-bottom
+              v-model:selected="selectedBack"
+              selection="multiple"
+              no-data-label="No RFVs selected"
+              :pagination="{ rowsPerPage: 0 }"
+              @row-click="onRowClick"
+              @update:selected="onSelectionChange"
+            >
+              <template v-slot:top>
+                <div
+                  class="row items-center justify-between q-pa-sm"
+                  style="width: 100%"
+                ></div>
+              </template>
+            </q-table>
+          </div>
         </div>
       </div>
     </CardContainer>
