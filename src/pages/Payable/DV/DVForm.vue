@@ -1,12 +1,14 @@
 <script setup>
 import CardContainer from "src/components/CardContainer.vue";
 import { formatNumber } from "src/hooks/useDataManipulation";
-import { onMounted, reactive, toRefs, watch } from "vue";
+import { onMounted, reactive, ref, toRefs, watch } from "vue";
 import { dv_account_columns } from "./constants/columns";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { data } from "autoprefixer";
 import { useQuasar } from "quasar";
+import VariousPayeePopup from "./components/VariousPayeePopup.vue";
+import AccountDetailsPopup from "./components/AccountDetailsPopup.vue";
 
 const props = defineProps({
   details: Object,
@@ -17,10 +19,18 @@ const { details: formData, action } = toRefs(props);
 
 const { fetchLibrary } = useLibrariesStore();
 const $q = useQuasar();
+const formattedDate = ref("");
+const dialog = reactive({
+  show: false,
+  type: "",
+  data: { payees: [], accounts: [] },
+});
+
 const options = reactive({
   branch: { main: [], dump: [] },
   taxpayers: { main: [], dump: [] },
   accounts: { main: [], dump: [] },
+  employees: { main: [], dump: [] },
 });
 
 const utility = reactive({
@@ -28,10 +38,9 @@ const utility = reactive({
   showOptionalInfo: false,
   showInputDetails: false,
   showVariousPayee: false,
-  datePeriod: {
-    from: "",
-    to: "",
-  },
+  datePeriod: "",
+  datefrom: "",
+  dateto: "",
   entry: {
     acctcode: "",
     acctname: "",
@@ -68,6 +77,7 @@ const fetch = async () => {
     { route: "all-branches", key: "branch" },
     { route: "taxpayers", key: "taxpayers" },
     { route: "accounts", key: "accounts" },
+    { route: "employees", key: "employees" },
   ];
 
   await dataToFetch.forEach(async (item) => {
@@ -205,6 +215,42 @@ const confirmAction = (params, action) => {
   });
 };
 
+//change value of payee to VARIOUS and tin to xxx if various payees are defined, on dialog.data.entries
+watch(
+  () => [dialog.data.entries],
+  () => {
+    if (dialog.data.entries && dialog.data.entries.length > 0) {
+      formData.value.payto = "VARIOUS";
+      formData.value.tin = "xxx";
+    } else {
+      formData.value.payto = null;
+      formData.value.tin = "";
+    }
+  },
+  { deep: true }
+);
+
+watch(
+  () => utility.datePeriod,
+  (newVal, oldVal) => {
+    if (newVal != "") {
+      //if range
+      if (typeof newVal === "object") {
+        formattedDate.value = newVal.from + " - " + newVal.to;
+
+        utility.datefrom = newVal.from;
+        utility.dateto = newVal.to;
+        return;
+      }
+
+      //non obj
+      formattedDate.value = newVal;
+      utility.datefrom = newVal;
+      utility.dateto = newVal;
+    }
+  }
+);
+
 onMounted(() => {
   fetch();
 });
@@ -269,6 +315,7 @@ onMounted(() => {
     <div class="row">
       <q-select
         outlined
+        :disable="dialog.show == true"
         clearable
         fill-input
         hide-selected
@@ -292,10 +339,17 @@ onMounted(() => {
             flat
             dense
             :icon="
-              utility.showVariousPayee ? 'check_box' : 'check_box_outline_blank'
+              dialog.show == true || dialog.data.entries?.length > 0
+                ? 'check_box'
+                : 'check_box_outline_blank'
             "
             size="16px"
-            @click="utility.showVariousPayee = !utility.showVariousPayee"
+            @click="
+              () => {
+                dialog.show = true;
+                dialog.type = 'payee';
+              }
+            "
             color="blue"
           >
             VARIOUS
@@ -391,14 +445,28 @@ onMounted(() => {
   <CardContainer v-if="utility.showOptionalInfo" title="Optional Information">
     <div class="row q-gutter-md justify-center">
       <q-input
+        clearable
+        dense
         outlined
-        class="col-xs-12 col-md-5"
-        label="Date Period"
-        v-model="utility.datePeriod.from"
         readonly
+        class="col-xs-12 col-md-5"
+        v-model="formattedDate"
+        label="Date Period"
       >
         <template v-slot:append>
-          <q-btn flat dense round icon="date_range" size="16px"> </q-btn>
+          <q-icon name="event" class="cursor-pointer">
+            <q-popup-proxy
+              cover
+              transition-show="scale"
+              transition-hide="scale"
+            >
+              <q-date v-model="utility.datePeriod" mask="YYYY-MM-DD" range>
+                <div class="row items-center justify-end">
+                  <q-btn v-close-popup label="Close" color="primary" flat />
+                </div>
+              </q-date>
+            </q-popup-proxy>
+          </q-icon>
         </template>
       </q-input>
 
@@ -431,38 +499,78 @@ onMounted(() => {
       <!-- no -->
       <q-input
         outlined
+        :disable="formData.rrfnumber != '' || formData.certno != ''"
         class="col-12 q-px-md"
         label="RPCF No."
         v-model="formData.rpcfnumber"
-        readonly
         hint="For multiple PCV replenishment, please separate by comma."
-      />
+      >
+        <template v-slot:append>
+          <q-btn
+            icon="search"
+            dense
+            color="primary"
+            name="search"
+            class="cursor-pointer"
+          />
+        </template>
+      </q-input>
       <q-input
         outlined
+        :disable="formData.certno != '' || formData.rpcfnumber != ''"
         class="col-12 q-px-md"
         label="RRF No."
         v-model="formData.rrfnumber"
-        readonly
         hint="For multiple RFV replenishment, please separate by comma."
-      />
+      >
+        <template v-slot:append>
+          <q-btn
+            icon="search"
+            dense
+            color="primary"
+            name="search"
+            class="cursor-pointer"
+          />
+        </template>
+      </q-input>
+
       <q-input
         outlined
+        :disable="formData.rrfnumber != '' || formData.rpcfnumber != ''"
         class="col-12 q-px-md"
         label="Certification No."
         v-model="formData.certno"
-        readonly
         hint="For multiple certifications, please separate by comma."
-      />
+      >
+        <template v-slot:append>
+          <q-btn
+            icon="search"
+            dense
+            color="primary"
+            name="search"
+            class="cursor-pointer"
+          />
+        </template>
+      </q-input>
     </div>
   </CardContainer>
 
   <CardContainer title="Account Entries">
     <!-- Show Option Icon -->
     <p
-      v-bind:class="utility.showInputDetails ? 'text-red' : 'text-blue'"
+      v-bind:class="
+        dialog.show == true && dialog.type == 'account'
+          ? 'text-red'
+          : 'text-blue'
+      "
       class="cursor-pointer q-ma-md"
       style="text-decoration: underline; width: 300px"
-      @click="utility.showInputDetails = !utility.showInputDetails"
+      @click="
+        () => {
+          dialog.show = true;
+          dialog.type = 'account';
+        }
+      "
     >
       <q-icon name="input" class="q-mr-sm" size="24px" />
       Click here to input complete details
@@ -498,6 +606,7 @@ onMounted(() => {
         v-model="utility.entry.acctname"
         readonly
       />
+
       <q-input
         :disable="utility.entry.credit > 0"
         outlined
@@ -506,6 +615,7 @@ onMounted(() => {
         label="Debit"
         v-model="utility.entry.debit"
       />
+
       <q-input
         :disable="utility.entry.debit > 0"
         outlined
@@ -514,6 +624,7 @@ onMounted(() => {
         label="Credit"
         v-model="utility.entry.credit"
       />
+
       <q-btn
         class="col-xs-12 col-md-1"
         dense
@@ -585,44 +696,111 @@ onMounted(() => {
 
   <CardContainer title="Signatories">
     <div class="row">
-      <q-input
+      <q-select
         dense
-        readonly
         outlined
+        clearable
+        fill-input
+        hide-selected
         class="col-xs-12 col-md-4 q-pa-md"
-        label="Prepared By"
         v-model="formData.preparedby"
+        use-input
+        @filter="
+          (val, update, abort) =>
+            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
+        "
+        :options="options.employees['main']"
+        option-label="wname"
+        option-value="wname"
+        emit-value
+        map-options
+        label="Prepared By"
+        :null-value="null"
       />
-      <q-input
+
+      <q-select
         dense
-        readonly
         outlined
+        clearable
+        fill-input
+        hide-selected
         class="col-xs-12 col-md-4 q-pa-md"
-        label="Checked By"
         v-model="formData.checkedby"
-      /><q-input
+        use-input
+        @filter="
+          (val, update, abort) =>
+            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
+        "
+        :options="options.employees['main']"
+        option-label="wname"
+        option-value="wname"
+        emit-value
+        map-options
+        label="Checked By"
+        :null-value="null"
+      />
+      <q-select
         dense
-        readonly
         outlined
+        clearable
+        fill-input
+        hide-selected
         class="col-xs-12 col-md-4 q-pa-md"
-        label="Audited By"
         v-model="formData.auditedby"
+        use-input
+        @filter="
+          (val, update, abort) =>
+            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
+        "
+        :options="options.employees['main']"
+        option-label="wname"
+        option-value="wname"
+        emit-value
+        map-options
+        label="Audited By"
+        :null-value="null"
       />
-      <q-input
+      <q-select
         dense
-        readonly
         outlined
+        clearable
+        fill-input
+        hide-selected
         class="col-xs-12 col-md-6 q-pa-md"
-        label="Recommending Approval"
         v-model="formData.recommendapp"
+        use-input
+        @filter="
+          (val, update, abort) =>
+            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
+        "
+        :options="options.employees['main']"
+        option-label="wname"
+        option-value="wname"
+        emit-value
+        map-options
+        label="Recommending Approval"
+        :null-value="null"
       />
-      <q-input
+      <q-select
         dense
-        readonly
         outlined
+        clearable
+        fill-input
+        hide-selected
         class="col-xs-12 col-md-6 q-pa-md"
-        label="Approved By"
         v-model="formData.approvedby"
+        use-input
+        @filter="
+          (val, update, abort) =>
+            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
+        "
+        :options="options.employees['main']"
+        option-label="wname"
+        option-value="wname"
+        emit-value
+        map-options
+        label="Approved By"
+        :null-value="null"
       />
     </div>
     <div align="right">
@@ -634,5 +812,17 @@ onMounted(() => {
       />
     </div>
   </CardContainer>
+
+  <VariousPayeePopup
+    v-if="dialog.type == 'payee'"
+    :dialog="dialog"
+    :payees="options.taxpayers['main']"
+  />
+  <AccountDetailsPopup
+    v-if="dialog.type == 'account'"
+    :dialog="dialog"
+    :payees="options.taxpayers['main']"
+    :accounts="options.accounts['main']"
+  />
   <LoadingComponent :isSubmitting="utility.loading" />
 </template>

@@ -80,7 +80,7 @@ const resetForm = async () => {
 };
 
 onMounted(() => {
-  details.brcode = route.query.branch_code;
+  details.brcode = route.params.brcode;
 });
 
 const SaveDetails = async () => {

@@ -55,8 +55,8 @@ const optionAcctCode = reactive({
   label: "Account Code",
   options: acctcodes,
   optionClone: temp_acctcodes,
-  optionLabel: "AccountName",
-  optionValue: "AccountName",
+  optionLabel: "custom_value",
+  optionValue: "custom_value",
   key: "acctcode",
   model: temp_val,
 });
@@ -132,7 +132,7 @@ const optionApp = reactive({
 });
 
 const handleAcctCodeOnChange = (e) => {
-  const account_details = e.AccountName.split("|");
+  const account_details = e.custom_value.split("|");
   temp_val.acctname = account_details[1];
   temp_val.acctcode = account_details[0];
 
@@ -204,6 +204,11 @@ const handleAddEntry = () => {
     return;
   }
 
+  if (data.value.pcvbody.some((item) => item.acct_code == temp_val.acctcode)) {
+    notify.showNotify("warning", "Account already exist!");
+    return;
+  }
+
   data.value.pcvbody.push({
     acct_code: temp_val.acctcode,
     acct_name: temp_val.acctname,
@@ -233,7 +238,7 @@ const handleAddEntry = () => {
   atc_codes.value = [];
 };
 
-const handleAutoTax = async (gross) => {
+const handleAutoTax = async (val) => {
   let ITAX = "100 500-01";
   let WTPC = "200 500-03";
   let WTPE = "200 500-04";
@@ -252,18 +257,18 @@ const handleAutoTax = async (gross) => {
   }
 
   if (temp_val.acctcode == WTPC || temp_val.acctcode == WTPE) {
-    if (!isNaN(gross)) {
-      var gross = parseFloat(gross);
+    if (!isNaN(val)) {
+      var gross = parseFloat(val);
 
-      const rate = await pcvStore.getRate(
+      const res = await pcvStore.getRate(
         temp_val.taxdesc.atc_code,
         temp_val.paidtin
       );
 
-      if (!rate) {
+      if (!res) {
         focus_gross_field.value = true;
-        notify.showNotify("warning", `Rate is not defined.`);
       } else {
+        const rate = res.data;
         temp_val.credit = 0;
         temp_val.credit = ((gross * parseFloat(rate)) / 100).toFixed(2);
 
@@ -404,6 +409,7 @@ const getAccountCodes = async () => {
   const branch_details = branches.value.find((item) => item.BrCode == brcode);
   company.value = branch_details.Company;
   data.value.branch = branch_details.BrLoc;
+  data.value.brcode = brcode;
 
   if (company.value != "EGMPC") {
     temp_acctcodes.value = await pcvStore.getOtherCOA(branch_details.BrCode);
@@ -416,7 +422,10 @@ const getAccountCodes = async () => {
 
 onMounted(async () => {
   dump_emps.value = await libStore.getEmployees();
-  emps.value = dump_emps.value;
+  dump_emps.value.push({ complete_name: ".", custom_value: ".||" });
+  emps.value = dump_emps.value.sort((a, b) =>
+    a.complete_name === "." ? -1 : b.complete_name === "." ? 1 : 0
+  );
 
   await getAccountCodes();
 });
@@ -424,8 +433,8 @@ onMounted(async () => {
 <template>
   <CardContainer>
     <div class="row">
-      <div class="col-sm-12 col-md-12 q-ml-md q-pt-md flex items-center">
-        <p class="text-bold q-mr-md q-mt-md">Basic Information</p>
+      <div class="col-sm-12 col-md-12 q-ml-md flex items-center">
+        <p class="text-bold q-mr-md q-pt-md">Basic Information</p>
         <q-checkbox
           class="text-h6 text-bold q-ml-md"
           label="VATABLE"
@@ -528,7 +537,13 @@ onMounted(async () => {
         type="textarea"
         label="Particulars"
         v-model="data.particular"
-        rows="1"
+        :rows="
+          data.pcvnum != null
+            ? (data.particular || '').length > 50
+              ? 4
+              : 1
+            : 1
+        "
       />
 
       <q-input

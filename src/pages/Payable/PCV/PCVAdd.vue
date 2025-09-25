@@ -80,22 +80,16 @@ const storePCV = async () => {
 
   SessionStorage.set("pcv-form", formData);
 
-  try {
-    const response = await pcvStore.storePCV(formData);
-    notify.showNotify("positive", `${response.data.message}`);
+  const response = await pcvStore.storePCV(formData);
+  notify.showNotify("positive", `${response.data.message}`);
 
+  if (response.status == 200) {
     const formPrint = {
-      BrCode: data.brcode?.trim?.(),
-      pcvNumber: data.pcvnum,
+      brcode: data.brcode?.trim?.(),
+      pcvnumber: data.pcvnum,
     };
 
     await pcvStore.printing("print-pcv", formPrint);
-  } catch (e) {
-    console.log(e);
-    notify.showNotify(
-      "negative",
-      `${e?.response?.data?.message || "An error occurred"}`
-    );
   }
 
   SessionStorage.remove("pcv-form");
