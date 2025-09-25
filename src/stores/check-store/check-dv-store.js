@@ -1,9 +1,15 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
 import { checkData } from "src/hooks/useDataManipulation";
+import useAuthStore from "../auth-user/auth-store";
+import { useNotify } from "src/hooks/useNotify";
 import moment from "moment/moment";
 
 export const useCheckDVStore = defineStore("check-dv-store", () => {
+  const { getSessionStorage } = useAuthStore();
+  const { showNotify } = useNotify();
+  const user = getSessionStorage();
+
   const baseUrl = "check/prep";
   const status = ["pending", "released", "cleared", "cancelled", "cancelled"];
 
@@ -105,6 +111,20 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
     window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
   };
 
+  const printTransmit = async () => {
+    const { request, data } = await api.get(
+      `${baseUrl}/print-transmit/${user.EmpId}`
+    );
+
+    if (data.status === 400) return showNotify("negative", data.message);
+    let { responseURL: formurl } = request;
+    if (formurl) {
+      window.open(formurl, "_blank", "width=1250,height=500,top=100,left=150");
+    }
+
+    return await api.delete(`${baseUrl}/delete-transmit/${user.EmpId}`);
+  };
+
   const printForRelease = async () => {
     const { request } = await api.get(`${baseUrl}/for-release`);
 
@@ -115,12 +135,17 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
   };
 
   const releaseCheck = async (formdata) => {
-    const { data } = await api.put(`${baseUrl}/release`, formdata);
+    const { data } = await api.post(`${baseUrl}/release`, formdata);
     return data;
   };
 
   const saveTransmit = async (formdata) => {
     const { data } = await api.post(`${baseUrl}/transmit`, formdata);
+    return data;
+  };
+
+  const saveCheckPrep = async (formdata) => {
+    const { data } = await api.post(`${baseUrl}/save`, formdata);
     return data;
   };
 
@@ -134,7 +159,9 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
     getTransmital,
     printCheck,
     printForRelease,
+    printTransmit,
     releaseCheck,
     saveTransmit,
+    saveCheckPrep,
   };
 });

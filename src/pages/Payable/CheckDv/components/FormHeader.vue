@@ -38,35 +38,63 @@ const optionBankProps = reactive({
 const optionProps = ref([optionBranchesProps, optionBankProps]);
 
 const handleOptions = async (index) => {
-  if (index === 0) banks.value = await getBank(formdata.value.brcode);
+  if (index === 0) await handleChangeBranch();
   if (index === 1) await handleChangeBank();
 };
 
+const handleChangeBranch = async () => {
+  formdata.value.acctnum = "";
+  formdata.value.checknumber = "";
+  formdata.value.bank = "";
+
+  banks.value = await getBank(formdata.value.brcode);
+};
+
 const handleChangeBank = async () => {
+  if (!formdata.value.bank) {
+    formdata.value.acctnum = "";
+    formdata.value.checknumber = "";
+    formdata.value.dvnumber = "";
+
+    return;
+  }
+
   const find = banks.value.find((obj) => obj.bank == formdata.value.bank);
-  formdata.value.acctnum = find?.acctnum;
-  if (formdata.value.checknumber) await handleCheckForm();
+
+  const newcheck = parseInt(find?.lastchk) + 1;
+
+  if (newcheck >= parseInt(find.chkfrom) && newcheck <= parseInt(find.chkto)) {
+    select.value.checknumber = newcheck;
+    formdata.value.checknumber = newcheck;
+    formdata.value.acctnum = find?.acctnum;
+    return await handleChangeCheck();
+  }
+
+  return showNotify("info", "Please enter a new check series!");
+};
+
+const handleChangeCheck = async () => {
+  const response = await checkForm({
+    checknumber: formdata.value.checknumber,
+    bank: formdata.value.bank,
+    acctnum: formdata.value.acctnum,
+  });
+
+  const { message, status } = response;
+  if (status === 401) return showNotify("negative", message);
 };
 
 const handleCheckForm = async () => {
   if (formdata.value.bank) {
-    if (!formdata.value.various) {
-      const response = await checkForm({
-        checknumber: formdata.value.checknumber,
-        bank: formdata.value.bank,
-        acctnum: formdata.value.acctnum,
-      });
-
-      const { message, status } = response;
-      if (status === 401) return showNotify("negative", message);
-    } else {
+    if (formdata.value.various) {
       const response = await getDv(
-        formdata.value.dvnumber,
-        formdata.value.brcode
+        formdata.value.brcode,
+        formdata.value.dvnumber
       );
 
-      Object.assign(select.value, response);
+      return Object.assign(select.value, response);
     }
+    await handleChangeCheck();
   }
 };
 
@@ -85,26 +113,35 @@ onMounted(async () => {
       <q-checkbox
         label="Various"
         v-model="formdata.various"
-        :readonly="formdata.dvchck.length > 0"
+        :disable="formdata.dvchck.length > 0"
       />
     </div>
     <div class="row">
       <SelectFilter
         v-for="(option, index) in optionProps"
         :key="index"
-        icon="apartment"
-        design="col-xs-12 col-md-4 q-px-sm"
+        icon=""
+        design="col-xs-12 col-md-3 q-px-sm"
         :option-props="option"
         :action="() => handleOptions(index)"
         :readonly="formdata.dvchck.length > 0"
       />
       <InputForm
-        design="col-xs-12 col-md-4 q-px-sm"
-        icon="tag"
+        design="col-xs-12 col-md-3 q-px-sm"
+        icon=""
         :label="formdata.various ? 'DV Number' : 'Check Number'"
         :id="formdata.various ? 'dvnumber' : 'checknumber'"
         :model="formdata"
         @blur="handleCheckForm"
+        :readonly="formdata.dvchck.length > 0"
+      />
+      <InputForm
+        design="col-xs-12 col-md-3 q-px-sm"
+        icon=""
+        type="date"
+        label="Check Date"
+        id="checkdate"
+        :model="formdata"
         :readonly="formdata.dvchck.length > 0"
       />
     </div>

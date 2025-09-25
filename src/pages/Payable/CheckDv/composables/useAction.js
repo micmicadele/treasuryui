@@ -4,13 +4,8 @@ import { useNotify } from "src/hooks/useNotify";
 
 export const useAction = (row = {}) => {
   const { getSessionStorage } = useAuthStore();
-  const {
-    getPrintData,
-    printCheck,
-    printForRelease,
-    releaseCheck,
-    saveTransmit,
-  } = useCheckDVStore();
+  const { getPrintData, printCheck, printForRelease, releaseCheck } =
+    useCheckDVStore();
   const { pageLoading, showNotify } = useNotify();
   const handlePrint = async () => {
     pageLoading(true);
@@ -22,6 +17,15 @@ export const useAction = (row = {}) => {
 
   const handleRelease = async () => {
     try {
+      if (row.CheckStatus > 0) {
+        if (row.CheckStatus == 1)
+          return showNotify("warning", "Check has been previously released.");
+        if (row.CheckStatus == 2)
+          return showNotify("warning", "Check has been previously cleared.");
+        if (row.CheckStatus > 2)
+          return showNotify("warning", "Check has been previously cancelled.");
+      }
+
       pageLoading(true);
       const formdata = { ...row, empid: getSessionStorage()?.EmpId };
       const { message, status } = await releaseCheck(formdata);
