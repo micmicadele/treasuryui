@@ -30,3 +30,10 @@ export const signatories = signatories_arr.map((signatory) => {
 export const status = status_arr.map((stat, index) => {
   return { status: stat.toLocaleUpperCase(), val: index };
 });
+
+export const form_requirements = [
+  { key: "brcode", label: "Branch", type: "text", message: "" },
+  { key: "bank", label: "Bank", type: "text", message: "" },
+  { key: "checkdate", label: "Check date", type: "text", message: "" },
+  { key: "dvchck", label: "List of check and dv", type: "array", message: "" },
+];
