@@ -59,11 +59,12 @@ const { model, id, label, design, required } = toRefs(props);
     v-model="model[id]"
     mask="####-##-##"
     :label="label"
+    :readonly="readonly"
   >
     <template v-slot:append>
       <q-icon name="event" class="cursor-pointer">
         <q-popup-proxy transition-show="scale" transition-hide="scale">
-          <q-date v-model="model[id]" mask="YYYY-MM-DD" />
+          <q-date :readonly="readonly" v-model="model[id]" mask="YYYY-MM-DD" />
         </q-popup-proxy>
       </q-icon>
     </template>

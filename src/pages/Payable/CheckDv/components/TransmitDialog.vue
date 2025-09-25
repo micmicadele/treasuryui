@@ -6,11 +6,13 @@ import { reactive, ref, toRefs, watchEffect } from "vue";
 import { signatories } from "../constants/initial-data";
 import { useCheckDVStore } from "src/stores/check-store/check-dv-store";
 import { useNotify } from "src/hooks/useNotify";
+import { useInitialData } from "../composables/useInitilData";
 
+const { user } = useInitialData();
 const props = defineProps({ row: { type: Array, default: () => [] } });
 const { row } = toRefs(props);
 const dialog = reactive({ show: false });
-const formdata = reactive({});
+const formdata = reactive({ empid: user.EmpId });
 const Signatory = ref(signatories);
 
 const optionYearsProps = reactive({
@@ -34,7 +36,7 @@ const optionCheckListProps = reactive({
 });
 
 const optionProps = [optionYearsProps, optionCheckListProps];
-const { saveTransmit } = useCheckDVStore();
+const { saveTransmit, printTransmit } = useCheckDVStore();
 const { pageLoading, showNotify } = useNotify();
 
 const emit = defineEmits(["close"]);
@@ -51,6 +53,7 @@ const handleSaveTransit = async () => {
     const { message, status } = await saveTransmit(formdata);
     pageLoading(false);
     if (status == 401) return showNotify("warning", message);
+    await printTransmit();
     handleCloseModal();
     return showNotify("positive", message);
   } catch (e) {
