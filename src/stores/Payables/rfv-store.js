@@ -21,6 +21,14 @@ export const useReportStore = defineStore(storeName, () => {
       return [];
     }
   };
+  const replenishRFV = async (br_details) => {
+    try {
+      const response = await api.post(`/treasury/replenish/`, br_details);
+      return response.data;
+    } catch (error) {
+      return [];
+    }
+  };
   const searchRFV = async (empid, rfvnum) => {
     try {
       console.log(rfvnum);
@@ -197,5 +205,6 @@ export const useReportStore = defineStore(storeName, () => {
     fetchRowData,
     updateRFV,
     latestRfvNum,
+    replenishRFV,
   };
 });
