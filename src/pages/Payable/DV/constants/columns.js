@@ -298,11 +298,11 @@ export const accountDetails_column = [
     sortable: false,
   },
   {
-    name: "AcctName",
+    name: "acctname",
     required: true,
     label: "Account",
     align: "left",
-    field: "AcctName",
+    field: "acctname",
     sortable: false,
   },
   {
