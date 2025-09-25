@@ -4,8 +4,8 @@ import BaseTable from "src/components/Base/BaseTable.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import TableAction from "./components/TableAction.vue";
-import { onMounted, watchEffect } from "vue";
-import { useAction } from "./composables/useAction";
+import ReleaseDialog from "./components/ReleaseDialog.vue";
+import { onMounted, reactive, ref, watchEffect } from "vue";
 import { useCheckDVStore } from "src/stores/check-store/check-dv-store";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import { useNotify } from "src/hooks/useNotify";
@@ -14,11 +14,13 @@ import { redirect } from "./constants/route-names";
 import { useInitialData } from "./composables/useInitilData";
 import TableHeader from "./components/TableHeader.vue";
 import TransmitDialog from "./components/TransmitDialog.vue";
+import moment from "moment/moment";
 
 const { branch, rows, select, year, tablerow, checklist } = useInitialData();
+const releaseDialog = reactive({ show: false });
+const releaseData = ref([]);
 
-const { handleForRelease } = useAction();
-const { getDashboard, getTransmital } = useCheckDVStore();
+const { getDashboard, getTransmital, getForRelease } = useCheckDVStore();
 const { getBranches } = useLibraryStore();
 const { pageLoading } = useNotify();
 const { add_page } = redirect();
@@ -31,11 +33,24 @@ const handleGetTransit = async () => {
   checklist.value = await getTransmital();
 };
 
+const handleCloseModal = () => {
+  releaseDialog.show = false;
+};
+
+const handleForRelease = async () => {
+  releaseData.value = await getForRelease();
+  releaseDialog.show = true;
+};
+
 onMounted(async () => {
   pageLoading(true);
   const branches = await getBranches();
   branch.value.push({ BrCode: "1234", BrLoc: "All Branches" });
   branch.value.push(...branches);
+  select.datefrom = moment().format("YYYY-MM-DD");
+  select.dateto = moment().format("YYYY-MM-DD");
+  rows.value = await getDashboard(select);
+  tablerow.value = rows.value.filter((row) => row.CheckStatus == select.status);
   pageLoading(false);
 });
 
@@ -97,10 +112,20 @@ watchEffect(async () => {
         </BaseTableFilter>
       </template>
       <template #action="{ row }">
-        <TableAction :row="row" />
+        <TableAction
+          :row="row"
+          :rows="rows"
+          :tablerow="tablerow"
+          :select="select"
+        />
       </template>
     </BaseTable>
   </PageContainer>
 
   <TransmitDialog :row="checklist" @close="handleClearTransit" />
+  <ReleaseDialog
+    @close="handleCloseModal"
+    :row="releaseData"
+    :dialog="releaseDialog"
+  />
 </template>

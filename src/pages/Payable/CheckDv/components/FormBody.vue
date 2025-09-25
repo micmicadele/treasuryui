@@ -1,6 +1,5 @@
 <script setup>
 import BaseButton from "src/components/Base/BaseButton.vue";
-import CardContainer from "src/components/CardContainer.vue";
 import InputForm from "src/components/QForms/InputForm.vue";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import { reactive, ref, toRefs } from "vue";
@@ -47,6 +46,26 @@ const optionPayeeProps = reactive({
 
 const { checkForm, getDv } = useCheckDVStore();
 
+const getTotals = () => {
+  const { dvchck } = formdata.value;
+  let totaldvamount = 0;
+  let totalcheckamount = 0;
+
+  if (dvchck.length > 0) {
+    dvchck.forEach((check) => {
+      totaldvamount += parseFloat(check.dvamount);
+      totalcheckamount += parseFloat(check.checkamount);
+    });
+
+    totalcheckamount += select.value.checkamount;
+  } else {
+    totalcheckamount = select.value.checkamount;
+    totaldvamount = select.value.dvamount;
+  }
+
+  return { dv: totaldvamount, check: totalcheckamount };
+};
+
 const handleCheckForm = async () => {
   if (formdata.value.bank) {
     if (!formdata.value.various) {
@@ -69,9 +88,21 @@ const handleCheckForm = async () => {
   }
 };
 
-const handleChangeDV = async () => {};
+const handleCheckDvAmount = () => {
+  let { dv, check } = getTotals();
+
+  if (dv < check) {
+    select.value.checkamount = dv - check;
+    return showNotify(
+      "info",
+      "Given check amount surpass the total DV amount."
+    );
+  }
+  return 1;
+};
 
 const handleAdd = async () => {
+  if (handleCheckDvAmount() != 1) return;
   const { dvchck } = formdata.value;
 
   if (formdata.value.various) {
@@ -107,43 +138,41 @@ const handleAdd = async () => {
 </script>
 
 <template>
-  <CardContainer title="Details of Disbursement Voucher">
-    <div class="row q-gutter-md justify-center">
-      <InputForm
-        :model="select"
-        :id="formdata.various ? 'checknumber' : 'dvnumber'"
-        :label="formdata.various ? 'Check Number' : 'DV Number'"
-        icon=""
-        design="col-xs-12 col-md"
-        @blur="handleCheckForm()"
-      />
-      <SelectFilter
-        icon=""
-        :clearable="false"
-        design="col-xs-12 col-md-4"
-        :optionProps="optionPayeeProps"
-        :readonly="!formdata.various || payees.length == 0"
-        @blur="handleChangeDV()"
-      />
-      <InputForm
-        v-for="(input, index) in inputs"
-        :key="index"
-        :model="select"
-        :id="input.id"
-        :label="input.label"
-        icon=""
-        :readonly="input.readonly"
-        design="col-xs-12 col-md"
-      />
+  <div class="row q-gutter-md justify-center">
+    <InputForm
+      :model="select"
+      :id="formdata.various ? 'checknumber' : 'dvnumber'"
+      :label="formdata.various ? 'Check Number' : 'DV Number'"
+      icon=""
+      design="col-xs-12 col-md"
+      @blur="handleCheckForm()"
+    />
+    <SelectFilter
+      icon=""
+      :clearable="false"
+      design="col-xs-12 col-md-4"
+      :optionProps="optionPayeeProps"
+      :readonly="!formdata.various || payees.length == 0"
+      @blur="handleChangeDV()"
+    />
+    <InputForm
+      v-for="(input, index) in inputs"
+      :key="index"
+      :model="select"
+      :id="input.id"
+      :label="input.label"
+      icon=""
+      :readonly="input.readonly"
+      design="col-xs-12 col-md"
+    />
 
-      <BaseButton
-        design="col-xs-12 col-md-1 q-mb-md"
-        :flat="false"
-        icon="add"
-        label="Add"
-        @click="handleAdd"
-      />
-    </div>
-    <div align="right"></div>
-  </CardContainer>
+    <BaseButton
+      design="col-xs-12 col-md-1 q-mb-md"
+      :flat="false"
+      icon="add"
+      label="Add"
+      @click="handleAdd"
+    />
+  </div>
+  <div align="right"></div>
 </template>
