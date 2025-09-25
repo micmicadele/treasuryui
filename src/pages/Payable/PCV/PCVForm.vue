@@ -413,10 +413,14 @@ const getAccountCodes = async () => {
 
   if (company.value != "EGMPC") {
     temp_acctcodes.value = await pcvStore.getOtherCOA(branch_details.BrCode);
-    acctcodes.value = temp_acctcodes.value;
+    acctcodes.value = temp_acctcodes.value ?? [];
   } else if (company.value == "EGMPC") {
     temp_acctcodes.value = ho_accounts.value.filter((item) => item.status == 1);
-    acctcodes.value = temp_acctcodes.value;
+    acctcodes.value = temp_acctcodes.value ?? [];
+  } else {
+    notify.showNotify("warning", "Company not found!");
+    temp_acctcodes.value = [];
+    acctcodes.value = [];
   }
 };
 
