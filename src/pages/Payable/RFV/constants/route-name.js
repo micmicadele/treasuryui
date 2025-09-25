@@ -6,7 +6,7 @@ export const redirect = () => {
   const add_page = (query = {}) => {
     return router.push({
       name: "treasury-route-revolving-fund-voucher-add",
-      query,
+      params: { query },
     });
   };
   const dashboard_page = () => {
@@ -15,14 +15,14 @@ export const redirect = () => {
   const edit_page = (row) => {
     return router.push({
       name: "treasury-route-revolving-fund-voucher-edit",
-      query: row,
+      query: { rfvnum: row.rfvnum, rfvdate: row.rfvdate, brcode: row.brcode },
     });
   };
-  const replenish = (details) => {
+  const replenish = (brcode) => {
     return router.push({
       name: "treasury-route-revolving-fund-voucher-replenish",
-      query: {
-        data: details.data,
+      params: {
+        brcode: brcode,
       },
     });
   };

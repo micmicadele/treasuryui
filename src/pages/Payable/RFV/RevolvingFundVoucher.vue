@@ -97,7 +97,8 @@ const handleAction = async (type) => {
 };
 
 const replenishRFV = async (br_details) => {
-  const response = await reportStore.replenishRFV(br_details);
+  br_details;
+  const response = await reportStore.replenishRFV(br_details.value);
 
   if (response.message) {
     $q.notify({
@@ -105,7 +106,7 @@ const replenishRFV = async (br_details) => {
       message: response.message,
     });
   } else {
-    checkDialog(response);
+    checkDialog(response, br_details.value, br_details.label);
   }
 };
 const addNew = (br_details) => {
@@ -115,15 +116,13 @@ const addNew = (br_details) => {
   });
 };
 
-const checkDialog = async (data) => {
+const checkDialog = async (data, brcode) => {
   is_check.value = true;
   dialog.show = true;
   checks.value = data.checks;
   dialog.title = "UN-Printed Check";
   dialog.action = async () => {
-    routeTo.replenish({
-      data: JSON.stringify(data.rfv),
-    });
+    routeTo.replenish(brcode);
   };
 };
 const filterFn = (val, update) => {
@@ -186,8 +185,6 @@ watch(
 
     loading.value = true;
     try {
-      console.log(newDateFrom, newDateTo);
-
       rows.value = await reportStore.fetchAllData(
         empid.value,
         newBrCode,
@@ -413,17 +410,7 @@ onMounted(async () => {
               Edit RFV
             </q-tooltip>
           </q-btn>
-          <q-btn
-            color="black"
-            icon="save"
-            dense
-            flat
-            @click="confirmAction('replenish', props.row)"
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Replenish RFV
-            </q-tooltip>
-          </q-btn>
+
           <q-btn
             color="black"
             icon="print"

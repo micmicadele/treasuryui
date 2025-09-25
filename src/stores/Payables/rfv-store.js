@@ -21,9 +21,9 @@ export const useReportStore = defineStore(storeName, () => {
       return [];
     }
   };
-  const replenishRFV = async (br_details) => {
+  const replenishRFV = async (brcode) => {
     try {
-      const response = await api.post(`/treasury/replenish/`, br_details);
+      const response = await api.post(`/treasury/replenish/${brcode}`);
       return response.data;
     } catch (error) {
       return [];
@@ -189,6 +189,17 @@ export const useReportStore = defineStore(storeName, () => {
     }
   };
 
+  const fetchAccount = async (formData) => {
+    try {
+      const response = await api.post(
+        `/treasury/fetchAccountDetails`,
+        formData
+      );
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  };
   return {
     searchRFV,
     getAccountDetials,
@@ -206,5 +217,6 @@ export const useReportStore = defineStore(storeName, () => {
     updateRFV,
     latestRfvNum,
     replenishRFV,
+    fetchAccount,
   };
 });
