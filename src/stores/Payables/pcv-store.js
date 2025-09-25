@@ -78,6 +78,19 @@ export const usePCVStore = defineStore(storeName, () => {
     }
   };
 
+  const cancelPCV = async (pcvnumberm, brcode) => {
+    notify.showNotify("warning", "Under Development");
+    return;
+    try {
+      const response = await api.post(
+        `${baseUrl}/transactions/cancel/brcode-${brcode}/pcvnum-${pcvnumber}`
+      );
+      return response;
+    } catch (error) {
+      handleApiError(error, "Error storing PCV");
+    }
+  };
+
   const editPCV = async (brcode, id) => {
     try {
       const response = await api.get(
@@ -210,5 +223,6 @@ export const usePCVStore = defineStore(storeName, () => {
     posting,
     printing,
     getPCVByBranchMonthYear,
+    cancelPCV,
   };
 });

@@ -109,8 +109,13 @@ const handlePrePostSelection = async () => {
 const confirmAction = async (type, brcode, id, row = null) => {
   dialog.show = true;
   is_new.value = false;
-  console.log("print", type, brcode, id, row);
+
   switch (type) {
+    case "cancel":
+      dialog.icon = "print";
+      dialog.title = "Do you want to cancel this PCV?";
+      dialog.action = () => cancelPCV(id, brcode);
+      break;
     case "pre-post":
       dialog.icon = "print";
       dialog.title = "Do you want to pre-post this PCV?";
@@ -137,6 +142,19 @@ const confirmAction = async (type, brcode, id, row = null) => {
       dialog.action = () => printRRF(brcode.trim(), id);
       break;
   }
+};
+
+const cancelPCV = async (id, brcode) => {
+  utility.loading = true;
+
+  const cancel = await pcvStore.cancelPCV(id, brcode);
+  notify.showNotify("positive", `${cancel.data.message}`);
+
+  data.selected = [];
+  open_selection.value = false;
+  utility.dump = await pcvStore.getCurrentDayPCV();
+
+  utility.loading = false;
 };
 
 const prePostAndPrint = async () => {
@@ -518,6 +536,20 @@ onMounted(async () => {
               }}
             </q-tooltip>
           </q-btn>
+          <q-btn
+            dense
+            round
+            flat
+            icon="cancel"
+            align="center"
+            class="q-mx-xs"
+            :disable="props.row.posted != 0 && props.row.cancelled != 0"
+            @click="confirmAction(`cancel`, props.row.brcode, props.row.pcvnum)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Cancel PCV
+            </q-tooltip>
+          </q-btn>
 
           <q-btn-dropdown class="q-ml-xs" flat dense color="dark" icon="print">
             <!-- RRF -->
@@ -525,10 +557,9 @@ onMounted(async () => {
               <q-item
                 clickable
                 v-close-popup
-                v-if="
-                  props.row.posted == 1 &&
-                  props.row.cancelled == 0 &&
-                  props.row.rrfnumber > 0
+                :disable="
+                  (props.row.posted == 0 && props.row.rrfnum == 0) ||
+                  props.row.cancelled == 1
                 "
                 @click="
                   confirmAction(`print-rrf`, props.row.brcode, props.row.rrfnum)
@@ -542,15 +573,17 @@ onMounted(async () => {
                   />
                 </q-item-section>
                 <q-item-section>
-                  <q-item-label>Print RRF</q-item-label>
+                  <q-item-label>{{
+                    props.row.posted == 1 ? "Print RRF" : "Temp RRF"
+                  }}</q-item-label>
                 </q-item-section>
                 <q-tooltip>
                   {{
                     props.row.posted != 1 && props.row.cancelled != 0
                       ? "Cannot print unposted/cancelled RRF"
-                      : props.row.rrfnumber == 0
+                      : props.row.rrfnum == 0
                       ? "No RRF number found"
-                      : "Re-print RRF"
+                      : "Print Termporary RRF"
                   }}
                 </q-tooltip>
               </q-item>
@@ -560,7 +593,7 @@ onMounted(async () => {
               <q-item
                 clickable
                 v-close-popup
-                v-if="props.row.posted == 0 && props.row.cancelled == 0"
+                :disable="props.row.cancelled == 1"
                 @click="
                   confirmAction(`print-pcv`, props.row.brcode, props.row.pcvnum)
                 "
