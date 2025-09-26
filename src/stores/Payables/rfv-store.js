@@ -200,6 +200,14 @@ export const useReportStore = defineStore(storeName, () => {
       console.log(error);
     }
   };
+  const postData = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/postData`, formData);
+      return response.data;
+    } catch (error) {
+      console.log(error);
+    }
+  };
   return {
     searchRFV,
     getAccountDetials,
@@ -218,5 +226,6 @@ export const useReportStore = defineStore(storeName, () => {
     latestRfvNum,
     replenishRFV,
     fetchAccount,
+    postData,
   };
 });

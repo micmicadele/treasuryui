@@ -14,7 +14,12 @@ const handleDelete = (row) => {
 </script>
 
 <template>
-  <BaseTable :rows="formdata.dvchck" :columns="form_column">
+  <BaseTable
+    :hasFilter="false"
+    :hideBottom="true"
+    :rows="formdata.dvchck"
+    :columns="form_column"
+  >
     <template #body="{ cell }">
       <q-td :props="cell">
         <span v-if="cell.col.name != 'delete'">

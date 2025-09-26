@@ -1,6 +1,7 @@
 import { reactive, ref } from "vue";
 import { status } from "../constants/initial-data";
 import useAuthStore from "src/stores/auth-user/auth-store";
+import moment from "moment/moment";
 
 export const useInitialData = () => {
   const { getSessionStorage } = useAuthStore();
@@ -12,6 +13,7 @@ export const useInitialData = () => {
     bank: "",
     various: false,
     dvchck: [],
+    checkdate: moment().format("YYYY-MM-DD"),
   });
   const select = reactive({
     brcode: "1234",

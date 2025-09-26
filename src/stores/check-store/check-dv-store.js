@@ -134,6 +134,16 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
     }
   };
 
+  const getForRelease = async () => {
+    const { data } = await api.get(`${baseUrl}/for-release/data`);
+    return data;
+  };
+
+  const multipleRelease = async (formdata) => {
+    const { data } = await api.post(`${baseUrl}/multiple-release`, formdata);
+    return data;
+  };
+
   const releaseCheck = async (formdata) => {
     const { data } = await api.post(`${baseUrl}/release`, formdata);
     return data;
@@ -152,11 +162,13 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
   return {
     checkForm,
     getDashboard,
+    getForRelease,
     getDv,
     getBank,
     getCheckData,
     getPrintData,
     getTransmital,
+    multipleRelease,
     printCheck,
     printForRelease,
     printTransmit,

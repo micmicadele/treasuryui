@@ -6,16 +6,26 @@ import { useAction } from "../composables/useAction";
 
 const props = defineProps({
   row: Object,
+  rows: Array,
+  tablerow: Array,
+  select: Object,
 });
 
-const { row } = toRefs(props);
+const { row, rows, tablerow, select } = toRefs(props);
 
 const emits = defineEmits(["action"]);
 const { handlePrint, handleRelease } = useAction(row.value);
 
 const handleAction = async (index) => {
   if (index === 0) return await handlePrint();
-  if (index === 1) return await handleRelease();
+  if (index === 1) {
+    await handleRelease();
+    rows.value = await getDashboard(select);
+    tablerow.value = rows.value.filter(
+      (row) => row.CheckStatus == select.value.status
+    );
+    return;
+  }
 };
 </script>
 

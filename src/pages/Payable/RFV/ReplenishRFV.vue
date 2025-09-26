@@ -80,7 +80,56 @@ const getSignatories = async () => {
     });
   }
 };
+const postData = async () => {
+  const formData = {
+    brcode: route.params.brcode,
+    rfvNum: accounts.value.rfvNum,
+    description: accounts.value.description,
+    total: accounts.value.total,
+    paidTo: accounts.value.paidTo,
+    preparedby: preparedby.value,
+    preparedbypos: preparedbypos.value,
+    checkedby: checkedby.value,
+    checkedbypos: checkedbypos.value,
+    notedby: notedby.value,
+    notedbypos: notedbypos.value,
+    details: accountDetails.value,
+    selected: selected.value,
+  };
+  const response = await reportStore.postData(formData);
+  console.log(response);
+};
+const viewData = async () => {};
+const confirmAction = async (action) => {
+  if (accounts.value && accountDetails.value?.length === 0) {
+    $q.notify({ message: "Please select rfv ", type: "negative" });
+    return;
+  } else {
+    $q.dialog({
+      title: "Confirm Action",
+      message: `Are you sure you want to ${action}?`,
+      cancel: true,
+      persistent: true,
+      ok: {
+        push: true,
+        label: "Yes",
+        color: "green",
+      },
+    }).onOk(async () => {
+      switch (action) {
+        case "POST":
+          loading.value = true;
+          postData();
+          loading.value = false;
+          break;
 
+        case "VIEW":
+          viewData();
+          break;
+      }
+    });
+  }
+};
 // Filtering for search
 const filteredRfvs = computed(() => {
   if (!filterAvailable.value) return rfvs.value;
@@ -153,6 +202,12 @@ const onSelectionChange = (selectedRows) => {
   if (selectedRows.length) {
     const latestRow = selectedRows[selectedRows.length - 1];
     fetchAccounts(latestRow);
+  } else {
+    accounts.value.rfvNum = "";
+    accounts.value.description = "";
+    accounts.value.total = "";
+    accounts.value.paidTo = "";
+    accountDetails.value = [];
   }
 };
 
@@ -165,8 +220,6 @@ const fetchAccounts = async (row) => {
   const response = await reportStore.fetchAccount(payload);
 
   if (response) {
-    console.log(response);
-
     accounts.value.rfvNum = response.rfvnum || "";
     accounts.value.total = Number(response.total || 0).toFixed(2);
     accounts.value.paidTo = response.paidto || "";
@@ -268,7 +321,6 @@ onMounted(() => {
               selection="multiple"
               no-data-label="No RFVs found"
               :pagination="{ rowsPerPage: 0 }"
-              @row-click="onRowClick"
               @update:selected="onSelectionChange"
               class="q-mb-md"
               virtual-scroll
@@ -430,7 +482,7 @@ onMounted(() => {
           </q-tooltip>
         </q-btn>
 
-        <q-btn color="primary" label="POST">
+        <q-btn color="primary" label="POST" @click="confirmAction('POST')">
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             Post
           </q-tooltip>

@@ -36,5 +36,10 @@ export const useLibraryStore = defineStore("library-store", () => {
     return [];
   };
 
-  return { getEmployees, getBranches, getCOA, getTaxPayers };
+  const getBranchDetails = async (brcode) => {
+    const { data } = await api.get(`${baseUrl}/find-branch/${brcode}`);
+    return data;
+  };
+
+  return { getEmployees, getBranches, getBranchDetails, getCOA, getTaxPayers };
 });
