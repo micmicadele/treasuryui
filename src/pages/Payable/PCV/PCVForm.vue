@@ -403,19 +403,18 @@ const handleTaxList = () => {
 
 // get account codes, per branch
 const getAccountCodes = async () => {
-  ho_accounts.value = await libStore.getCOA();
   branches.value = await libStore.getBranches();
 
   const branch_details = branches.value.find((item) => item.BrCode == brcode);
-  company.value = branch_details.Company;
-  data.value.branch = branch_details.BrLoc;
-  data.value.brcode = brcode;
+  company.value = branch_details.Company ?? "";
+  data.value.branch = branch_details.BrLoc ?? "";
+  data.value.brcode = brcode ?? "";
 
   if (company.value != "EGMPC") {
     temp_acctcodes.value = await pcvStore.getOtherCOA(branch_details.BrCode);
     acctcodes.value = temp_acctcodes.value;
   } else if (company.value == "EGMPC") {
-    temp_acctcodes.value = ho_accounts.value.filter((item) => item.status == 1);
+    temp_acctcodes.value = await pcvStore.getHOCOA();
     acctcodes.value = temp_acctcodes.value;
   }
 };

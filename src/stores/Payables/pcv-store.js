@@ -78,12 +78,20 @@ export const usePCVStore = defineStore(storeName, () => {
     }
   };
 
-  const cancelPCV = async (pcvnumberm, brcode) => {
-    notify.showNotify("warning", "Under Development");
-    return;
+  const getHOCOA = async () => {
+    try {
+      const response = await api.get(`${baseUrl}/utilities/ho-coa`);
+      return response.data;
+    } catch (error) {
+      handleApiError(error, "Error fetching HO COA");
+    }
+  };
+
+  const cancelPCV = async (formData) => {
     try {
       const response = await api.post(
-        `${baseUrl}/transactions/cancel/brcode-${brcode}/pcvnum-${pcvnumber}`
+        `${baseUrl}/transactions/cancel`,
+        formData
       );
       return response;
     } catch (error) {
@@ -209,6 +217,7 @@ export const usePCVStore = defineStore(storeName, () => {
   };
 
   return {
+    getHOCOA,
     getCurrentDayPCV,
     pcvFilter,
     editPCV,

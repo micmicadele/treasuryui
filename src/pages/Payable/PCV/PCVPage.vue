@@ -147,13 +147,25 @@ const confirmAction = async (type, brcode, id, row = null) => {
 const cancelPCV = async (id, brcode) => {
   utility.loading = true;
 
-  const cancel = await pcvStore.cancelPCV(id, brcode);
+  const cancel = await pcvStore.cancelPCV({
+    pcvnum: id,
+    brcode: brcode,
+    EmpId: auth_user.EmpId,
+  });
+
   notify.showNotify("positive", `${cancel.data.message}`);
+
+  const formData = {
+    brcode: utility.brcode,
+    dateFrom: utility.dateFrom,
+    dateTo: utility.dateTo,
+    empid: auth_user.EmpId,
+  };
+
+  data.rows = data.dump = await pcvStore.pcvFilter(formData);
 
   data.selected = [];
   open_selection.value = false;
-  utility.dump = await pcvStore.getCurrentDayPCV();
-
   utility.loading = false;
 };
 
@@ -542,12 +554,16 @@ onMounted(async () => {
             flat
             icon="cancel"
             align="center"
+            :disable="props.row.cancelled == 1 || props.row.posted == 1"
             class="q-mx-xs"
-            :disable="props.row.posted != 0 && props.row.cancelled != 0"
             @click="confirmAction(`cancel`, props.row.brcode, props.row.pcvnum)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Cancel PCV
+              {{
+                props.row.cancelled == 1 || props.row.posted == 1
+                  ? "Cannot Cancel PCV"
+                  : "Cancel PCV"
+              }}
             </q-tooltip>
           </q-btn>
 
