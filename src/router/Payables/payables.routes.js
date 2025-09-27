@@ -59,7 +59,7 @@ export const payables = {
       component: () => import("src/pages/Payable/RFV/RevolvingFundVoucher.vue"),
     },
     {
-      path: "revolving-fund-voucher-add",
+      path: "revolving-fund-voucher-add/:brcode/:brname?",
       name: "treasury-route-revolving-fund-voucher-add",
       props: true,
       meta: {
