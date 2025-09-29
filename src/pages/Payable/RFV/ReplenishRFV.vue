@@ -15,6 +15,7 @@ const reportStore = useReportStore();
 const $q = useQuasar();
 const { dashboard_page } = redirect();
 const route = useRoute();
+const routeTo = redirect();
 const loading = ref(false);
 const rfvs = ref([]);
 const selected = ref([]);
@@ -30,7 +31,7 @@ const allEmployees = ref([]);
 const checkedby = ref("");
 const preparedby = ref("");
 const notedby = ref("");
-
+const brcode = ref("");
 const checkedbypos = ref("");
 const preparedbypos = ref("");
 const notedbypos = ref("");
@@ -46,7 +47,7 @@ const fetchDetails = async () => {
   loading.value = true;
 
   try {
-    const response = await reportStore.replenishRFV(route.params.brcode);
+    const response = await reportStore.replenishRFV(brcode.value);
 
     if (response) {
       rfvs.value = response.rfv;
@@ -62,9 +63,8 @@ const getSignatories = async () => {
   try {
     Employee.value = await getEmployees();
     allEmployees.value = Employee.value;
-    const brcode = route.params.brcode || "";
 
-    const signatories = await reportStore.getSignatories(brcode);
+    const signatories = await reportStore.getSignatories(brcode.value);
     checkedby.value = signatories.data.checkedby || "";
     preparedby.value = signatories.data.preparedby || "";
     notedby.value = signatories.data.approvedby || "";
@@ -80,34 +80,62 @@ const getSignatories = async () => {
     });
   }
 };
-const postData = async () => {
-  const formData = {
-    brcode: route.params.brcode,
-    rfvNum: accounts.value.rfvNum,
-    description: accounts.value.description,
-    total: accounts.value.total,
-    paidTo: accounts.value.paidTo,
-    preparedby: preparedby.value,
-    preparedbypos: preparedbypos.value,
-    checkedby: checkedby.value,
-    checkedbypos: checkedbypos.value,
-    notedby: notedby.value,
-    notedbypos: notedbypos.value,
-    details: accountDetails.value,
-    selected: selected.value,
-  };
-  const response = await reportStore.postData(formData);
-  console.log(response);
+const handleRFVRequest = async (actionType) => {
+  loading.value = true;
+  try {
+    const formData = {
+      type: actionType,
+      brcode: brcode.value,
+
+      description: accounts.value.description,
+      total: accounts.value.total,
+      paidTo: accounts.value.paidTo,
+      preparedby: preparedby.value,
+      preparedpos: preparedbypos.value,
+      checkedby: checkedby.value,
+      checkedpos: checkedbypos.value,
+      notedby: notedby.value,
+      notedpos: notedbypos.value,
+      details: accountDetails.value,
+      selectedRFV: selected.value,
+    };
+
+    const response = await reportStore.handleRFV(formData);
+    console.log(response.data.message);
+    if (response.status === 200) {
+      $q.notify({
+        type: "positive",
+        message: response.data.message,
+      });
+    }
+  } catch (error) {
+  } finally {
+    loading.value = false;
+  }
 };
-const viewData = async () => {};
-const confirmAction = async (action) => {
-  if (accounts.value && accountDetails.value?.length === 0) {
+
+const editData = async () => {
+  loading.value = true;
+
+  const editDetails = { ...props.row, brcode: brcode.value };
+
+  routeTo.edit_page(editDetails);
+  loading.value = false;
+};
+
+const confirmAction = async (action, props) => {
+  if (
+    // accounts.value &&
+    // accountDetails.value?.length === 0 &&
+    selected.value.length === 0 &&
+    action != "EDIT"
+  ) {
     $q.notify({ message: "Please select rfv ", type: "negative" });
     return;
   } else {
     $q.dialog({
       title: "Confirm Action",
-      message: `Are you sure you want to ${action}?`,
+      message: `Are you sure you want to ${action} this RFV?`,
       cancel: true,
       persistent: true,
       ok: {
@@ -118,13 +146,12 @@ const confirmAction = async (action) => {
     }).onOk(async () => {
       switch (action) {
         case "POST":
-          loading.value = true;
-          postData();
-          loading.value = false;
+          handleRFVRequest("POST");
           break;
-
+        case "EDIT":
+          editData();
         case "VIEW":
-          viewData();
+          handleRFVRequest("VIEW");
           break;
       }
     });
@@ -212,10 +239,9 @@ const onSelectionChange = (selectedRows) => {
 };
 
 const fetchAccounts = async (row) => {
-  const brcode = route.params.brcode;
   const payload = {
     ...row,
-    brcode,
+    brcode: brcode.value,
   };
   const response = await reportStore.fetchAccount(payload);
 
@@ -228,6 +254,7 @@ const fetchAccounts = async (row) => {
   }
 };
 onMounted(() => {
+  brcode.value = route.params.brcode;
   fetchDetails();
   getSignatories();
 });
@@ -325,6 +352,44 @@ onMounted(() => {
               class="q-mb-md"
               virtual-scroll
             >
+              <template v-slot:body-cell-actions="props">
+                <q-td>
+                  <div class="flex items-center gap-1">
+                    <!-- Edit Button -->
+                    <q-btn
+                      color="black"
+                      icon="edit"
+                      dense
+                      flat
+                      @click="confirmAction('EDIT', props)"
+                    >
+                      <q-tooltip
+                        content-class="bg-grey-9 text-white"
+                        :offset="[5, 5]"
+                      >
+                        Add check to RFV
+                      </q-tooltip>
+                    </q-btn>
+
+                    <!-- Yellow Info Icon (only if missing chknumber) -->
+                    <q-icon
+                      v-if="!props.row.chknumber"
+                      name="warning"
+                      color="yellow"
+                      size="sm"
+                      class="cursor-pointer"
+                    >
+                      <q-tooltip
+                        content-class="bg-yellow-8 text-black"
+                        :offset="[5, 5]"
+                      >
+                        RFV does not have a check. Edit this RFV first before
+                        posting.
+                      </q-tooltip>
+                    </q-icon>
+                  </div>
+                </q-td>
+              </template>
               <template v-slot:top>
                 <div
                   class="row items-center justify-between q-pa-sm"
@@ -412,6 +477,45 @@ onMounted(() => {
               @row-click="onRowClick"
               @update:selected="onSelectionChange"
             >
+              <template v-slot:body-cell-actions="props">
+                <q-td>
+                  <div class="flex items-center gap-1">
+                    <!-- Edit Button -->
+                    <q-btn
+                      color="black"
+                      icon="edit"
+                      dense
+                      flat
+                      @click="confirmAction('EDIT', props)"
+                    >
+                      <q-tooltip
+                        content-class="bg-grey-9 text-white"
+                        :offset="[5, 5]"
+                      >
+                        Add check to RFV
+                      </q-tooltip>
+                    </q-btn>
+
+                    <!-- Yellow Info Icon (only if missing chknumber) -->
+                    <q-icon
+                      v-if="!props.row.chknumber"
+                      name="warning"
+                      color="yellow"
+                      size="sm"
+                      class="cursor-pointer"
+                    >
+                      <q-tooltip
+                        content-class="bg-yellow-8 text-black"
+                        :offset="[5, 5]"
+                      >
+                        RFV does not have a check. Edit this RFV first before
+                        posting.
+                      </q-tooltip>
+                    </q-icon>
+                  </div>
+                </q-td>
+              </template>
+
               <template v-slot:top>
                 <div
                   class="row items-center justify-between q-pa-sm"
@@ -476,7 +580,7 @@ onMounted(() => {
       >
       </q-table>
       <div class="row justify-end q-gutter-sm q-mt-md">
-        <q-btn color="primary" label="VIEW">
+        <q-btn color="primary" label="VIEW" @click="confirmAction('VIEW')">
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             View
           </q-tooltip>

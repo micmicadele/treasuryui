@@ -5,7 +5,7 @@ import { ref, reactive, onMounted } from "vue";
 import RFVForm from "./RFVForm.vue";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { redirect } from "./constants/route-name";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useReportStore } from "src/stores/Payables/rfv-store";
 import { useQuasar } from "quasar";
 import useAuthStore from "src/stores/auth-user/auth-store";
@@ -17,7 +17,7 @@ const loading = ref(false);
 const { dashboard_page } = redirect();
 const route = useRoute();
 const reportStore = useReportStore();
-
+const router = useRouter();
 const rfvDetails = reactive({});
 
 const fetchDetails = async () => {
@@ -78,7 +78,7 @@ onMounted(() => {
           color="green"
           icon="arrow_back"
           class="q-pa-sm q-mr-sm"
-          @click="dashboard_page()"
+          @click="router.back"
         />
         <PageTitle />
       </div>
