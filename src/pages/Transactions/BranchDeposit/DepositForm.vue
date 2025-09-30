@@ -42,7 +42,7 @@ const confirmationData = reactive({
 const optionAccounts = reactive({
   label: "Account Code",
   options: [],
-  optionClone: "",
+  optionClone: [],
   optionLabel: "acctcode",
   optionValue: "acctcode",
   key: "acctcode",
@@ -76,10 +76,10 @@ onMounted(async () => {
   optionBranch.optionClone = branches;
 
   banks.value = await bankStore.getBankAccounts();
-  console.log(banks);
-  banksCopy.value = banks.value;
-  optionBanks.options = banks.value;
-  optionBanks.optionClone = banks;
+
+  banksCopy.value = banks.value?.banks;
+  optionBanks.options = banks.value?.banks;
+  optionBanks.optionClone = banks.value?.banks;
 
   accounts.value = await bankStore.getAccounts(current_user.brcode);
   optionAccounts.options = accounts.value;
@@ -93,7 +93,7 @@ onMounted(async () => {
     if (selectedBranch) {
       optionBranch.options = selectedBranch;
       optionBranch.optionClone = selectedBranch;
-      deposit.value.acctcode = console.log(selectedBranch);
+      deposit.value.acctcode = selectedBranch;
       deposit.value.branch = selectedBranch[0].BrLoc;
     }
   } else {
