@@ -89,15 +89,17 @@ watchEffect(async () => {
 
 <template>
   <CardContainer title="Account Details">
-    <div class="row">
+    <div class="row q-gutter-md justify-center q-mb-md">
       <q-select
         outlined
         clearable
+        hide-selected
+        fill-input
         v-model="item.acctcode"
         :options="coa"
         option-label="cde"
         option-value="cde"
-        class="col-xs-12 col-md-3 q-px-xs q-my-sm"
+        class="col-xs-12 col-md-1"
         emit-value
         map-options
         label="Account Code"
@@ -110,7 +112,7 @@ watchEffect(async () => {
         id="acctname"
         label="Account Name"
         :readonly="true"
-        design="col-xs-12 col-md-3 q-px-xs q-my-sm"
+        design="col-xs-12 col-md-1"
       />
 
       <q-select
@@ -120,7 +122,7 @@ watchEffect(async () => {
         :options="taxpayers"
         option-label="label"
         option-value="value"
-        class="col-xs-12 col-md-3 q-px-xs q-my-sm"
+        class="col-xs-12 col-md-2"
         emit-value
         map-options
         label="Paid To"
@@ -132,32 +134,32 @@ watchEffect(async () => {
         :model="item"
         id="particulars"
         label="Particulars"
-        design="col-xs-12 col-md-3 q-px-xs q-my-sm"
+        design="col-xs-12 col-md-2"
       />
       <InputForm
         icon=""
         :model="item"
         id="gross"
         label="Gross"
-        design="col-xs-12 col-md-3 q-px-xs q-my-sm"
+        design="col-xs-12 col-md-1"
       />
       <InputForm
         icon=""
         :model="item"
         id="debit"
         label="Debit"
-        design="col-xs-12 col-md-3 q-px-xs q-my-sm"
+        design="col-xs-12 col-md-1"
       />
       <InputForm
         icon=""
         :model="item"
         id="credit"
         label="Credit"
-        design="col-xs-12 col-md-3 q-px-xs q-my-sm"
+        design="col-xs-12 col-md-1 "
       />
       <BaseButton
         :flat="false"
-        design="col q-my-sm"
+        design="col-xs-12 col-md-1"
         label="ADD"
         @click="addAccount"
       />
