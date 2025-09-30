@@ -23,8 +23,9 @@ const handleSave = async () => {
     pageLoading(false);
     const { message, status } = response;
 
-    if (status == 201) return showNotify("positive", message);
-    return showNotify("negative", message);
+    if (status != 201) return showNotify("negative", message);
+    showNotify("positive", message);
+    return dashboard_page(formdata.brcode);
   } catch (e) {
     showNotify("negative", e);
     pageLoading(false);
@@ -63,7 +64,7 @@ onMounted(async () => {
 </script>
 
 <template>
-  <PageContainer :redirectPage="() => dashboard_page()">
+  <PageContainer :redirectPage="() => dashboard_page(formdata.brcode)">
     <ALForm :formdata="formdata" @save="handleSave" />
   </PageContainer>
 </template>

@@ -9,11 +9,14 @@ import { useInitialData } from "./composable/useInitialData";
 import { useALStore } from "src/stores/Payables/al-store";
 import { useNotify } from "src/hooks/useNotify";
 import { onMounted, watch, watchEffect } from "vue";
+import { useRoute } from "vue-router";
 import { dashboard_column } from "./constants/columns";
+import moment from "moment/moment";
 
 const { branch, filter, rows, dialog } = useInitialData();
 const { getDashboard, printAL } = useALStore();
 const { pageLoading } = useNotify();
+const { params } = useRoute();
 
 const handlePrint = async (row) => {
   try {
@@ -25,8 +28,14 @@ const handlePrint = async (row) => {
   }
 };
 
-onMounted(() => {
+onMounted(async () => {
+  pageLoading(true);
   branch.value.push({ value: "1234", label: "All Branches" });
+  filter.brcode = params.brcode ?? branch.BrCode;
+  filter.datefrom = moment().format("YYYY-MM-DD");
+  filter.dateto = moment().format("YYYY-MM-DD");
+  rows.value = await getDashboard(filter);
+  pageLoading(false);
 });
 
 watchEffect(async () => {
