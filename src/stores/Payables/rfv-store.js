@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import { useNotify } from "src/hooks/useNotify";
 
 const storeName = "report-store";
 
@@ -13,6 +14,15 @@ export const useReportStore = defineStore(storeName, () => {
       return "";
     }
   };
+
+  const notify = useNotify();
+  const handleApiError = (error, defaultMessage = "An error occurred.") => {
+    const message = error?.response?.data?.message || error || defaultMessage;
+
+    notify.showNotify("warning", message);
+    return;
+  };
+
   const getBranches = async (id) => {
     try {
       const response = await api.get(`/user/branch-access/${id}`);
@@ -200,6 +210,42 @@ export const useReportStore = defineStore(storeName, () => {
       console.log(error);
     }
   };
+  const handleRFV = async (formData) => {
+    try {
+      const { data } = await api.post(`/treasury/handleRFV`, formData);
+      if (Array.isArray(data) && data.length > 0) {
+        for (const rrf of data) {
+          try {
+            const pdfResponse = await api.post(
+              `/treasury/printrrf/${rrf.rrfNum}/${rrf.refno}/${formData.brcode}`,
+              {},
+              {
+                responseType: "blob",
+                headers: { Accept: "application/pdf" },
+              }
+            );
+
+            const blob = new Blob([pdfResponse.data], {
+              type: "application/pdf",
+            });
+            const url = window.URL.createObjectURL(blob);
+            window.open(
+              url,
+              "_blank",
+              "width=1250,height=500,top=100,left=150"
+            );
+          } catch (pdfError) {
+            console.error(`Error opening PDF for RRF ${rrf.rrfNum}:`, pdfError);
+          }
+        }
+      }
+
+      return data;
+    } catch (error) {
+      handleApiError(error, formData.type, formData.type);
+    }
+  };
+
   return {
     searchRFV,
     getAccountDetials,
@@ -218,5 +264,6 @@ export const useReportStore = defineStore(storeName, () => {
     latestRfvNum,
     replenishRFV,
     fetchAccount,
+    handleRFV,
   };
 });
