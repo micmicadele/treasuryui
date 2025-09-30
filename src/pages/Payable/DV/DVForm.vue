@@ -19,9 +19,11 @@ const { details: formData, action } = toRefs(props);
 const { fetchLibrary } = useLibrariesStore();
 const $q = useQuasar();
 const formattedDate = ref("");
+
 const dialog = reactive({
   show: false,
   type: "",
+  brcode: formData.value.brcode,
   dvnumber: formData.value.dvnumber,
   data: { payees: [], accounts: [] },
 });
@@ -110,9 +112,16 @@ watch(
       return;
     }
 
+    if (!formData.value.payto && dialog.data.payees.length >= 1) {
+      formData.value.payto = "VARIOUS";
+      formData.value.tin = "xxx";
+      return;
+    }
+
     formData.value.tin = "";
     return;
-  }
+  },
+  { deep: true }
 );
 
 //watch acctcode and put acctname
@@ -128,7 +137,8 @@ watch(
     }
     utility.entry.acctname = "";
     return;
-  }
+  },
+  { deep: true }
 );
 
 const manipulateEntry = async (accountCode, action) => {
@@ -217,9 +227,9 @@ const confirmAction = (params, action) => {
 
 //change value of payee to VARIOUS and tin to xxx if various payees are defined, on dialog.data.entries
 watch(
-  () => [dialog.data.entries],
+  () => [dialog.data.payees],
   () => {
-    if (dialog.data.entries && dialog.data.entries.length > 0) {
+    if (dialog.data.payees && dialog.data.payees.length > 0) {
       formData.value.payto = "VARIOUS";
       formData.value.tin = "xxx";
     } else {
@@ -339,7 +349,7 @@ onMounted(() => {
             flat
             dense
             :icon="
-              dialog.show == true || dialog.data.entries?.length > 0
+              dialog.show == true || dialog.data.payees?.length > 0
                 ? 'check_box'
                 : 'check_box_outline_blank'
             "

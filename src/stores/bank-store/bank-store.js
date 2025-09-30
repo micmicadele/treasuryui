@@ -58,8 +58,7 @@ export const useBankProfilingStore = defineStore(storeName, () => {
 
   const getBankAccounts = async () => {
     try {
-      const response = await api.get(`bank`);
-      console.log(response);
+      const response = await api.get(`/bank`);
 
       if (response.status === 200) {
         let banks = [];
@@ -110,7 +109,7 @@ export const useBankProfilingStore = defineStore(storeName, () => {
   };
 
   const getBranch = async () => {
-    const response = await api.get(`branch`);
+    const response = await api.get(`utilities/libraries/all-branch`);
 
     if (response.status === 200) {
       const result = response.data.map((data) => ({

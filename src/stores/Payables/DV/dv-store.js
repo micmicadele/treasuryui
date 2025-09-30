@@ -115,6 +115,9 @@ export const useDVStore = defineStore(storeName, () => {
       case "cancel-dv":
         route = "transactions/cancel-dv";
         break;
+      case "save-various-payee":
+        route = "transactions/save-various-payees";
+        break;
     }
 
     const response = await api.post(`${baseURL}/${route}`, formData);
