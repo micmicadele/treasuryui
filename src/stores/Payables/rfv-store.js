@@ -216,14 +216,17 @@ export const useReportStore = defineStore(storeName, () => {
       if (Array.isArray(data) && data.length > 0) {
         for (const rrf of data) {
           try {
-            const pdfResponse = await api.post(
-              `/treasury/printrrf/${rrf.rrfNum}/${rrf.refno}/${formData.brcode}`,
-              {},
-              {
-                responseType: "blob",
-                headers: { Accept: "application/pdf" },
-              }
-            );
+            const rrfData = {
+              rrf_number: rrf.rrfNum,
+              refno: rrf.refno,
+              branch_code: formData.brcode,
+            };
+            console.log(rrfData);
+
+            const pdfResponse = await api.post(`/treasury/printrrf`, rrfData, {
+              responseType: "blob",
+              headers: { Accept: "application/pdf" },
+            });
 
             const blob = new Blob([pdfResponse.data], {
               type: "application/pdf",
