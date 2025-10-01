@@ -119,15 +119,17 @@ const getAccounts = async () => {
   loading.value = true;
 
   try {
-    const res = await fetchLibrary(
-      { brcode: details.value.brcode },
-      "accounts"
-    );
+    if (details.value.brcode) {
+      const res = await fetchLibrary(
+        { brcode: details.value.brcode },
+        "accounts"
+      );
 
-    const { data: FetchedData } = res;
+      const { data: FetchedData } = res;
 
-    acctDetails.value = FetchedData;
-    filteredAcctDetails.value = FetchedData;
+      acctDetails.value = FetchedData;
+      filteredAcctDetails.value = FetchedData;
+    }
   } catch (e) {
     acctDetails.value = filteredAcctDetails.value = [];
   }
@@ -503,6 +505,7 @@ onMounted(async () => {
   getPayTo();
   fillTable();
   getSignatories();
+  getAccounts();
 
   filteredAcctDetails.value = acctDetails.value || [];
   const today = new Date();
@@ -613,7 +616,7 @@ onMounted(async () => {
           v-model="details.bankname"
         />
         <q-input
-          class="col-xs-4 col-sm-4 q-pa-sm"
+          class="col-xs-6 col-sm-4 q-pa-sm"
           label="Check Number"
           outlined
           readonly
@@ -655,23 +658,25 @@ onMounted(async () => {
           class="col-xs-4 col-sm-3 q-pa-sm"
           label="Description"
           outlined
-          v-model="details.description"
+          v-model="details.particular"
         />
         <q-input
           class="col-xs-4 col-sm-3 q-pa-sm"
           label="Total"
           outlined
           readonly
-          :model-value="total"
+          :model-value="details.rfvamount"
         />
       </div>
     </q-form>
   </CardContainer>
   <CardContainer>
-    <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Accounts</p>
-    <div class="row q-gutter-md justify-center">
+    <!-- Accounts Section -->
+    <p class="col-sm-12 col-md-4 q-ml-md text-bold">Account Details</p>
+
+    <div class="row justify-center q-gutter-md">
       <q-select
-        class="col-xs-12 col-md-2"
+        class="col-12 col-md-2"
         label="Account Code"
         outlined
         clearable
@@ -687,8 +692,9 @@ onMounted(async () => {
         :options="filteredAcctDetails"
         v-model="newAccount.accountcode"
       />
+
       <q-select
-        class="col-xs-12 col-md-2"
+        class="col-12 col-md-2"
         label="Paid To"
         outlined
         clearable
@@ -705,39 +711,34 @@ onMounted(async () => {
         v-model="newAccount.paidto"
       />
 
-      <!-- <q-input
-        class="col-xs-6 col-md-4 q-pa-sm"
-        outlined
-        readonly=""
-        v-model="newAccount.accountname"
-        label="Account Name"
-      /> -->
       <q-select
-        class="col-xs-12 col-md-1"
+        class="col-12 col-md-1"
         label="Particulars"
         outlined
         use-input
         fill-input
         hide-selected
-        :clearable="true"
+        clearable
         input-debounce="0"
         v-model="newAccount.particulars"
         :options="particularOptions"
       />
+
       <q-select
-        class="col-xs-12 col-md-1"
+        class="col-12 col-md-1"
         label="Tax"
         outlined
         use-input
         fill-input
         hide-selected
-        :clearable="true"
+        clearable
         input-debounce="0"
         :options="taxOption"
         v-model="newAccount.atc_code"
       />
+
       <q-input
-        class="col-xs-12 col-md-1"
+        class="col-12 col-md-1"
         label="Gross"
         outlined
         type="number"
@@ -747,7 +748,7 @@ onMounted(async () => {
       />
 
       <q-input
-        class="col-xs-12 col-md-1"
+        class="col-12 col-md-1"
         label="Debit"
         outlined
         type="number"
@@ -757,7 +758,7 @@ onMounted(async () => {
       />
 
       <q-input
-        class="col-xs-12 col-md-1"
+        class="col-12 col-md-1"
         label="Credit"
         outlined
         type="number"
@@ -766,18 +767,16 @@ onMounted(async () => {
         @blur="newAccount.credit = formatDecimal(newAccount.credit)"
       />
 
-      <q-btn
-        class="col-xs-12 col-md-1"
-        color="primary"
-        icon="add"
-        @click="addDetails"
-      >
-        <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-          Add account details
-        </q-tooltip>
-      </q-btn>
+      <div class="col-12 col-md-1 flex items-center">
+        <q-btn color="primary" icon="add" @click="addDetails">
+          <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+            Add account details
+          </q-tooltip>
+        </q-btn>
+      </div>
     </div>
 
+    <!-- Table -->
     <q-table
       flat
       hide-bottom
@@ -809,23 +808,22 @@ onMounted(async () => {
       <template v-slot:bottom-row>
         <q-tr>
           <q-td colspan="6" class="text-bold text-right">TOTAL: </q-td>
-
-          <q-td width="100px" class="text-right text-bold">
-            {{ totaldebit }}
-          </q-td>
-
-          <q-td width="100px" class="text-right text-bold">
-            {{ totalcredit }}
-          </q-td>
-
+          <q-td width="100px" class="text-right text-bold">{{
+            totaldebit
+          }}</q-td>
+          <q-td width="100px" class="text-right text-bold">{{
+            totalcredit
+          }}</q-td>
           <q-td>&nbsp;</q-td>
         </q-tr>
       </template>
     </q-table>
-    <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Signatories</p>
-    <div class="row">
+
+    <!-- Signatories Section -->
+    <p class="col-12 q-ml-md q-pt-md text-bold">Signatories</p>
+    <div class="row q-col-gutter-md q-px-md">
       <q-input
-        class="col-xs-12 col-md-3 q-px-sm q-py-md"
+        class="col-12 col-md-3"
         label="Prepared By"
         :hint="details.preparedbypos"
         outlined
@@ -834,7 +832,7 @@ onMounted(async () => {
       />
 
       <q-select
-        class="col-xs-12 col-md-3 q-px-sm q-py-md"
+        class="col-12 col-md-3"
         label="Checked By"
         outlined
         v-model="details.checkedby"
@@ -852,18 +850,18 @@ onMounted(async () => {
         map-options
         @update:model-value="
           (val) => {
-            if (val === '' || val === null || val === undefined) {
+            if (!val) {
               details.checkedbypos = '';
             } else {
               const emp = Employee.find((e) => e.wname === val);
-              details.checkedbypos = emp.Positn ?? '';
+              details.checkedbypos = emp?.Positn ?? '';
             }
           }
         "
       />
 
       <q-select
-        class="col-xs-12 col-md-3 q-px-sm q-py-md"
+        class="col-12 col-md-3"
         label="Approved By"
         outlined
         hide-selected
@@ -879,12 +877,11 @@ onMounted(async () => {
         @filter="filterEmpFn"
         @update:model-value="
           (val) => {
-            if (val === '' || val === null || val === undefined) {
+            if (!val) {
               details.approvedbypos = '';
             } else {
               const emp = Employee.find((e) => e.wname === val);
               details.approvedbypos = emp?.Positn ?? '';
-              console.log(details.approvedbypos);
             }
           }
         "
@@ -893,7 +890,7 @@ onMounted(async () => {
       />
 
       <q-select
-        class="col-xs-12 col-md-3 q-px-sm q-py-md"
+        class="col-12 col-md-3"
         label="Audited By"
         outlined
         clearable
@@ -909,12 +906,11 @@ onMounted(async () => {
         @filter="filterEmpFn"
         @update:model-value="
           (val) => {
-            if (val === '' || val === null || val === undefined) {
+            if (!val) {
               details.auditedbypos = '';
             } else {
               const emp = Employee.find((e) => e.wname === val);
-
-              details.auditedbypos = emp.Positn ?? '';
+              details.auditedbypos = emp?.Positn ?? '';
             }
           }
         "
@@ -922,7 +918,9 @@ onMounted(async () => {
         map-options
       />
     </div>
-    <div class="col-xs-12 col-sm-2 q-pa-sm flex justify-end">
+
+    <!-- Save Button -->
+    <div class="row justify-end q-pa-md">
       <q-btn
         color="primary"
         icon="save"

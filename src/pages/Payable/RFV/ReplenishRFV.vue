@@ -278,7 +278,7 @@ onMounted(() => {
     </div>
 
     <CardContainer>
-      <div style="display: flex; gap: 16px; height: 400px">
+      <div style="display: flex; gap: 16px; height: 400px; overflow-x: auto">
         <!-- Left Table -->
         <div
           style="

@@ -1,5 +1,5 @@
 <script setup>
-import { toRefs } from "vue";
+import { toRefs, ref, computed } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
 
 const props = defineProps({
@@ -11,6 +11,36 @@ const props = defineProps({
 });
 
 const { dialog } = toRefs(props);
+const searchQuery = ref("");
+const rowsPerPage = 10;
+const currentPage = ref(1);
+
+const filteredChecks = computed(() => {
+  const term = searchQuery.value.toLowerCase().trim();
+
+  let result = props.checks;
+
+  if (term) {
+    result = result.filter(
+      (check) =>
+        (check.ChkNum &&
+          check.ChkNum.toString().toLowerCase().includes(term)) ||
+        (check.BankName && check.BankName.toLowerCase().includes(term))
+    );
+  }
+
+  return result;
+});
+
+const paginatedChecks = computed(() => {
+  const start = (currentPage.value - 1) * rowsPerPage;
+  const end = start + rowsPerPage;
+  return filteredChecks.value.slice(start, end);
+});
+
+const totalPages = computed(() =>
+  Math.ceil(filteredChecks.value.length / rowsPerPage)
+);
 </script>
 
 <template>
@@ -27,7 +57,23 @@ const { dialog } = toRefs(props);
         </div>
       </q-card-section>
 
-      <!-- Table Section (no scroll, wider layout) -->
+      <!-- Search Input -->
+      <q-card-section class="q-pa-md">
+        <q-input
+          v-model="searchQuery"
+          outlined
+          dense
+          debounce="300"
+          placeholder="Search check number or bank name..."
+          clearable
+        >
+          <template #append>
+            <q-icon name="search" />
+          </template>
+        </q-input>
+      </q-card-section>
+
+      <!-- Table Section -->
       <q-card-section class="q-pa-none">
         <q-markup-table
           flat
@@ -43,20 +89,39 @@ const { dialog } = toRefs(props);
           </thead>
           <tbody>
             <tr
-              v-for="(check, index) in checks"
+              v-for="(check, index) in paginatedChecks"
               :key="index"
               class="hover:bg-grey-2 transition-all"
             >
               <td class="text-center">{{ check.ChkNum }}</td>
               <td class="text-center">{{ check.BankName }}</td>
             </tr>
-            <tr v-if="!checks || checks.length === 0">
+            <tr v-if="!paginatedChecks || paginatedChecks.length === 0">
               <td colspan="2" class="text-center text-grey q-pa-md">
                 No checks found.
               </td>
             </tr>
           </tbody>
         </q-markup-table>
+
+        <!-- ⚡ Pagination Controls -->
+        <div class="row justify-between items-center q-pa-sm">
+          <div class="text-caption text-grey">
+            Showing page {{ currentPage }} of {{ totalPages }} ({{
+              filteredChecks.length
+            }}
+            total checks)
+          </div>
+          <q-pagination
+            v-model="currentPage"
+            :max="totalPages"
+            max-pages="8"
+            boundary-numbers
+            direction-links
+            color="primary"
+            size="sm"
+          />
+        </div>
       </q-card-section>
 
       <!-- Footer -->

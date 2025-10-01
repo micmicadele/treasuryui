@@ -41,8 +41,6 @@ export const useReportStore = defineStore(storeName, () => {
   };
   const searchRFV = async (empid, rfvnum) => {
     try {
-      console.log(rfvnum);
-
       const response = await api.post(`/treasury/search/${empid}/${rfvnum}`);
       console.log(response);
 
@@ -61,8 +59,6 @@ export const useReportStore = defineStore(storeName, () => {
   };
 
   const fetchAllData = async (empid, brCode, dateFrom, dateTo) => {
-    console.log(brCode, dateFrom, dateTo);
-
     try {
       const response = await api.post(`/treasury/alldata/`, {
         brCode: brCode || null,
@@ -86,8 +82,6 @@ export const useReportStore = defineStore(storeName, () => {
 
   const newRfv = async (brCode) => {
     try {
-      console.log("brCode");
-
       const response = await api.post(`/treasury/newrfv/${brCode}`);
       return response.data;
     } catch (error) {
@@ -135,8 +129,6 @@ export const useReportStore = defineStore(storeName, () => {
     }
   };
   const getBankDetails = async (brCode) => {
-    console.log(brCode);
-
     try {
       const response = await api.post(`/treasury/getBankDetails/${brCode}`);
       return response.data;
@@ -154,8 +146,6 @@ export const useReportStore = defineStore(storeName, () => {
   };
   const getCheckNumber = async (bankName, brcode) => {
     try {
-      console.log(bankName);
-
       const response = await api.post(`/treasury/getCheckNumber`, {
         bankName: bankName,
         brCode: brcode,
@@ -216,12 +206,13 @@ export const useReportStore = defineStore(storeName, () => {
       if (Array.isArray(data) && data.length > 0) {
         for (const rrf of data) {
           try {
-            const rrfData = {
-              rrf_number: rrf.rrfNum,
+            let rrfData = {
               refno: rrf.refno,
               branch_code: formData.brcode,
             };
-            console.log(rrfData);
+            if (formData.action === "POST") {
+              rrfData.rrf_number = rrf.rrfNum;
+            }
 
             const pdfResponse = await api.post(`/treasury/printrrf`, rrfData, {
               responseType: "blob",
