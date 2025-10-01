@@ -94,6 +94,8 @@ watchEffect(async () => {
         outlined
         clearable
         hide-selected
+        use-input
+        input-debounce="0"
         fill-input
         v-model="item.acctcode"
         :options="coa"
@@ -118,6 +120,10 @@ watchEffect(async () => {
       <q-select
         outlined
         clearable
+        hide-selected
+        use-input
+        input-debounce="0"
+        fill-input
         v-model="item.paidto"
         :options="taxpayers"
         option-label="label"

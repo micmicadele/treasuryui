@@ -114,6 +114,20 @@ export const payables = {
       component: () => import("pages/Payable/AL/ALPage.vue"),
     },
     {
+      path: "al/:brcode",
+      name: "treasury-route-al-dashboard",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "Advances Liquidation",
+        icon: "add_card",
+        title: "Advances Liquidation",
+        NavCode: "002-03",
+      },
+      component: () => import("pages/Payable/AL/ALPage.vue"),
+    },
+    {
       path: "al/:rfvnum/:brcode",
       name: "treasury-route-al-add",
       meta: {

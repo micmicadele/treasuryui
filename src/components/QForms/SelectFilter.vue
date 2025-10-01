@@ -29,6 +29,10 @@ const props = defineProps({
     type: Boolean,
     default: true,
   },
+  multiple: {
+    type: Boolean,
+    default: false,
+  },
   loading: {
     type: Boolean,
     default: false,
@@ -60,7 +64,44 @@ const setModel = (val) => {
 </script>
 <template>
   <q-select
-    v-if="required"
+    v-if="multiple"
+    outlined
+    :clearable="clearable"
+    :class="design"
+    :options="options"
+    :label="label"
+    v-model="model[key]"
+    :option-label="optionLabel"
+    :option-value="(row) => row"
+    :input-class="fontSize"
+    :popup-content-class="fontSize"
+    multiple
+    use-chips
+    emit-value
+    map-options
+    lazy-rules
+    @filter="filterFn"
+    @input-value="setModel"
+    :loading="loading"
+    :readonly="loading || readonly"
+    :rules="[
+      (val) =>
+        (val !== null && val !== undefined && val !== '') ||
+        `${label} is Required`,
+    ]"
+  >
+    <template v-if="icon != ''" v-slot:prepend>
+      <q-icon :name="icon" />
+    </template>
+
+    <template v-slot:no-option>
+      <q-item>
+        <q-item-section class="text-grey"> No results </q-item-section>
+      </q-item>
+    </template>
+  </q-select>
+  <q-select
+    v-else-if="required"
     outlined
     :clearable="clearable"
     :class="design"

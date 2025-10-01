@@ -87,7 +87,22 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
   const getTransmital = async () => {
     try {
       const { data } = await api.get(`${baseUrl}/transmit`);
-      return data;
+      if (data.length <= 0) return [];
+      return data.map((transmit) => {
+        return {
+          ...transmit,
+          label:
+            transmit.dvnumber +
+            " ~ " +
+            transmit.bank +
+            " ~ " +
+            transmit.brcode +
+            " ~ " +
+            transmit.checknumber +
+            " ~ " +
+            transmit.checkamount,
+        };
+      });
     } catch (e) {
       console.log(e);
       return [];

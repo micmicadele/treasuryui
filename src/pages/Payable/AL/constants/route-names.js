@@ -4,7 +4,12 @@ export const redirect = () => {
   const router = useRouter();
   const route = useRoute();
 
-  const dashboard_page = () => {
+  const dashboard_page = (brcode = null) => {
+    if (brcode)
+      return router.push({
+        name: "treasury-route-al-dashboard",
+        params: { brcode: brcode },
+      });
     return router.push({ name: "treasury-route-al" });
   };
 
