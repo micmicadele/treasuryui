@@ -169,3 +169,51 @@ export const form_column = [
     align: "left",
   },
 ];
+
+export const transmit_column = [
+  {
+    name: "branch",
+    required: true,
+    label: "Branch",
+    align: "left",
+    field: "brcode",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "dvnumber",
+    required: true,
+    label: "DV No.",
+    align: "left",
+    field: "dvnumber",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "bank",
+    required: true,
+    label: "Bank",
+    align: "left",
+    field: "bank",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "checknumber",
+    required: true,
+    label: "Check Number",
+    align: "left",
+    field: "checknumber",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "checkamount",
+    required: true,
+    label: "Amount",
+    align: "left",
+    field: "checkamount",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+];

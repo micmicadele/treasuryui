@@ -73,7 +73,7 @@ export const payables = {
     },
 
     {
-      path: "revolving-fund-voucher-edit",
+      path: "revolving-fund-voucher-edit/:rfvnum/:rfvdate/:brcode/",
       name: "treasury-route-revolving-fund-voucher-edit",
       props: true,
       meta: {
@@ -102,6 +102,20 @@ export const payables = {
     {
       path: "al",
       name: "treasury-route-al",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "Advances Liquidation",
+        icon: "add_card",
+        title: "Advances Liquidation",
+        NavCode: "002-03",
+      },
+      component: () => import("pages/Payable/AL/ALPage.vue"),
+    },
+    {
+      path: "al/:brcode",
+      name: "treasury-route-al-dashboard",
       meta: {
         role: "treasury",
         groupName: "Accounts Payable",

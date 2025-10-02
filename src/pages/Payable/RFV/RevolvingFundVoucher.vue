@@ -57,6 +57,7 @@ const getBranches = async () => {
 
 const handleAction = async (type) => {
   is_new.value = true;
+  is_check.value = false;
   dialog.show = true;
 
   dialog.action = () => {
@@ -285,7 +286,6 @@ onMounted(async () => {
               push
               label="Replenish RFV"
               icon="send"
-              color="primary"
               class="q-ml-sm"
               @click="handleAction('post')"
             />
@@ -309,24 +309,6 @@ onMounted(async () => {
             <!-- Filter Button -->
             <BaseTableFilter>
               <q-card style="min-width: 250px">
-                <!-- <q-card-actions align="right" class="q-pa-sm">
-                  <q-btn
-                    flat
-                    dense
-                    round
-                    color="red"
-                    icon="close"
-                    v-close-popup
-                  >
-                    <q-tooltip
-                      content-class="bg-grey-9 text-white"
-                      :offset="[5, 5]"
-                    >
-                      Close Filter
-                    </q-tooltip>
-                  </q-btn>
-                </q-card-actions> -->
-
                 <!-- Filter Content -->
                 <q-card-section class="q-gutter-sm">
                   <!-- Branch Code -->

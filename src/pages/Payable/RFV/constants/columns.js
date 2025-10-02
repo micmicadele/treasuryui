@@ -92,11 +92,11 @@ export const addColumns = [
     sortable: true,
   },
   {
-    name: "tax",
+    name: "atc_code",
     required: true,
     label: "ATC Code",
     align: /** @type {"left"} */ ("left"),
-    field: "tax",
+    field: "atc_code",
   },
   {
     name: "gross",
