@@ -8,6 +8,9 @@ import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { useQuasar } from "quasar";
 import VariousPayeePopup from "./components/VariousPayeePopup.vue";
 import AccountDetailsPopup from "./components/AccountDetailsPopup.vue";
+import { useDVStore } from "src/stores/Payables/DV/dv-store";
+import { useNotify } from "src/hooks/useNotify";
+import DocumentsPopup from "./components/DocumentsPopup.vue";
 
 const props = defineProps({
   details: Object,
@@ -17,23 +20,9 @@ const props = defineProps({
 const { details: formData, action } = toRefs(props);
 
 const { fetchLibrary } = useLibrariesStore();
+const { submitForm } = useDVStore();
+const { danger, success, warning } = useNotify();
 const $q = useQuasar();
-const formattedDate = ref("");
-
-const dialog = reactive({
-  show: false,
-  type: "",
-  brcode: formData.value.brcode,
-  dvnumber: formData.value.dvnumber,
-  data: { payees: [], accounts: [] },
-});
-
-const options = reactive({
-  branch: { main: [], dump: [] },
-  taxpayers: { main: [], dump: [] },
-  accounts: { main: [], dump: [] },
-  employees: { main: [], dump: [] },
-});
 
 const utility = reactive({
   loading: false,
@@ -49,6 +38,96 @@ const utility = reactive({
     debit: "",
     credit: "",
   },
+});
+
+const formattedDate = ref("");
+
+const dialog = reactive({
+  show: false,
+  type: "",
+  brcode: formData.value.brcode,
+  dvnumber: formData.value.dvnumber,
+  data: { payees: [], accounts: [] },
+});
+
+const saveAccountDetails = async () => {
+  try {
+    const res = await submitForm(
+      {
+        dvnumber: formData.value.dvnumber,
+        brcode: formData.value.brcode,
+        accounts: dialog.data.accounts,
+      },
+      "save-account-details"
+    );
+
+    const { data } = res;
+    formData.value.entries = data;
+    success("Account details successfully saved!");
+  } catch (e) {
+    console.log(e);
+    danger(e?.response?.data?.message || "Error saving account details!");
+  } finally {
+    return;
+  }
+};
+
+const extractData = async () => {
+  utility.loading = true;
+
+  let refNumber = "";
+
+  if (formData.value.certno != "") {
+    refNumber = formData.value.certno;
+  } else if (formData.value.rrfnumber != "") {
+    refNumber = formData.value.rrfnumber;
+  } else if (formData.value.rpcfnumber != "") {
+    refNumber = formData.value.rpcfnumber;
+  }
+
+  try {
+    const res = await submitForm(
+      {
+        brcode: formData.value.brcode,
+        refnumber: refNumber,
+        type: refDocDialog.type,
+      },
+      "fetch-reference-details"
+    );
+
+    const { data } = res;
+
+    if (data.length == 0) {
+      warning("No reference details found!");
+    } else {
+      //open dialog
+      refDocDialog.show = false;
+      formData.value.entries = data;
+      success("Reference details successfully extracted!");
+    }
+  } catch (e) {
+    console.log(e);
+    danger(e?.response?.data?.message || "Error fetching reference details!");
+  } finally {
+    utility.loading = false;
+  }
+  return;
+};
+
+const refDocDialog = reactive({
+  show: false,
+  type: "",
+  brcode: formData.value.brcode,
+  dvnumber: formData.value.dvnumber,
+  data: [],
+  action: extractData,
+});
+
+const options = reactive({
+  branch: { main: [], dump: [] },
+  taxpayers: { main: [], dump: [] },
+  accounts: { main: [], dump: [] },
+  employees: { main: [], dump: [] },
 });
 
 //for select filter
@@ -225,6 +304,80 @@ const confirmAction = (params, action) => {
   });
 };
 
+const consoAction = (params, action) => {
+  if (utility.datePeriod == "") {
+    warning("Please select a date period first to proceed.");
+    return;
+  }
+
+  $q.dialog({
+    title: params,
+    message: "Choose your option:",
+    options: {
+      type: "radio",
+      model: "none",
+      items: [
+        { label: "Salaries & Wages", value: "salaries" },
+        { label: "13th Month", value: "13th" },
+        { label: "Bonus", value: "bonus" },
+      ],
+    },
+    cancel: true,
+    persistent: true,
+  }).onOk((data) => {
+    const extractParams = {
+      type: action,
+      subtype: data,
+      brcode: formData.value.brcode,
+      datePeriods: {
+        from: utility.datefrom,
+        to: utility.dateto,
+      },
+    };
+
+    console.log(extractParams);
+  });
+
+  return;
+};
+
+const fetchReference = async (reference, transType) => {
+  console.log(reference, transType);
+  if (!reference || reference == "") {
+    return;
+  }
+
+  utility.loading = true;
+
+  try {
+    const res = await submitForm(
+      {
+        brcode: formData.value.brcode,
+        dvnumber: formData.value.dvnumber,
+        refnumber: reference,
+        type: transType,
+      },
+      "fetch-reference"
+    );
+
+    const { data } = res;
+
+    if (data.length == 0) {
+      warning("No reference details found!");
+    } else {
+      //open dialog
+      refDocDialog.data = data;
+      refDocDialog.show = true;
+      refDocDialog.type = transType;
+    }
+  } catch (e) {
+    danger(e?.response?.data?.message || "Error fetching reference details!");
+  } finally {
+    utility.loading = false;
+  }
+  return;
+};
+
 //change value of payee to VARIOUS and tin to xxx if various payees are defined, on dialog.data.entries
 watch(
   () => [dialog.data.payees],
@@ -260,6 +413,8 @@ watch(
     }
   }
 );
+
+//if
 
 onMounted(() => {
   fetch();
@@ -358,6 +513,7 @@ onMounted(() => {
               () => {
                 dialog.show = true;
                 dialog.type = 'payee';
+                dialog.action = null;
               }
             "
             color="blue"
@@ -405,8 +561,25 @@ onMounted(() => {
         outlined
         class="col-xs-12 col-md-4 q-pa-md"
         label="Due Date"
+        readonly
         v-model="formData.duedate"
-      />
+      >
+        <template v-slot:append>
+          <q-icon name="event" class="cursor-pointer">
+            <q-popup-proxy
+              cover
+              transition-show="scale"
+              transition-hide="scale"
+            >
+              <q-date v-model="formData.duedate" mask="YYYY-MM-DD">
+                <div class="row items-center justify-end">
+                  <q-btn v-close-popup label="Close" color="primary" flat />
+                </div>
+              </q-date>
+            </q-popup-proxy>
+          </q-icon>
+        </template>
+      </q-input>
 
       <q-input
         outlined
@@ -487,6 +660,7 @@ onMounted(() => {
         class="col-xs-12 col-md-2"
         label="Payroll"
         color="primary"
+        @click="consoAction('Extract Payroll Data', 'payroll')"
         icon="payments"
       />
       <q-btn
@@ -495,6 +669,7 @@ onMounted(() => {
         class="col-xs-12 col-md-2"
         label="Consolidated"
         icon="list"
+        @click="consoAction('Extract Consolidated Data', 'consolidated')"
         color="secondary"
       />
       <q-btn
@@ -503,6 +678,7 @@ onMounted(() => {
         class="col-xs-12 col-md-2"
         icon="handshake"
         label="KTF"
+        @click="consoAction('Extract KTF Data', 'ktf')"
         color="teal"
       />
 
@@ -519,6 +695,7 @@ onMounted(() => {
           <q-btn
             icon="search"
             dense
+            @click="fetchReference(formData.rpcfnumber, 'rpcf')"
             color="primary"
             name="search"
             class="cursor-pointer"
@@ -538,6 +715,7 @@ onMounted(() => {
           <q-btn
             icon="search"
             dense
+            @click="fetchReference(formData.rrfnumber, 'rrf')"
             color="primary"
             name="search"
             class="cursor-pointer"
@@ -557,6 +735,7 @@ onMounted(() => {
           <q-btn
             icon="search"
             dense
+            @click="fetchReference(formData.certno, 'cfp')"
             color="primary"
             name="search"
             class="cursor-pointer"
@@ -580,6 +759,7 @@ onMounted(() => {
         () => {
           dialog.show = true;
           dialog.type = 'account';
+          dialog.action = saveAccountDetails;
         }
       "
     >
@@ -835,5 +1015,6 @@ onMounted(() => {
     :payees="options.taxpayers['main']"
     :accounts="options.accounts['main']"
   />
+  <DocumentsPopup :dialog="refDocDialog" />
   <LoadingComponent :isSubmitting="utility.loading" />
 </template>

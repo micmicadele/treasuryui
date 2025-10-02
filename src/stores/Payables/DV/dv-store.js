@@ -118,6 +118,15 @@ export const useDVStore = defineStore(storeName, () => {
       case "save-various-payee":
         route = "transactions/save-various-payees";
         break;
+      case "save-account-details":
+        route = "transactions/save-detailed-accounts";
+        break;
+      case "fetch-reference":
+        route = "utilities/fetch-reference";
+        break;
+      case "fetch-reference-details":
+        route = "utilities/fetch-reference-details";
+        break;
     }
 
     const response = await api.post(`${baseURL}/${route}`, formData);
