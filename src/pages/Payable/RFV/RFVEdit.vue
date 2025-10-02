@@ -22,9 +22,9 @@ const rfvDetails = reactive({});
 
 const fetchDetails = async () => {
   loading.value = true;
-  const rfvnumber = route.query.rfvnum;
-  const rfvdate = route.query.rfvdate;
-  const brcode = route.query.brcode;
+  const rfvnumber = route.params.rfvnum;
+  const rfvdate = route.params.rfvdate;
+  const brcode = route.params.brcode;
 
   try {
     const response = await reportStore.fetchRowData({

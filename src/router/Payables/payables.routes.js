@@ -73,7 +73,7 @@ export const payables = {
     },
 
     {
-      path: "revolving-fund-voucher-edit",
+      path: "revolving-fund-voucher-edit/:rfvnum/:rfvdate/:brcode/",
       name: "treasury-route-revolving-fund-voucher-edit",
       props: true,
       meta: {
