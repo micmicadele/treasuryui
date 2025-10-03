@@ -10,8 +10,10 @@ import LoadingComponent from "src/components/LoadingComponent.vue";
 import { redirect } from "./constants/route-name";
 import SelectDialog from "./components/SelectDialog.vue";
 import ChecksDialog from "./components/ChecksDialog.vue";
+import SelectCheckDialog from "./components/SelectCheckDialog.vue";
 import { useLink } from "vue-router";
 import moment from "moment";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 
 const $q = useQuasar();
 const authStore = useAuthStore();
@@ -21,7 +23,7 @@ const alNumber = ref("");
 const rrfNumber = ref("");
 const reportStore = useReportStore();
 const branches = ref([]);
-
+const checkDetails = ref([]);
 const today = moment().format("YYYY-MM-DD");
 const dumpBr = ref([]);
 const brCodeError = ref(false);
@@ -37,7 +39,9 @@ const routeTo = redirect();
 const empid = ref("");
 const is_new = ref(false);
 const is_check = ref(false);
+const is_select_check = ref(false);
 const checks = ref([]);
+const { fetchLibrary } = useLibrariesStore();
 const dialog = reactive({
   show: false,
   title: "Select Branch",
@@ -46,6 +50,16 @@ const dialog = reactive({
   selected: null,
   uid: null,
 });
+
+const selectCheckDialog = reactive({
+  show: false,
+  title: "Select Branch",
+  branch_selection: true,
+  action: null,
+  selected: null,
+  uid: null,
+});
+
 const getBranches = async () => {
   const current_user = await authStore.getSessionStorage();
   empid.value = current_user.EmpId;
@@ -54,7 +68,14 @@ const getBranches = async () => {
   branches.value = dumpBr.value = await authStore.fetchBranchAccess();
   return response;
 };
+const handleCheck = async () => {
+  is_select_check.value = true;
+  is_check.value = false;
+  selectCheckDialog.show = true;
 
+  dialog.show = false;
+  is_new.value = false;
+};
 const handleAction = async (type) => {
   is_new.value = true;
   is_check.value = false;
@@ -280,15 +301,21 @@ onMounted(async () => {
                 Add New Revolving Fund Voucher
               </q-tooltip>
             </q-btn>
-
+            <q-btn-group push class="q-mx-sm">
+              <q-btn
+                push
+                label="Replenish RFV"
+                icon="send"
+                @click="handleAction('post')"
+              />
+              <q-btn
+                push
+                label="RFV Check"
+                icon="list_alt"
+                @click="handleCheck()"
+              />
+            </q-btn-group>
             <!-- Normal space using q-ml-sm -->
-            <q-btn
-              push
-              label="Replenish RFV"
-              icon="send"
-              class="q-ml-sm"
-              @click="handleAction('post')"
-            />
           </div>
           <!-- Right: Search + Filter -->
           <div class="row items-center q-gutter-sm">
@@ -410,5 +437,10 @@ onMounted(async () => {
     <LoadingComponent :isSubmitting="loadingForm" />
     <SelectDialog :dialog="dialog" :options="branches" v-if="is_new" />
     <ChecksDialog :dialog="dialog" :checks="checks" v-if="is_check" />
+    <SelectCheckDialog
+      :dialog="selectCheckDialog"
+      :options="branches"
+      v-if="is_select_check"
+    />
   </PageContainer>
 </template>
