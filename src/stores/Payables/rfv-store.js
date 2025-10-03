@@ -204,14 +204,21 @@ export const useReportStore = defineStore(storeName, () => {
     try {
       const { data } = await api.post(`/treasury/handleRFV`, formData);
       if (Array.isArray(data) && data.length > 0) {
-        for (const rrf of data) {
-          try {
+        try {
+          const { data } = await api.post(`/treasury/handleRFV`, formData);
+
+          if (Array.isArray(data) && data.length > 0) {
+            // since all RFVs now share the same RRF number, just take the first one
+            const rrf = data[0];
+
             let rrfData = {
-              refno: rrf.refno,
               branch_code: formData.brcode,
+              type: formData.type,
+              rrf_number: rrf.rrfNum,
             };
-            if (formData.action === "POST") {
-              rrfData.rrf_number = rrf.rrfNum;
+
+            if (formData.type === "VIEW") {
+              rrfData.refno = rrf.refno;
             }
 
             const pdfResponse = await api.post(`/treasury/printrrf`, rrfData, {
@@ -228,9 +235,11 @@ export const useReportStore = defineStore(storeName, () => {
               "_blank",
               "width=1250,height=500,top=100,left=150"
             );
-          } catch (pdfError) {
-            console.error(`Error opening PDF for RRF ${rrf.rrfNum}:`, pdfError);
           }
+
+          return data;
+        } catch (error) {
+          handleApiError(error, formData.type, formData.type);
         }
       }
 
@@ -239,7 +248,15 @@ export const useReportStore = defineStore(storeName, () => {
       handleApiError(error, formData.type, formData.type);
     }
   };
+  const cancelCheck = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/cancelCheck`, formData);
 
+      return response;
+    } catch (error) {
+      handleApiError(error);
+    }
+  };
   return {
     searchRFV,
     getAccountDetials,
@@ -259,5 +276,6 @@ export const useReportStore = defineStore(storeName, () => {
     replenishRFV,
     fetchAccount,
     handleRFV,
+    cancelCheck,
   };
 });
