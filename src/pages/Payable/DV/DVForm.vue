@@ -305,7 +305,7 @@ const confirmAction = (params, action) => {
 };
 
 const consoAction = (params, action) => {
-  if (utility.datePeriod == "") {
+  if (utility.datefrom == "" || utility.dateto == "") {
     warning("Please select a date period first to proceed.");
     return;
   }
@@ -342,7 +342,6 @@ const consoAction = (params, action) => {
 };
 
 const fetchReference = async (reference, transType) => {
-  console.log(reference, transType);
   if (!reference || reference == "") {
     return;
   }
@@ -688,6 +687,7 @@ onMounted(() => {
         :disable="formData.rrfnumber != '' || formData.certno != ''"
         class="col-12 q-px-md"
         label="RPCF No."
+        @blur="fetchReference(formData.rpcfnumber, 'rpcf')"
         v-model="formData.rpcfnumber"
         hint="For multiple PCV replenishment, please separate by comma."
       >
@@ -708,6 +708,7 @@ onMounted(() => {
         :disable="formData.certno != '' || formData.rpcfnumber != ''"
         class="col-12 q-px-md"
         label="RRF No."
+        @blur="fetchReference(formData.rrfnumber, 'rrf')"
         v-model="formData.rrfnumber"
         hint="For multiple RFV replenishment, please separate by comma."
       >
@@ -729,6 +730,7 @@ onMounted(() => {
         class="col-12 q-px-md"
         label="Certification No."
         v-model="formData.certno"
+        @blur="fetchReference(formData.certno, 'cfp')"
         hint="For multiple certifications, please separate by comma."
       >
         <template v-slot:append>
