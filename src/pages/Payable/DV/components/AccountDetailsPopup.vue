@@ -244,10 +244,46 @@ const confirmAction = (params, action) => {
         break;
       case "close":
         dialog.value.show = false;
-
         break;
+      case "save":
+        saveDetails();
+        break;
+      default:
     }
   });
+};
+
+const saveDetails = async () => {
+  utility.loading = true;
+  if (dialog.value.data.accounts.length == 0) {
+    danger("No account entries to save.");
+    return;
+  }
+
+  if (
+    dialog.value.data.accounts.reduce(
+      (a, b) => parseFloat(a) + parseFloat(b.debit),
+      0
+    ) !==
+    dialog.value.data.accounts.reduce(
+      (a, b) => parseFloat(a) + parseFloat(b.credit),
+      0
+    )
+  ) {
+    danger("The total debit and credit must be equal.");
+    return;
+  }
+
+  try {
+    await dialog.value.action();
+  } catch (e) {
+    danger("An error occurred while saving the details.");
+    return;
+  }
+
+  //
+  utility.loading = false;
+  dialog.value.show = false;
 };
 
 const clearForm = () => {
@@ -439,14 +475,14 @@ const clearForm = () => {
             </template>
           </q-table>
 
-          <!-- <div align="right">
+          <div align="right">
             <q-btn
               icon="save"
               label="Save Changes"
               color="primary"
               @click="confirmAction({}, 'save')"
             />
-          </div> -->
+          </div>
         </CardContainer>
       </q-card-section>
     </q-card>

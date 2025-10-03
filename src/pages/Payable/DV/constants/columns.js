@@ -1,5 +1,9 @@
-import { makeDateFirstMonth } from "src/hooks/useDateFormat";
+import {
+  makeDateFirstMonth,
+  makeDateReadableShort,
+} from "src/hooks/useDateFormat";
 import { formatNumber } from "src/hooks/useDataManipulation";
+import { format } from "quasar";
 export const bal_columns = [
   {
     name: "dvnumber",
@@ -363,6 +367,133 @@ export const accountDetails_column = [
     label: "Action",
     align: "center",
     field: "action",
+    sortable: false,
+  },
+];
+
+// Dialog Ref
+export const referenceRFV_columns = [
+  {
+    name: "rfvdate",
+    required: true,
+    label: "RFV Date",
+    align: "left",
+    field: "rfvdate",
+    sortable: false,
+    format: (val) => `${makeDateReadableShort(val)}`,
+  },
+  {
+    name: "rrfnum",
+    required: true,
+    label: "RRF #",
+    align: "left",
+    field: "rrfnum",
+    sortable: false,
+  },
+  {
+    name: "rfvnum",
+    required: true,
+    label: "RFV #",
+    align: "left",
+    field: "rfvnum",
+    sortable: false,
+  },
+  {
+    name: "recipient",
+    required: true,
+    label: "Payee",
+    align: "left",
+    field: "recipient",
+    sortable: false,
+  },
+  {
+    name: "rfvamount",
+    required: true,
+    label: "Amount",
+    align: "right",
+    field: "rfvamount",
+    sortable: false,
+    format: (val) => `${val != 0 ? formatNumber(val) : "-"}`,
+  },
+];
+
+export const referenceRPCF_columns = [
+  {
+    name: "pcvdate",
+    required: true,
+    label: "PCV Date",
+    align: "left",
+    field: "pcvdate",
+    sortable: false,
+    format: (val) => `${makeDateReadableShort(val)}`,
+  },
+  {
+    name: "rrfnum",
+    required: true,
+    label: "RRF #",
+    align: "left",
+    field: "rrfnum",
+    sortable: false,
+  },
+  {
+    name: "pcvnum",
+    required: true,
+    label: "PCV #",
+    align: "left",
+    field: "pcvnum",
+    sortable: false,
+  },
+  {
+    name: "recipient",
+    required: true,
+    label: "Payee",
+    align: "left",
+    field: "recipient",
+    sortable: false,
+  },
+  {
+    name: "pcvamount",
+    required: true,
+    label: "Amount",
+    align: "right",
+    field: "pcvamount",
+    sortable: false,
+    format: (val) => `${val != 0 ? formatNumber(val) : "-"}`,
+  },
+];
+
+export const referenceCERT_columns = [
+  {
+    name: "CertDate",
+    required: true,
+    label: "Certificate Date",
+    align: "left",
+    field: "CertDate",
+    sortable: false,
+    format: (val) => `${makeDateReadableShort(val)}`,
+  },
+  {
+    name: "CertNumber",
+    required: true,
+    label: "Certificate #",
+    align: "left",
+    field: "CertNumber",
+    sortable: false,
+  },
+  {
+    name: "Supplier",
+    required: true,
+    label: "Supplier",
+    align: "left",
+    field: "Supplier",
+    sortable: false,
+  },
+  {
+    name: "TIN",
+    required: true,
+    label: "TIN",
+    align: "left",
+    field: "TIN",
     sortable: false,
   },
 ];
