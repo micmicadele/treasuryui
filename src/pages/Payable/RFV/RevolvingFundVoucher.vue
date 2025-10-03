@@ -72,7 +72,6 @@ const handleCheck = async () => {
   is_select_check.value = true;
   is_check.value = false;
   selectCheckDialog.show = true;
-
   dialog.show = false;
   is_new.value = false;
 };

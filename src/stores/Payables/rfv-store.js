@@ -257,6 +257,34 @@ export const useReportStore = defineStore(storeName, () => {
       handleApiError(error);
     }
   };
+
+  const printCheck = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/printCheck`, formData);
+
+      return response;
+    } catch (error) {
+      handleApiError(error);
+    }
+  };
+
+  const releaseCheck = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/releaseCheck`, formData);
+
+      return response;
+    } catch (error) {
+      handleApiError(error);
+    }
+  };
+  const getCheckOptions = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/CheckOptions`, formData);
+      return response.data;
+    } catch (error) {
+      handleApiError(error);
+    }
+  };
   return {
     searchRFV,
     getAccountDetials,
@@ -277,5 +305,8 @@ export const useReportStore = defineStore(storeName, () => {
     fetchAccount,
     handleRFV,
     cancelCheck,
+    printCheck,
+    releaseCheck,
+    getCheckOptions,
   };
 });
