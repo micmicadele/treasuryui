@@ -1,0 +1,20 @@
+import { useRouter } from "vue-router";
+
+export const redirect = () => {
+  const router = useRouter();
+
+  const dashboard_page = () => {
+    return router.push({
+      name: "treasury-route-branch-official-receipt-dashboard",
+    });
+  };
+
+  const edit_page = (brcode, ornumber, id) => {
+    return router.push({
+      name: "treasury-route-branch-official-receipt-edit",
+      //trim values but retain their original type
+      params: { id: id, brcode: brcode, ornumber: ornumber.trim() },
+    });
+  };
+  return { dashboard_page, edit_page };
+};
