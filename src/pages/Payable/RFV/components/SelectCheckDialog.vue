@@ -6,6 +6,7 @@ import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { useReportStore } from "src/stores/Payables/rfv-store";
 import { useQuasar } from "quasar";
 import useAuthStore from "src/stores/auth-user/auth-store";
+import LoadingComponent from "src/components/LoadingComponent.vue";
 
 const props = defineProps({
   dialog: Object,
@@ -13,8 +14,10 @@ const props = defineProps({
 });
 const bankDetails = ref([]);
 const reportStore = useReportStore();
+const checkOptions = ref([]);
 const checkNumber = ref("");
 const bankName = ref("");
+const loadingForm = ref(false);
 const authStore = useAuthStore();
 const currentUser = authStore.getSessionStorage();
 const { dialog, options } = toRefs(props);
@@ -40,6 +43,18 @@ const getBankDetails = async () => {
     return [];
   }
 };
+const getCheckOptions = async (formData) => {
+  try {
+    const response = await reportStore.getCheckOptions(formData);
+    console.log(response);
+
+    checkOptions.value = response;
+    return;
+  } catch (error) {
+    checkOptions.value = [];
+    return;
+  }
+};
 
 const handleAction = async (type) => {
   if (!bankName.value) {
@@ -62,37 +77,65 @@ const handleAction = async (type) => {
       },
     }).onOk(async () => {
       switch (type) {
-        case "CANCEL":
-          loadingForm.value = true;
-          cancelCheck();
-
-          loadingForm.value = false;
-          break;
-        case "PRINT":
-          loadingForm.value = true;
-
-          loadingForm.value = false;
-          break;
-        case "RELEASE":
-          loadingForm.value = true;
-          break;
         case "NEW":
+          break;
+
+        default:
+          loadingForm.value = true;
+          handleCheck(type);
+
+          loadingForm.value = false;
           break;
       }
     });
   }
 };
-
-const cancelCheck = async () => {
+const handleCheck = async (type) => {
   let formData = {
     bankName: bankName.value,
     checkNumber: checkNumber.value,
     brcode: dialog.value.selected,
     empid: currentUser?.EmpId,
   };
-  const response = await reportStore.cancelCheck(formData);
+
+  let response;
+
+  switch (type) {
+    case "CANCEL":
+      response = await reportStore.cancelCheck(formData);
+      break;
+    case "PRINT":
+      response = await reportStore.printCheck(formData);
+      break;
+    case "RELEASE":
+      response = await reportStore.releaseCheck(formData);
+      break;
+  }
+
+  if (response.status == 200) {
+    $q.notify({
+      type: "positive",
+      message: response.data.message,
+      position: "bottom",
+    });
+  }
   return response;
 };
+
+watch(
+  () => bankName.value,
+  async (newVal) => {
+    let formData = {
+      bankName: newVal,
+      brcode: dialog.value.selected,
+    };
+    if (newVal != null && newVal != "") {
+      getCheckOptions(formData);
+    } else {
+      checkOptions.value = [];
+    }
+  }
+);
 watch(
   () => dialog.value.selected,
   async (newVal) => {
@@ -171,6 +214,7 @@ watch(
           class="col-xs-12 col-md-6 q-px-sm text-h5 q-py-md"
           label="Check Number"
           input-class="text-center"
+          :options="checkOptions"
           v-model="checkNumber"
         />
 
@@ -213,6 +257,7 @@ watch(
           />
         </q-card-actions>
       </div>
+      <LoadingComponent :isSubmitting="loadingForm" />
     </CardContainer>
   </q-dialog>
 </template>
