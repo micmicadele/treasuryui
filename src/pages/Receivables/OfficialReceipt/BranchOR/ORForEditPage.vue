@@ -56,7 +56,7 @@ const cancelOR = async () => {
     success(response?.data?.message || "OR cancelled successfully.");
     getOR();
   } catch (error) {
-    danger("Failed to cancel OR");
+    danger(error?.response?.data?.message || "Failed to cancel OR");
   }
 
   utility.loading = false;
@@ -143,7 +143,6 @@ onMounted(() => {
       <template v-slot:body-cell-action="props">
         <q-td align="center">
           <q-btn
-            v-if="props.row.Type === 'edit'"
             color="black"
             icon="edit"
             dense
@@ -155,7 +154,6 @@ onMounted(() => {
             </q-tooltip>
           </q-btn>
           <q-btn
-            v-if="props.row.Type === 'cancel'"
             color="black"
             icon="cancel"
             dense
