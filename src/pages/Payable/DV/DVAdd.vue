@@ -10,9 +10,10 @@ import { useNotify } from "src/hooks/useNotify";
 import { useRouter } from "vue-router";
 import { useDVStore } from "src/stores/Payables/DV/dv-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
+import { printPopUp } from "src/hooks/printUtility";
 
 const { dashboard_page } = redirect();
-const { fetchData } = useDVStore();
+const { fetchData, submitForm, printReport } = useDVStore();
 const authStore = useAuthStore();
 const user = authStore.getSessionStorage();
 const { danger, success, warning } = useNotify();
@@ -28,7 +29,7 @@ const details = reactive({
   dvdate: moment().format("YYYY-MM-DD"),
   payee: "",
   tin: "",
-  terms: "",
+  terms: ".",
   duedate: "",
   particulars: "",
   refnumber: "",
@@ -48,8 +49,8 @@ const details = reactive({
   auditedby: "",
   recommendapp: "",
   approvedby: "",
-  encoded: "",
-  edited: "",
+  encoded: `${user?.EmpId}-${moment().format("YYYYMMDDHHmmss")}`,
+  edited: ``,
   jvnumber: "",
   jvbrcode: "",
   paidamount: 0,
@@ -82,11 +83,55 @@ const prepareForm = async () => {
       }
     });
   } catch (e) {
-    console.log(e);
     danger(`${e?.response?.data?.message || "Something went wrong"}`);
   } finally {
     loading.value = false;
   }
+  return;
+};
+
+const saveForm = async () => {
+  loading.value = true;
+  try {
+    const res = await submitForm({ ...details }, "save-dv");
+
+    //print
+    const reports = ["2307", "dv", "dv-detail"];
+
+    try {
+      loading.value = true;
+      reports.forEach(async (report) => {
+        if (report === "2307" && details.vatable === 0) {
+          return;
+        }
+
+        const printRes = await printReport(
+          {
+            brcode: details.brcode,
+            dvnumber: res.data.dvnumber,
+          },
+          report
+        );
+
+        printPopUp(
+          `${report}-#${res.data.dvnumber}|${details.brcode}`,
+          printRes
+        );
+      });
+    } catch (e) {
+      warning("Something went wrong while printing the report.");
+    } finally {
+      loading.value = false;
+    }
+
+    success(res?.data?.message || "DV Successfully saved.");
+  } catch (e) {
+    danger(`${e?.response?.data?.message || "Something went wrong"}`);
+  } finally {
+    loading.value = false;
+  }
+
+  // window.location.reload();
   return;
 };
 
@@ -111,7 +156,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <DVForm :details="details" />
+    <DVForm :details="details" :action="saveForm" />
 
     <LoadingComponent :isSubmitting="loading" />
   </PageWrapper>

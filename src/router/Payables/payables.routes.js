@@ -192,9 +192,8 @@ export const payables = {
       },
       component: () => import("pages/Payable/DV/DVAdd.vue"),
     },
-
     {
-      path: "disbursement-voucher/edit",
+      path: "disbursement-voucher/edit/:dvnumber/:brcode",
       name: "treasury-route-dv-edit",
       meta: {
         // requiresAuth: true,

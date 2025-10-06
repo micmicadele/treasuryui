@@ -17,10 +17,10 @@ const props = defineProps({
   action: Function,
 });
 
-const { details: formData, action } = toRefs(props);
+const { details: formData, action: saveForm } = toRefs(props);
 
 const { fetchLibrary } = useLibrariesStore();
-const { submitForm } = useDVStore();
+const { submitForm, fetchData } = useDVStore();
 const { danger, success, warning } = useNotify();
 const $q = useQuasar();
 
@@ -97,16 +97,19 @@ const extractData = async () => {
 
     const { data } = res;
 
-    if (data.length == 0) {
+    if (data.entries.length == 0) {
       warning("No reference details found!");
     } else {
       //open dialog
       refDocDialog.show = false;
-      formData.value.entries = data;
+      Object.keys(data).forEach((key) => {
+        if (formData.value.hasOwnProperty(key)) {
+          formData.value[key] = data[key];
+        }
+      });
       success("Reference details successfully extracted!");
     }
   } catch (e) {
-    console.log(e);
     danger(e?.response?.data?.message || "Error fetching reference details!");
   } finally {
     utility.loading = false;
@@ -300,6 +303,9 @@ const confirmAction = (params, action) => {
       case "add":
         manipulateEntry(params, "add");
         break;
+      case "save":
+        saveForm.value();
+        break;
     }
   });
 };
@@ -324,18 +330,28 @@ const consoAction = (params, action) => {
     },
     cancel: true,
     persistent: true,
-  }).onOk((data) => {
+  }).onOk(async (data) => {
     const extractParams = {
+      dvnumber: formData.value.dvnumber,
+      brcode: formData.value.brcode,
+      from: utility.datefrom,
+      to: utility.dateto,
       type: action,
       subtype: data,
-      brcode: formData.value.brcode,
-      datePeriods: {
-        from: utility.datefrom,
-        to: utility.dateto,
-      },
     };
+    utility.loading = true;
+    try {
+      const res = await fetchData(extractParams, "util-fetch-consolidated");
 
-    console.log(extractParams);
+      Object.keys(res.data).forEach((key) => {
+        formData.value[key] = res.data[key];
+      });
+      success("Consolidated data successfully extracted!");
+    } catch (e) {
+      danger(e?.response?.data?.message || "Error fetching consolidated data!");
+    } finally {
+      utility.loading = false;
+    }
   });
 
   return;
@@ -382,10 +398,10 @@ watch(
   () => [dialog.data.payees],
   () => {
     if (dialog.data.payees && dialog.data.payees.length > 0) {
-      formData.value.payto = "VARIOUS";
+      formData.value.payee = "VARIOUS";
       formData.value.tin = "xxx";
     } else {
-      formData.value.payto = null;
+      formData.value.payee = null;
       formData.value.tin = "";
     }
   },
@@ -401,6 +417,8 @@ watch(
         formattedDate.value = newVal.from + " - " + newVal.to;
 
         utility.datefrom = newVal.from;
+        formData.value.payfrom = newVal.from;
+        formData.value.payto = newVal.to;
         utility.dateto = newVal.to;
         return;
       }
@@ -408,13 +426,14 @@ watch(
       //non obj
       formattedDate.value = newVal;
       utility.datefrom = newVal;
+      formData.value.payfrom = newVal;
+      formData.value.payto = newVal;
       utility.dateto = newVal;
     }
   }
 );
 
 //if
-
 onMounted(() => {
   fetch();
 });
@@ -452,7 +471,7 @@ onMounted(() => {
         "
         :options="options.branch['main']"
         option-label="BrLoc"
-        option-value="BrCode"
+        option-value="BrLoc"
         emit-value
         map-options
         label="Transmit DV"
@@ -484,7 +503,7 @@ onMounted(() => {
         fill-input
         hide-selected
         class="col-xs-12 col-md-4 q-pa-md"
-        v-model="formData.payto"
+        v-model="formData.payee"
         use-input
         @filter="
           (val, update, abort) =>
@@ -663,6 +682,7 @@ onMounted(() => {
         icon="payments"
       />
       <q-btn
+        disable
         push
         dense
         class="col-xs-12 col-md-2"
@@ -672,6 +692,7 @@ onMounted(() => {
         color="secondary"
       />
       <q-btn
+        disable
         push
         dense
         class="col-xs-12 col-md-2"
@@ -894,6 +915,7 @@ onMounted(() => {
         outlined
         clearable
         fill-input
+        readonly
         hide-selected
         class="col-xs-12 col-md-4 q-pa-md"
         v-model="formData.preparedby"
@@ -1001,7 +1023,7 @@ onMounted(() => {
         label="Save"
         icon="save"
         color="primary"
-        @click="() => console.log(formData)"
+        @click="confirmAction({}, 'save')"
       />
     </div>
   </CardContainer>
