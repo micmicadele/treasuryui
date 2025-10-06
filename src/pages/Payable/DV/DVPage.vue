@@ -273,7 +273,7 @@ onMounted(() => {
             icon="edit"
           />
 
-          <!-- learning -->
+          <!-- popup for pro forma entry -->
           <q-btn
             push
             label="Pro Forma Entry (Utilities)"
@@ -432,8 +432,6 @@ onMounted(() => {
       </template>
     </q-table>
 
-    <CFPPopup :dialog="dialog" v-if="dialog.type == 'cfp'" />
-    <ProFormaPopup :dialog="dialog" v-if="dialog.type == 'proforma'" />
     <SelectDialog
       :dialog="dialog"
       :options="{
@@ -443,6 +441,9 @@ onMounted(() => {
       }"
       v-if="dialog.type == 'new-dv'"
     />
+    <CFPPopup :dialog="dialog" v-if="dialog.type == 'cfp'" />
+    <ProFormaPopup :dialog="dialog" v-if="dialog.type == 'proforma'" />
+
     <LoadingComponent :isSubmitting="utility.loading" />
   </PageWrapper>
 </template>
