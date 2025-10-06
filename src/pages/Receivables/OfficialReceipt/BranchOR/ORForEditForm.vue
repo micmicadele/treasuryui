@@ -252,14 +252,12 @@ const confirmSubmission = () => {
           label="Cash"
           outlined
           v-model="details.Amount"
-          readonly
         />
         <q-input
           class="col-xs-12 col-md-2 q-pa-sm"
           label="Card"
           outlined
           v-model="details.CARDAMOUNT"
-          readonly
         />
 
         <q-input
@@ -267,7 +265,6 @@ const confirmSubmission = () => {
           label="Check"
           type="number"
           v-model="details.ChkAmount"
-          readonly
           outlined
         />
 

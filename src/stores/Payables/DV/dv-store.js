@@ -86,6 +86,9 @@ export const useDVStore = defineStore(storeName, () => {
       case "util-fetch-cfp":
         route = "transactions/fetch-info-from-cfp";
         break;
+      case "util-fetch-consolidated":
+        route = "utilities/fetch-consolidation-details";
+        break;
     }
 
     const response = await api.post(`${baseURL}/${route}`, formData);
