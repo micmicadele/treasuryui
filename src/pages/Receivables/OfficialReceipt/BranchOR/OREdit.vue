@@ -95,14 +95,13 @@ const saveORDetails = async () => {
   }
 
   //check if debit and credit are balanced
-  const totalDebit = details.entries.reduce(
-    (sum, entry) => sum + parseFloat(entry.debit || 0),
-    0
-  );
-  const totalCredit = details.entries.reduce(
-    (sum, entry) => sum + parseFloat(entry.credit || 0),
-    0
-  );
+  const totalDebit = details.entries
+    .reduce((sum, acc) => sum + (acc.debit ? parseFloat(acc.debit) : 0), 0)
+    .toFixed(2);
+
+  const totalCredit = details.entries
+    .reduce((sum, acc) => sum + (acc.credit ? parseFloat(acc.credit) : 0), 0)
+    .toFixed(2);
 
   if (totalDebit !== totalCredit) {
     warning("The total debit and credit must be equal.");
