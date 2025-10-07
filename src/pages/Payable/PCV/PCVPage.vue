@@ -202,6 +202,7 @@ const prePostAndPrint = async () => {
 
 const postAndPrintRRF = async (brcode, id) => {
   utility.loading = true;
+
   let post_type = `post-2`;
   let print_type = `print-2`;
 
@@ -537,7 +538,7 @@ onMounted(async () => {
             icon="edit"
             align="center"
             class="q-mx-xs"
-            :disable="props.row.posted != 0 && props.row.cancelled != 0"
+            :disable="props.row.posted != 0 || props.row.cancelled != 0"
             @click="confirmAction(`edit`, props.row.brcode, props.row.pcvnum)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
@@ -567,43 +568,14 @@ onMounted(async () => {
             </q-tooltip>
           </q-btn>
 
-          <q-btn-dropdown class="q-ml-xs" flat dense color="dark" icon="print">
-            <!-- RRF -->
-            <q-list>
-              <q-item
-                clickable
-                v-close-popup
-                :disable="
-                  (props.row.posted == 0 && props.row.rrfnum == 0) ||
-                  props.row.cancelled == 1
-                "
-                @click="
-                  confirmAction(`print-rrf`, props.row.brcode, props.row.rrfnum)
-                "
-              >
-                <q-item-section avatar>
-                  <q-avatar
-                    icon="adf_scanner"
-                    color="primary"
-                    text-color="white"
-                  />
-                </q-item-section>
-                <q-item-section>
-                  <q-item-label>{{
-                    props.row.posted == 1 ? "Print RRF" : "Temp RRF"
-                  }}</q-item-label>
-                </q-item-section>
-                <q-tooltip>
-                  {{
-                    props.row.posted != 1 && props.row.cancelled != 0
-                      ? "Cannot print unposted/cancelled RRF"
-                      : props.row.rrfnum == 0
-                      ? "No RRF number found"
-                      : "Print Termporary RRF"
-                  }}
-                </q-tooltip>
-              </q-item>
-            </q-list>
+          <q-btn-dropdown
+            class="q-ml-xs"
+            flat
+            dense
+            color="dark"
+            icon="print"
+            :disable="props.row.cancelled == 1"
+          >
             <!-- PCV -->
             <q-list>
               <q-item
@@ -626,9 +598,45 @@ onMounted(async () => {
                 </q-item-section>
                 <q-tooltip>
                   {{
-                    props.row.posted != 0 && props.row.cancelled != 0
+                    props.row.posted != 0 || props.row.cancelled != 0
                       ? "Cannot print posted/cancelled PCV"
                       : "Print PCV"
+                  }}
+                </q-tooltip>
+              </q-item>
+            </q-list>
+            <!-- RRF -->
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                :disable="
+                  (props.row.posted == 0 && props.row.rrfnum == 0) ||
+                  props.row.cancelled == 1
+                "
+                @click="
+                  confirmAction(`print-rrf`, props.row.brcode, props.row.rrfnum)
+                "
+              >
+                <q-item-section avatar>
+                  <q-avatar
+                    icon="adf_scanner"
+                    color="primary"
+                    text-color="white"
+                  />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>
+                    {{ props.row.posted == 1 ? "Print RRF" : "Temp RRF" }}
+                  </q-item-label>
+                </q-item-section>
+                <q-tooltip>
+                  {{
+                    props.row.posted != 1 && props.row.cancelled != 0
+                      ? "Cannot print unposted/cancelled RRF"
+                      : props.row.rrfnum == 0
+                      ? "No RRF number found"
+                      : "Print Termporary RRF"
                   }}
                 </q-tooltip>
               </q-item>
