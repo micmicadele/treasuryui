@@ -73,7 +73,17 @@ const fetchORDetails = async () => {
 
     Object.keys(head).forEach((key) => {
       let value = head[key] ?? "";
-      details[key] = typeof value === "string" ? value.trim() : value;
+      let loopData = "";
+
+      if (typeof value === "string") {
+        loopData = value ? value.trim() : "";
+      } else if (typeof value === "number" || typeof value === "bigint") {
+        loopData = value ? parseFloat(value).toFixed(2) : 0.0;
+      } else {
+        loopData = value ? value : "";
+      }
+
+      details[key] = loopData;
     });
     //
   } catch (error) {

@@ -143,6 +143,7 @@ onMounted(() => {
       <template v-slot:body-cell-action="props">
         <q-td align="center">
           <q-btn
+            v-if="props.row.Type == 'edit'"
             color="black"
             icon="edit"
             dense
@@ -154,6 +155,7 @@ onMounted(() => {
             </q-tooltip>
           </q-btn>
           <q-btn
+            v-if="props.row.Type == 'cancel'"
             color="black"
             icon="cancel"
             dense
