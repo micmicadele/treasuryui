@@ -8,7 +8,7 @@ import RedirectDialog from "./components/RedirectDialog.vue";
 import { useInitialData } from "./composable/useInitialData";
 import { useALStore } from "src/stores/Payables/al-store";
 import { useNotify } from "src/hooks/useNotify";
-import { onMounted, watch, watchEffect } from "vue";
+import { onMounted, watchEffect } from "vue";
 import { useRoute } from "vue-router";
 import { dashboard_column } from "./constants/columns";
 import moment from "moment/moment";

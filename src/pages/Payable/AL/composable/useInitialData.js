@@ -18,9 +18,9 @@ export const useInitialData = () => {
     acctname: "",
     paidto: "",
     particulars: "",
-    gross: "",
-    debit: "",
-    credit: "",
+    gross: 0,
+    debit: 0,
+    credit: 0,
   });
   const filter = reactive({
     empid: user.EmpId,
