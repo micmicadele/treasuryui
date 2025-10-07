@@ -92,7 +92,9 @@ const confirmAction = (action, rowValue) => {
 
   $q.dialog({
     title: "Confirm Action",
-    message: `Are you sure you want to ${action} this Official Receipt?`,
+    message: `Are you sure you want to ${action} this ${
+      action == "disapprove" ? "request" : "Official Receipt"
+    }?`,
     cancel: true,
     persistent: true,
     ok: {
