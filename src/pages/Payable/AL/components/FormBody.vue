@@ -50,7 +50,23 @@ const addAccount = () => {
       "Account Code is already added to the table!"
     );
 
-  return formdata.value.alform.push({ ...item });
+  formdata.value.alform.push({
+    acctcode: item.acctcode ?? "",
+    acctname: item.acctname ?? "",
+    paidto: item.paidto ?? "",
+    particulars: item.particulars ?? "",
+    gross: item.gross ?? 0,
+    debit: item.debit ?? 0,
+    credit: item.credit ?? 0,
+  });
+
+  item.acctcode = "";
+  item.acctname = "";
+  item.paidto = "";
+  item.particulars = "";
+  item.gross = 0;
+  item.debit = 0;
+  item.credit = 0;
 };
 
 const deleteAccount = (row) => {
@@ -99,8 +115,8 @@ watchEffect(async () => {
         fill-input
         v-model="item.acctcode"
         :options="coa"
-        option-label="cde"
-        option-value="cde"
+        option-label="label"
+        option-value="value"
         class="col-xs-12 col-md-1"
         emit-value
         map-options
@@ -181,7 +197,7 @@ watchEffect(async () => {
           <BaseButton
             :round="true"
             tooltip="Delete"
-            icon="delete"
+            icon="remove_circle"
             color="red"
             @click="deleteAccount(row)"
           />

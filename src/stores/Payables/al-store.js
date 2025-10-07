@@ -1,7 +1,10 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import { checkData } from "src/hooks/useDataManipulation";
+import { formatData } from "src/hooks/DataFormatter";
 
 export const useALStore = defineStore("alStore", () => {
+  const { FullDate } = formatData();
   const getDashboard = async (formdata) => {
     try {
       const { data } = await api.get(`al/dashboard`, {
@@ -10,7 +13,12 @@ export const useALStore = defineStore("alStore", () => {
       if (data.length <= 0) return [];
       return data.map((info) => {
         return {
-          ...info,
+          brcode: checkData(info.brcode),
+          jvnum: checkData(info.jvnum),
+          rfvnum: checkData(info.rfvnum),
+          Preparedby: checkData(info.Preparedby),
+          jvdate: info.jvdate ? FullDate(info.jvdate) : "",
+          rfvdate: info.rfvdate ? FullDate(info.rfvdate) : "",
           status: info.Posted == 1 ? 1 : info.Cancelled == 1 ? 2 : 0,
         };
       });
@@ -22,7 +30,15 @@ export const useALStore = defineStore("alStore", () => {
 
   const getCOA = async (brcode) => {
     const { data } = await api.get(`al/coa/${brcode}`);
-    return data;
+    if (data.length <= 0) return [];
+    return data.map((info) => {
+      return {
+        label: info.cde + " | " + info.nme,
+        value: info.cde,
+        cde: info.cde,
+        nme: info.nme,
+      };
+    });
   };
 
   const checkIfValid = async (formdata) => {

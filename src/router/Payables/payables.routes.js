@@ -119,7 +119,7 @@ export const payables = {
       meta: {
         role: "treasury",
         groupName: "Accounts Payable",
-        show: true,
+        show: false,
         linkLabel: "Advances Liquidation",
         icon: "add_card",
         title: "Advances Liquidation",
