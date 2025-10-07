@@ -57,6 +57,9 @@ export const useDVStore = defineStore(storeName, () => {
       case "dv":
         route = "transactions/fetch-dv";
         break;
+      case "fetch-dv-details":
+        route = "utilities/fetch-complete-dv-details";
+        break;
       case "dv-form":
         route = "utilities/pre-form";
         break;

@@ -52,6 +52,9 @@ export const useBranchORStore = defineStore(storeName, () => {
       case "cancel-or":
         route = "utilities/cancel-branch-or";
         break;
+      case "disapprove-request":
+        route = "utilities/disapprove-branch-request";
+        break;
     }
 
     const response = await api.post(`${baseURL}/${route}`, formData);
