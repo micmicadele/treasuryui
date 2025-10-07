@@ -113,7 +113,8 @@ const saveORDetails = async () => {
     const response = await submitForm({ id: id, ...details }, "save-or");
 
     success(response?.data?.message || "OR details saved successfully.");
-    fetchORDetails();
+
+    dashboard_page();
   } catch (error) {
     danger(error?.response?.data?.message || "Failed to save OR details");
   } finally {
