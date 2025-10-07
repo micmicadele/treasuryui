@@ -63,6 +63,28 @@ const cancelOR = async () => {
   return;
 };
 
+const disapproveOR = async () => {
+  utility.loading = true;
+
+  const formData = {
+    ornumber: data.row_val?.OrNumber,
+    brcode: data.row_val?.BrCode,
+    id: data.row_val?.id,
+  };
+
+  try {
+    const response = await submitForm(formData, "disapprove-request");
+
+    success(response?.data?.message || "Request was disapproved.");
+    getOR();
+  } catch (error) {
+    danger(error?.response?.data?.message || "Failed to disapprove request");
+  }
+
+  utility.loading = false;
+  return;
+};
+
 const confirmAction = (action, rowValue) => {
   Object.keys(data.row_val).forEach((key) => {
     data.row_val[key] = rowValue[key] || "";
@@ -80,6 +102,9 @@ const confirmAction = (action, rowValue) => {
     },
   }).onOk(() => {
     switch (action) {
+      case "disapprove":
+        disapproveOR();
+        break;
       case "cancel":
         cancelOR();
         break;
@@ -164,6 +189,17 @@ onMounted(() => {
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Cancel Official Receipt
+            </q-tooltip>
+          </q-btn>
+          <q-btn
+            color="black"
+            icon="thumb_down"
+            dense
+            flat
+            @click="confirmAction('disapprove', props.row)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Disapprove Request
             </q-tooltip>
           </q-btn>
         </q-td>
