@@ -184,18 +184,18 @@ const fetch = async () => {
 
 //check pay to and tag tin if selected and put xxx if not existing
 watch(
-  () => [formData.value.payto],
+  () => [formData.value.payee],
   () => {
-    if (formData.value.payto) {
+    if (formData.value.payee) {
       const selected = options.taxpayers.main.find(
-        (item) => item.TIN === formData.value.payto
+        (item) => item.TIN === formData.value.payee
       );
       formData.value.tin = selected ? selected.TIN : "xxx";
       return;
     }
 
-    if (!formData.value.payto && dialog.data.payees.length >= 1) {
-      formData.value.payto = "VARIOUS";
+    if (!formData.value.payee && dialog.data.payees.length >= 1) {
+      formData.value.payee = "VARIOUS";
       formData.value.tin = "xxx";
       return;
     }
@@ -433,9 +433,37 @@ watch(
   }
 );
 
+const loadDetails = async () => {
+  if (formData.value.dvnumber && formData.value.dvnumber != "") {
+    utility.loading = true;
+    try {
+      const response = await fetchData(
+        {
+          brcode: formData.value.brcode,
+          dvnumber: formData.value.dvnumber,
+        },
+        "fetch-dv-details"
+      );
+
+      const { data } = response;
+
+      dialog.data.accounts = data.entries || [];
+      dialog.data.payees = data.payees || [];
+    } catch (e) {
+      dialog.data.accounts = [];
+      dialog.data.payees = [];
+      // danger(`${e?.response?.data?.message || "Something went wrong"}`);
+    } finally {
+      utility.loading = false;
+    }
+  }
+  return;
+};
+
 //if
 onMounted(() => {
   fetch();
+  loadDetails();
 });
 </script>
 
