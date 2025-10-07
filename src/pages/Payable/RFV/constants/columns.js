@@ -5,7 +5,7 @@ export const columns = [
     label: "No",
     align: /** @type {"left"} */ ("left"),
     field: "No",
-    format: (val) => `${val}`,
+    format: (val) => (val == null ? "" : val),
     sortable: true,
   },
 
@@ -15,7 +15,7 @@ export const columns = [
     label: "RFV Number",
     field: "rfvnum",
     align: /** @type {"left"} */ ("left"),
-    format: (val) => `${val}`,
+    format: (val) => (val == null ? "" : val),
     sortable: true,
   },
   {
@@ -24,7 +24,7 @@ export const columns = [
     label: "Branch",
     field: "brname",
     align: /** @type {"left"} */ ("left"),
-    format: (val) => `${val}`,
+    format: (val) => (val == null ? "" : val),
     sortable: true,
   },
   {
@@ -33,7 +33,7 @@ export const columns = [
     label: "Recipient",
     field: "recipient",
     align: /** @type {"left"} */ ("left"),
-    format: (val) => `${val}`,
+    format: (val) => (val == null ? "" : val),
     sortable: true,
   },
   {
@@ -42,7 +42,7 @@ export const columns = [
     label: "RFVDate",
     field: "rfvdate",
     align: /** @type {"left"} */ ("left"),
-    format: (val) => `${val}`,
+    format: (val) => (val == null ? "" : val),
     sortable: true,
   },
   {
@@ -60,7 +60,7 @@ export const addColumns = [
     label: "Account Code",
     align: /** @type {"left"} */ ("left"),
     field: "acctcode",
-    format: (val) => `${val}`,
+    format: (val) => (val == null ? "" : val),
     sortable: true,
   },
 
@@ -70,7 +70,7 @@ export const addColumns = [
     label: "Account Name",
     field: "acctname",
     align: /** @type {"left"} */ ("left"),
-    format: (val) => `${val}`,
+    format: (val) => (val == null ? "" : val),
     sortable: true,
   },
   {
@@ -79,7 +79,7 @@ export const addColumns = [
     label: "Paid To",
     field: "paidto",
     align: /** @type {"left"} */ ("left"),
-    format: (val) => `${val}`,
+    format: (val) => (val == null ? "" : val),
     sortable: true,
   },
   {
@@ -88,7 +88,7 @@ export const addColumns = [
     label: "Particulars",
     field: "particulars",
     align: /** @type {"left"} */ ("left"),
-    format: (val) => `${val}`,
+    format: (val) => (val == null ? "" : val),
     sortable: true,
   },
   {
@@ -174,7 +174,7 @@ export const accountCol = [
     label: "Account Code",
     align: /** @type {"left"} */ ("left"),
     field: "acctcode",
-    format: (val) => `${val}`,
+    format: (val) => (val == null ? "" : val),
     sortable: true,
   },
   {
@@ -183,7 +183,7 @@ export const accountCol = [
     label: "Account Name",
     field: "acctname",
     align: /** @type {"left"} */ ("left"),
-    format: (val) => `${val}`,
+    format: (val) => (val == null ? "" : val),
     sortable: true,
   },
   {
@@ -199,7 +199,7 @@ export const accountCol = [
     label: "Paid To",
     field: "paidto",
     align: /** @type {"left"} */ ("left"),
-    format: (val) => `${val}`,
+    format: (val) => (val == null ? "" : val),
     sortable: true,
   },
   {
@@ -208,7 +208,7 @@ export const accountCol = [
     label: "Particulars",
     field: "details",
     align: /** @type {"left"} */ ("left"),
-    format: (val) => `${val}`,
+    format: (val) => (val == null ? "" : val),
     sortable: true,
   },
 
