@@ -8,7 +8,6 @@ import { useQuasar } from "quasar";
 import { useReportStore } from "src/stores/Payables/rfv-store";
 import { addColumns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
-import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import SignatoryFilter from "../PCV/components/SignatoryFilter.vue";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 
@@ -57,8 +56,14 @@ const totalcredit = computed(() =>
 );
 
 const total = computed(() =>
-  (parseFloat(totaldebit.value) + parseFloat(totalcredit.value)).toFixed(2)
+  (details.value?.tableData ?? [])
+    .reduce((acc, curr) => acc + (Number(curr.gross) || 0), 0)
+    .toFixed(2)
 );
+
+watch(total, (val) => {
+  details.value.rfvamount = val;
+});
 
 watch([totaldebit, totalcredit, total], ([debit, credit, t]) => {
   details.value.totaldebit = debit;
@@ -562,7 +567,7 @@ onMounted(async () => {
           v-model="details.brcode"
         />
         <q-input
-          class="col-xs-6 col-md-4 q-pa-sm"
+          class="col-xs-3 col-md-4 q-pa-sm"
           label="RFV Number"
           outlined
           :disable="true"
@@ -570,7 +575,7 @@ onMounted(async () => {
         />
 
         <q-input
-          class="col-xs-12 col-md-4 q-pa-sm"
+          class="col-xs-3 col-md-4 q-pa-sm"
           type="date"
           label="Date"
           outlined
@@ -610,6 +615,7 @@ onMounted(async () => {
           options-label="label"
           emit-value
           map-options
+          popup-content-class="text-h6"
           hide-selected
           fill-input
           :options="bankDetails"
@@ -641,6 +647,7 @@ onMounted(async () => {
           input-debounce="0"
           option-label="RegName"
           option-value="RegName"
+          popup-content-class="text-h6"
           emit-value
           map-options
           :options="filteredPayTo"
@@ -676,7 +683,7 @@ onMounted(async () => {
 
     <div class="row justify-center q-gutter-md">
       <q-select
-        class="col-12 col-md-2"
+        class="col-3 col-md-2"
         label="Account Code"
         outlined
         clearable
@@ -686,6 +693,7 @@ onMounted(async () => {
         fill-input
         option-label="custom_value"
         option-value="acctcode"
+        popup-content-class="text-h6"
         emit-value
         map-options
         @filter="filterAcct"
@@ -694,7 +702,7 @@ onMounted(async () => {
       />
 
       <q-select
-        class="col-12 col-md-2"
+        class="col-3 col-md-2"
         label="Paid To"
         outlined
         clearable
@@ -704,6 +712,7 @@ onMounted(async () => {
         input-debounce="0"
         option-label="RegName"
         option-value="RegName"
+        popup-content-class="text-h6"
         emit-value
         map-options
         :options="filteredPaidTo"
@@ -712,7 +721,7 @@ onMounted(async () => {
       />
 
       <q-select
-        class="col-12 col-md-1"
+        class="col-3 col-md-1"
         label="Particulars"
         outlined
         use-input
@@ -720,12 +729,13 @@ onMounted(async () => {
         hide-selected
         clearable
         input-debounce="0"
+        popup-content-class="text-h6"
         v-model="newAccount.particulars"
         :options="particularOptions"
       />
 
       <q-select
-        class="col-12 col-md-1"
+        class="col-2 col-md-1"
         label="Tax"
         outlined
         use-input
@@ -733,12 +743,13 @@ onMounted(async () => {
         hide-selected
         clearable
         input-debounce="0"
+        popup-content-class="text-h6"
         :options="taxOption"
         v-model="newAccount.atc_code"
       />
 
       <q-input
-        class="col-12 col-md-1"
+        class="col-3 col-md-1"
         label="Gross"
         outlined
         type="number"
@@ -748,7 +759,7 @@ onMounted(async () => {
       />
 
       <q-input
-        class="col-12 col-md-1"
+        class="col-3 col-md-1"
         label="Debit"
         outlined
         type="number"
@@ -758,7 +769,7 @@ onMounted(async () => {
       />
 
       <q-input
-        class="col-12 col-md-1"
+        class="col-3 col-md-1"
         label="Credit"
         outlined
         type="number"
@@ -840,6 +851,7 @@ onMounted(async () => {
         :hint="details.checkedbypos"
         option-label="wname"
         option-value="wname"
+        popup-content-class="text-h6"
         use-input
         hide-selected
         fill-input
@@ -871,6 +883,7 @@ onMounted(async () => {
         :hint="details.approvedbypos"
         option-label="wname"
         option-value="wname"
+        popup-content-class="text-h6"
         use-input
         fill-input
         input-debounce="200"
@@ -900,6 +913,7 @@ onMounted(async () => {
         :options="Employee"
         option-label="wname"
         option-value="wname"
+        popup-content-class="text-h6"
         use-input
         fill-input
         input-debounce="200"
