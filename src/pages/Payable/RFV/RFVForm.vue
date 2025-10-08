@@ -10,6 +10,7 @@ import { addColumns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import SignatoryFilter from "../PCV/components/SignatoryFilter.vue";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
+import { status } from "../CheckDv/constants/initial-data";
 
 const { warning } = useNotify();
 const Employee = ref([]);
@@ -37,38 +38,26 @@ const filteredPaidTo = ref([]);
 const acctDetails = ref([]);
 const filteredAcctDetails = ref([]);
 
-const totalgross = computed(() =>
-  (details.value?.tableData ?? [])
-    .reduce((acc, curr) => acc + (Number(curr.gross) || 0), 0)
-    .toFixed(2)
-);
+const totals = computed(() => {
+  const rows = details.value?.tableData ?? [];
+  const debitSum = rows.reduce((acc, r) => acc + (Number(r.debit) || 0), 0);
+  const creditSum = rows.reduce((acc, r) => acc + (Number(r.credit) || 0), 0);
+  const grossSum = rows.reduce((acc, r) => acc + (Number(r.gross) || 0), 0);
+  const rfvAmount = (debitSum || creditSum).toFixed(2);
 
-const totaldebit = computed(() =>
-  (details.value?.tableData ?? [])
-    .reduce((acc, curr) => acc + (Number(curr.debit) || 0), 0)
-    .toFixed(2)
-);
-
-const totalcredit = computed(() =>
-  (details.value?.tableData ?? [])
-    .reduce((acc, curr) => acc + (Number(curr.credit) || 0), 0)
-    .toFixed(2)
-);
-
-const total = computed(() =>
-  (details.value?.tableData ?? [])
-    .reduce((acc, curr) => acc + (Number(curr.gross) || 0), 0)
-    .toFixed(2)
-);
-
-watch(total, (val) => {
-  details.value.rfvamount = val;
+  return {
+    debit: debitSum.toFixed(2),
+    credit: creditSum.toFixed(2),
+    gross: grossSum.toFixed(2),
+    total: rfvAmount,
+  };
 });
 
-watch([totaldebit, totalcredit, total], ([debit, credit, t]) => {
-  details.value.totaldebit = debit;
-  details.value.totalcredit = credit;
-  details.value.total = t;
+watch(totals, (val) => {
+  details.value.totaldebit = val.debit;
+  details.value.totalcredit = val.credit;
+  details.value.totalgross = val.gross;
+  details.value.rfvamount = val.total;
 });
 
 const formatDecimal = (val) => {
@@ -245,11 +234,14 @@ const confirmAction = async (action, row) => {
 const removeRow = (row) => {
   const rowIndex = row.rowIndex;
   if (rowIndex !== undefined) {
-    details.value.tableData.splice(rowIndex, 1);
+    const tableData = details.value.tableData || [];
+    const accounts = details.value.Accounts || [];
 
-    if (details.value.Accounts && details.value.Accounts.length > rowIndex) {
-      details.value.Accounts.splice(rowIndex, 1);
-    }
+    tableData.splice(rowIndex, 1);
+    accounts.splice(rowIndex, 1);
+
+    details.value.tableData = [...tableData];
+    details.value.Accounts = [...accounts];
   }
 };
 
@@ -330,6 +322,13 @@ const getPayTo = async () => {
 };
 const getCheckNumber = async (BankName, brcode) => {
   const response = await reportStore.getCheckNumber(BankName, brcode);
+  if (response.message) {
+    $q.notify({
+      type: "warning",
+      message: response.message,
+    });
+  }
+
   return response;
 };
 const filterPayTo = (val, update) => {
@@ -489,8 +488,7 @@ watch(
     try {
       const res = await getCheckNumber(bankName, brCode);
       details.value.chknumber = res.checkNum || "";
-    } catch (err) {
-      console.error("Failed to fetch check number:", err);
+    } catch (error) {
       details.value.chknumber = "";
     }
   }
@@ -511,6 +509,9 @@ onMounted(async () => {
   fillTable();
   getSignatories();
   getAccounts();
+  if (props.label === "Update" && details.value.brcode) {
+    getBankDetails(details.value.brcode);
+  }
 
   filteredAcctDetails.value = acctDetails.value || [];
   const today = new Date();
@@ -605,7 +606,7 @@ onMounted(async () => {
           v-model="details.chkbookname"
         /> -->
         <q-select
-          class="col-xs-6 col-md-4 q-pa-sm"
+          class="col-xs-4 col-md-4 q-pa-sm"
           label="Bank Information"
           outlined
           :clearable="true"

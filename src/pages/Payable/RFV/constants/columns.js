@@ -46,6 +46,16 @@ export const columns = [
     sortable: true,
   },
   {
+    name: "posted",
+    required: true,
+    label: "Posted",
+    align: "left",
+    field: "posted",
+    format: (val) => (val == 1 ? "Posted" : "Pending"),
+    sortable: true,
+  },
+
+  {
     name: "actions",
     required: true,
     label: "Actions",

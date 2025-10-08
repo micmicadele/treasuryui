@@ -277,7 +277,32 @@ watch(
 watch(
   () => dialog.selected,
   (newVal) => {
+    if (selectCheckDialog.selected !== newVal) {
+      selectCheckDialog.selected = newVal;
+    }
     brCode.value = newVal || null;
+  }
+);
+
+watch(
+  () => selectCheckDialog.selected,
+  (newVal) => {
+    if (dialog.selected !== newVal) {
+      dialog.selected = newVal;
+    }
+    brCode.value = newVal || null;
+  }
+);
+
+watch(
+  () => brCode.value,
+  (newVal) => {
+    if (dialog.selected !== newVal) {
+      dialog.selected = newVal;
+    }
+    if (selectCheckDialog.selected !== newVal) {
+      selectCheckDialog.selected = newVal;
+    }
   }
 );
 
@@ -423,6 +448,19 @@ onMounted(async () => {
           </div>
         </div>
       </template>
+      <template v-slot:body-cell-posted="props">
+        <q-td :props="props" class="text-center">
+          <q-chip
+            dense
+            size="12px"
+            :color="props.row.posted == 1 ? 'green' : 'grey'"
+            text-color="white"
+            class="text-uppercase q-px-sm q-py-xs"
+          >
+            {{ props.row.posted == 1 ? "Posted" : "Pending" }}
+          </q-chip>
+        </q-td>
+      </template>
 
       <template v-slot:body-cell-actions="props">
         <q-td align="left">
@@ -431,10 +469,23 @@ onMounted(async () => {
             icon="edit"
             dense
             flat
+            :disable="props.row.posted == 1"
             @click="confirmAction('edit', props.row)"
           >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+            <q-tooltip
+              v-if="props.row.posted == 0"
+              content-class="bg-grey-9 text-white"
+              :offset="[5, 5]"
+            >
               Edit RFV
+            </q-tooltip>
+
+            <q-tooltip
+              v-else
+              content-class="bg-grey-9 text-white"
+              :offset="[5, 5]"
+            >
+              Editing disabled — already posted
             </q-tooltip>
           </q-btn>
 
