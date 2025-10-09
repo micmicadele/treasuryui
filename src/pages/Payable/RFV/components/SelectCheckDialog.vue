@@ -7,6 +7,7 @@ import { useReportStore } from "src/stores/Payables/rfv-store";
 import { useQuasar } from "quasar";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import LoadingComponent from "src/components/LoadingComponent.vue";
+import { redirect } from "../constants/route-name";
 
 const props = defineProps({
   dialog: Object,
@@ -25,6 +26,8 @@ const currentUser = authStore.getSessionStorage();
 const { dialog, options } = toRefs(props);
 const $q = useQuasar();
 const selectedAction = ref("");
+const filteredCheckOptions = ref([]);
+const routeTo = redirect();
 const selectOptions = reactive({
   label: "Branch",
   options: ref([...options.value]),
@@ -56,7 +59,6 @@ const getBankDetails = async () => {
 const getCheckOptions = async (formData) => {
   try {
     const response = await reportStore.getCheckOptions(formData);
-    console.log(response);
 
     checkOptions.value = response;
     return;
@@ -127,7 +129,6 @@ const newCheck = async () => {
       };
       try {
         const response = await reportStore.newCheck(formData);
-        console.log(response);
 
         if (response.status == 200) {
           $q.notify({
@@ -160,7 +161,6 @@ const handleCheck = async (type) => {
   };
 
   let response;
-  console.log(type);
 
   switch (type) {
     case "CANCEL":
@@ -175,14 +175,57 @@ const handleCheck = async (type) => {
   }
 
   if (response.status == 200) {
+    bankName.value = "";
     checkNumber.value = "";
     $q.notify({
       type: "positive",
       message: response.data.message,
       position: "bottom",
     });
+    if (type === "CANCEL") {
+      const rfvDetails = response.data.rfvDetails;
+      $q.dialog({
+        title: "Check Cancelled",
+        message: `You just cancelled Check number: ${formData.checkNumber}.<br><br>Do you want to edit the RFV to issue a new check?`,
+        html: true,
+        cancel: {
+          label: "Cancel",
+          color: "negative",
+          push: true,
+        },
+        ok: {
+          label: "Proceed",
+          color: "primary",
+          push: true,
+        },
+        persistent: true,
+      }).onOk(() => {
+        routeTo.edit_page(rfvDetails);
+      });
+    }
   }
+
   return response;
+};
+
+watch(checkOptions, (newVal) => {
+  filteredCheckOptions.value = newVal;
+});
+
+const filterCheckOptions = (val, update) => {
+  if (val === "") {
+    update(() => {
+      filteredCheckOptions.value = checkOptions.value;
+    });
+    return;
+  }
+
+  update(() => {
+    const needle = val.toString().toLowerCase();
+    filteredCheckOptions.value = checkOptions.value.filter((chk) =>
+      chk.toString().toLowerCase().includes(needle)
+    );
+  });
 };
 
 watch(
@@ -320,12 +363,17 @@ watch(
             <q-select
               outlined
               clearable
+              use-input
+              fill-input
+              hide-selected
+              input-debounce="200"
               :disable="selectedAction === 'NEW'"
               popup-content-class="text-h6"
               class="col-4 col-md-4"
               label="Check Number"
               v-model="checkNumber"
-              :options="checkOptions"
+              :options="filteredCheckOptions"
+              @filter="filterCheckOptions"
               prepend-icon="confirmation_number"
             />
           </div>
@@ -368,7 +416,7 @@ watch(
           v-close-popup
           @click="() => (dialog.show = !dialog.show)"
         />
-        <q-btn dense flat label="Okay" color="primary" @click="dialog.action" />
+        <q-btn dense flat label="Okay" color="primary" @click="handleAction" />
       </q-card-actions>
 
       <!-- Loader -->

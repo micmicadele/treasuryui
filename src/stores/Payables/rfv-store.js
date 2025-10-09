@@ -19,7 +19,7 @@ export const useReportStore = defineStore(storeName, () => {
   const handleApiError = (error, defaultMessage = "An error occurred.") => {
     const message = error?.response?.data?.message || error || defaultMessage;
 
-    notify.showNotify("warning", message);
+    notify.showNotify("warning", message, 100);
     return;
   };
 
@@ -152,7 +152,7 @@ export const useReportStore = defineStore(storeName, () => {
       });
       return response.data;
     } catch (error) {
-      console.log(error);
+      return respo.data;
     }
   };
   const getAccountDetials = async () => {
@@ -278,9 +278,13 @@ export const useReportStore = defineStore(storeName, () => {
     try {
       const response = await api.post(`/treasury/releaseCheck`, formData);
 
+      if (response.data.message && response.status === 200) {
+        await printCheck(formData);
+      }
+
       return response;
     } catch (error) {
-      handleApiError(error);
+      // handleApiError(error);
     }
   };
   const getCheckOptions = async (formData) => {
