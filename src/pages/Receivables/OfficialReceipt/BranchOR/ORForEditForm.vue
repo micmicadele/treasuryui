@@ -196,13 +196,11 @@ const confirmSubmission = () => {
           fill-input
           :options="initValues.branches.main"
           v-model="details.BrCode"
-          readonly
         />
         <q-input
           class="col-xs-12 col-md-4 q-pa-sm"
           label="OR Number"
           outlined
-          readonly
           v-model="details.OrNumber"
         />
         <q-input
@@ -210,7 +208,6 @@ const confirmSubmission = () => {
           label="OR Date"
           outlined
           v-model="details.OrDate"
-          readonly
         />
       </div>
       <div class="row">
@@ -226,7 +223,6 @@ const confirmSubmission = () => {
             { label: 'CONTRACT', value: 4 },
           ]"
           v-model="details.RefDoc"
-          readonly
         />
         <q-input
           class="col-xs-12 col-md-4 q-pa-sm"
@@ -234,7 +230,6 @@ const confirmSubmission = () => {
           debounce="800"
           outlined
           v-model="details.RefNumber"
-          readonly
         />
 
         <q-input
@@ -242,7 +237,6 @@ const confirmSubmission = () => {
           label="Client Name"
           outlined
           v-model="details.RecFromName"
-          readonly
         />
       </div>
 
@@ -272,7 +266,6 @@ const confirmSubmission = () => {
           class="col-xs-12 col-md-3 q-pa-sm"
           label="Bank Name"
           v-model="details.BankName"
-          readonly
           outlined
         />
 
@@ -281,7 +274,6 @@ const confirmSubmission = () => {
           label="Check Date"
           outlined
           v-model="details.CheckDate"
-          readonly
         >
         </q-input>
         <q-input
@@ -289,7 +281,6 @@ const confirmSubmission = () => {
           label="Check Number"
           outlined
           v-model="details.CheckNumber"
-          readonly
         />
 
         <q-input
@@ -298,7 +289,6 @@ const confirmSubmission = () => {
           outlined
           step="0.01"
           v-model="details.VAT"
-          readonly
           type="number"
         />
       </div>
