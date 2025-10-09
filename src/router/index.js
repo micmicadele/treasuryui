@@ -45,13 +45,20 @@ export default route(function (/* { store, ssrContext } */) {
       user.value = authStore.getSessionStorage();
     }
 
-    if (to.name == "treasury-route-switch-user") {
+    if ((to.meta?.type == "login" || to.meta?.type == "notif") && !user.value) {
       EmpId.value = to.params.id;
 
       try {
         await authStore.getUser(EmpId.value);
 
-        next({ name: "treasury-route-dashboard-page" });
+        if (to.meta?.type == "notif") {
+          next({
+            name: to?.name,
+            params: { id: EmpId.value },
+          });
+        } else {
+          next({ name: "treasury-route-dashboard-page" });
+        }
       } catch (error) {
         console.log(error);
       }

@@ -3,9 +3,10 @@ import { useRouter } from "vue-router";
 export const redirect = () => {
   const router = useRouter();
 
-  const dashboard_page = () => {
+  const dashboard_page = (id) => {
     return router.push({
       name: "treasury-route-branch-official-receipt-dashboard",
+      params: { id: id },
     });
   };
 

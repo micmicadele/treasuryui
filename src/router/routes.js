@@ -43,6 +43,7 @@ const routes = [
         path: "user/:id",
         name: "treasury-route-switch-user",
         meta: {
+          type: "login",
           // requiresAuth: true,
           show: false,
           role: "treasury",

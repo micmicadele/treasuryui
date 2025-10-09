@@ -222,6 +222,7 @@ const confirmSubmission = () => {
             { label: 'OTHERS', value: 7 },
             { label: 'CONTRACT', value: 4 },
           ]"
+          readonly
           v-model="details.RefDoc"
         />
         <q-input
@@ -235,6 +236,7 @@ const confirmSubmission = () => {
         <q-input
           class="col-xs-12 col-md-4 q-pa-sm"
           label="Client Name"
+          readonly
           outlined
           v-model="details.RecFromName"
         />
