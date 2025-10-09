@@ -56,7 +56,7 @@ const totalPages = computed(() =>
           </span>
         </div>
       </q-card-section>
-
+      <q-separator />
       <!-- Search Input -->
       <q-card-section class="q-pa-md">
         <q-input
@@ -127,7 +127,7 @@ const totalPages = computed(() =>
       <!-- Footer -->
       <q-card-actions align="right" class="q-pa-sm">
         <q-btn dense flat label="Cancel" color="negative" v-close-popup />
-        <q-btn dense flat label="Okay" color="primary" @click="dialog.action" />
+        <q-btn label="Proceed" color="primary" @click="dialog.action" />
       </q-card-actions>
     </CardContainer>
   </q-dialog>

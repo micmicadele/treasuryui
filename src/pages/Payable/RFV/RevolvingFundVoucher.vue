@@ -30,6 +30,7 @@ const brCodeError = ref(false);
 const loading = ref(true);
 const rows = ref([]);
 const filter = ref("");
+const isHOAccount = ref(false);
 const loadingForm = ref(false);
 const dateTo = ref(today);
 const dateFrom = ref(today);
@@ -62,6 +63,12 @@ const selectCheckDialog = reactive({
 
 const getBranches = async () => {
   const current_user = await authStore.getSessionStorage();
+
+  ///Edit and Print only for HO
+  // if (current_user.brcode == "001") {
+  //   isHOAccount.value = true;
+  // }
+
   empid.value = current_user.EmpId;
   const response = await reportStore.getBranches(current_user.EmpId);
   // branches.value = response;
@@ -118,7 +125,6 @@ const handleAction = async (type) => {
 };
 
 const replenishRFV = async (br_details) => {
-  br_details;
   const response = await reportStore.replenishRFV(br_details.value);
 
   if (response.message) {
@@ -128,8 +134,23 @@ const replenishRFV = async (br_details) => {
     });
   } else {
     checkDialog(response, br_details.value, br_details.label);
+    loading.value = true;
+    try {
+      rows.value = await reportStore.fetchAllData(
+        empid.value,
+        brCode.value,
+        dateFrom.value,
+        dateTo.value
+      );
+      initialRows = [...rows.value];
+    } catch (err) {
+      console.error("Error reloading data:", err);
+    } finally {
+      loading.value = false;
+    }
   }
 };
+
 const addNew = (br_details) => {
   routeTo.add_page({
     branch_code: br_details.value,
@@ -286,9 +307,9 @@ onMounted(async () => {
       "
     >
       <template v-slot:top>
-        <div class="row items-center justify-between full-width">
+        <div class="row items-center full-width">
           <!-- Left: New Button -->
-          <div class="row no-wrap">
+          <div v-if="!isHOAccount" class="row no-wrap items-center q-mr-md">
             <q-btn
               push
               label="New"
@@ -314,10 +335,12 @@ onMounted(async () => {
                 @click="handleCheck()"
               />
             </q-btn-group>
-            <!-- Normal space using q-ml-sm -->
           </div>
           <!-- Right: Search + Filter -->
-          <div class="row items-center q-gutter-sm">
+          <div
+            class="row items-center q-gutter-sm no-wrap justify-end"
+            style="flex: 1"
+          >
             <!-- Search -->
             <q-input
               dense
@@ -326,6 +349,7 @@ onMounted(async () => {
               outlined
               v-model="filter"
               style="max-width: 250px"
+              class="q-mr-sm"
             >
               <template v-slot:append>
                 <q-icon name="search" />
@@ -335,9 +359,7 @@ onMounted(async () => {
             <!-- Filter Button -->
             <BaseTableFilter>
               <q-card style="min-width: 250px">
-                <!-- Filter Content -->
                 <q-card-section class="q-gutter-sm">
-                  <!-- Branch Code -->
                   <q-select
                     dense
                     outlined
@@ -355,8 +377,6 @@ onMounted(async () => {
                     label="Select Branch"
                     :null-value="null"
                   />
-
-                  <!-- Date From -->
                   <q-input
                     clearable
                     dense
@@ -377,7 +397,6 @@ onMounted(async () => {
                     </template>
                   </q-input>
 
-                  <!-- Date To -->
                   <q-input
                     clearable
                     dense

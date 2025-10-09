@@ -175,6 +175,7 @@ const handleCheck = async (type) => {
   }
 
   if (response.status == 200) {
+    checkNumber.value = "";
     $q.notify({
       type: "positive",
       message: response.data.message,
@@ -232,22 +233,15 @@ watch(
 <template>
   <!-- Modern Confirmation Dialog -->
   <q-dialog v-model="dialog.show" persistent>
-    <q-card
+    <CardContainer
       class="q-pa-md rounded-borders shadow-10"
       style="max-width: 700px; width: 100%"
     >
       <!-- Header -->
-      <q-card-section class="row items-center justify-between">
-        <span class="text-h6 text-primary">{{ dialog.title }}</span>
-        <q-btn
-          dense
-          flat
-          round
-          color="negative"
-          icon="close"
-          v-close-popup
-          @click="() => (dialog.show = false)"
-        />
+      <q-card-section class="row items-center justify-center text-center">
+        <div class="col">
+          <span class="q-ml-sm text-h6">{{ dialog.title }}</span>
+        </div>
       </q-card-section>
       <q-separator />
 
@@ -276,6 +270,7 @@ watch(
             input-debounce="0"
             v-model="selectedAction"
             :options="actionOptions"
+            popup-content-class="text-h6"
             option-label="label"
             option-value="value"
             emit-value
@@ -284,7 +279,6 @@ watch(
             class="col-xs-4 col-md-4 q-px-sm"
             prepend-icon="bolt"
             input-class="ellipsis text-no-wrap"
-            popup-content-class="text-no-wrap"
           />
 
           <!-- No. Input -->
@@ -314,10 +308,10 @@ watch(
           <div class="row q-col-gutter-md">
             <q-select
               outlined
-              dense
               clearable
               map-options
-              class="col-12 col-md-6"
+              class="col-8 col-md-8"
+              popup-content-class="text-h6"
               label="Account Info"
               v-model="bankName"
               :options="bankDetails"
@@ -325,10 +319,10 @@ watch(
             />
             <q-select
               outlined
-              dense
               clearable
               :disable="selectedAction === 'NEW'"
-              class="col-12 col-md-6"
+              popup-content-class="text-h6"
+              class="col-4 col-md-4"
               label="Check Number"
               v-model="checkNumber"
               :options="checkOptions"
@@ -344,23 +338,18 @@ watch(
           </p>
           <div class="row q-col-gutter-md">
             <q-input
-              dense
               outlined
-              clearable
-              class="col-12 col-md-6"
+              class="col-6 col-md-6"
               label="Check Number From"
               v-model="checkNumberFrm"
-              input-class="text-center"
               prepend-icon="looks_one"
             />
             <q-input
-              dense
               outlined
               clearable
-              class="col-12 col-md-6"
+              class="col-6 col-md-6"
               label="Check Number To"
               v-model="checkNumberTo"
-              input-class="text-center"
               prepend-icon="looks_two"
             />
           </div>
@@ -370,24 +359,20 @@ watch(
       <q-separator spaced />
 
       <!-- Actions -->
-      <q-card-actions align="right" class="q-gutter-sm">
+      <q-card-actions class="col-12" align="right">
         <q-btn
+          dense
           flat
-          color="negative"
           label="Cancel"
+          color="red"
           v-close-popup
-          @click="
-            () => {
-              dialog.show = false;
-              selectedAction = '';
-            }
-          "
+          @click="() => (dialog.show = !dialog.show)"
         />
-        <q-btn color="primary" label="Proceed" @click="handleAction" />
+        <q-btn dense flat label="Okay" color="primary" @click="dialog.action" />
       </q-card-actions>
 
       <!-- Loader -->
       <LoadingComponent :isSubmitting="loadingForm" />
-    </q-card>
+    </CardContainer>
   </q-dialog>
 </template>

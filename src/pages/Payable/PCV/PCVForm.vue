@@ -256,7 +256,7 @@ const handleAutoTax = async (val) => {
     WTPE = "200 400-04";
   }
 
-  if (temp_val.acctcode == WTPC || temp_val.acctcode == WTPE) {
+  if (temp_val.acctcode.trim() == WTPC || temp_val.acctcode.trim() == WTPE) {
     if (!isNaN(val)) {
       var gross = parseFloat(val);
 
@@ -350,6 +350,7 @@ const handleAcctCodeBlur = () => {
 };
 
 const handlePaidToOnBlur = async () => {
+  console.log(temp_val.paidto);
   if (!temp_val.paidto) {
     return;
   }
