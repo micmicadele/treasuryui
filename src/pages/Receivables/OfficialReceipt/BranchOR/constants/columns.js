@@ -16,6 +16,14 @@ export const bal_columns = [
     sortable: false,
   },
   {
+    name: "Remarks",
+    required: true,
+    label: "Remarks",
+    align: "left",
+    field: "Remarks",
+    sortable: false,
+  },
+  {
     name: "action",
     required: true,
     label: "Action",
