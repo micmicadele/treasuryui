@@ -53,7 +53,7 @@ export default route(function (/* { store, ssrContext } */) {
 
         if (to.meta?.type == "notif") {
           next({
-            name: to?.name,
+            name: "reasury-route-branch-official-receipt-dashboard",
             params: { id: EmpId.value },
           });
         } else {

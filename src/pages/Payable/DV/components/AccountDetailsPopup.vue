@@ -290,6 +290,7 @@ const clearForm = () => {
   Object.keys(formData).forEach((key) => {
     formData[key] = "";
   });
+  utility.taxpayer = "";
 };
 </script>
 <template>
@@ -364,11 +365,13 @@ const clearForm = () => {
               label="Purchase Type"
             />
 
-            <input
+            <q-input
+              dense
+              outlined
               list="atc_codes"
               v-model="formData.atc_code"
               class="col-xs-12 col-md-1 text-h6"
-              placeholder="Tax"
+              label="Tax"
             />
 
             <datalist id="atc_codes">

@@ -272,12 +272,13 @@ const manipulateEntry = async (accountCode, action) => {
     data.cfpDetails[index].gross += formData.gross;
   } else {
     data.cfpDetails.push({ ...formData, AcctCode: accountCode });
-
-    Object.keys(formData).forEach((key) => {
-      formData[key] = "";
-    });
-    utility.taxpayer = "";
   }
+
+  Object.keys(formData).forEach((key) => {
+    formData[key] = "";
+  });
+
+  utility.taxpayer = "";
 
   return;
 };
@@ -334,6 +335,7 @@ const resetAndCloseForm = (type) => {
   Object.keys(formData).forEach((key) => {
     formData[key] = "";
   });
+  utility.taxpayer = "";
   data.cfpDetails = [];
 
   if (type == "close") {
@@ -568,11 +570,13 @@ onMounted(() => {
               label="Purchase Type"
             />
 
-            <input
+            <q-input
+              dense
+              outlined
               list="atc_codes"
               v-model="formData.atc_code"
               class="col-xs-12 col-md-1 text-h6"
-              placeholder="Tax"
+              label="Tax"
             />
 
             <datalist id="atc_codes">

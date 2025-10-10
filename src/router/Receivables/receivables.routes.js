@@ -46,7 +46,7 @@ export const receivables = {
     // branch request for edit
     {
       path: "branch-official-receipt/:id",
-      name: "treasury-route-branch-official-receipt-dashboard",
+      name: "treasury-route-branch-official-receipt-notif",
       meta: {
         type: "notif",
         role: "treasury",
