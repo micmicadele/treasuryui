@@ -51,6 +51,8 @@ export default route(() => {
       const empId = to.params.id;
 
       const userFetched = await getOrFetchUser(authStore, empId);
+
+      console.log("Route meta type:", to.meta?.type);
       if (!userFetched) return next(false);
 
       const redirectRoute =
