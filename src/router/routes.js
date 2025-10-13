@@ -12,7 +12,18 @@ const routes = [
     component: () => import("layouts/MainLayout.vue"),
     children: [
       {
-        path: "",
+        path: "/",
+        name: "treasury-route-dashboard-page",
+        meta: {
+          // requiresAuth: true,
+          role: "treasury",
+          title: "Welcome",
+          NavCode: "000-00",
+        },
+        component: () => import("pages/IndexPage.vue"),
+      },
+      {
+        path: "/dashboard",
         name: "treasury-route-dashboard-page",
 
         meta: {
