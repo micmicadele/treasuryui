@@ -38,7 +38,7 @@ export default route(function (/* { store, ssrContext } */) {
   Router.beforeEach(async (to, from, next) => {
     const authStore = useAuthStore();
     const menu_code = ref([]);
-    const user = ref();
+    const user = ref(null);
     const EmpId = ref(null);
 
     if (authStore.isAuthenticated) {
@@ -53,8 +53,7 @@ export default route(function (/* { store, ssrContext } */) {
 
         if (to.meta?.type == "notif") {
           next({
-            name: "reasury-route-branch-official-receipt-dashboard",
-            params: { id: EmpId.value },
+            name: "treasury-route-branch-official-receipt-dashboard",
           });
         } else {
           next({ name: "treasury-route-dashboard-page" });
