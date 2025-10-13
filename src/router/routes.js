@@ -12,8 +12,8 @@ const routes = [
     component: () => import("layouts/MainLayout.vue"),
     children: [
       {
-        path: "/",
-        name: "treasury-route-dashboard-page",
+        path: "",
+        name: "treasury-route-main-page",
         meta: {
           // requiresAuth: true,
           role: "treasury",
