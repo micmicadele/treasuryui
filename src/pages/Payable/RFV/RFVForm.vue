@@ -11,12 +11,15 @@ import { useLibraryStore } from "src/stores/library-store/library-store";
 import SignatoryFilter from "../PCV/components/SignatoryFilter.vue";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { status } from "../CheckDv/constants/initial-data";
+import { formatNumber } from "src/hooks/useDataManipulation";
+import { useDVStore } from "src/stores/Payables/DV/dv-store";
 
 const { warning } = useNotify();
 const Employee = ref([]);
 const allEmployees = ref([]);
 const { getEmployees } = useLibraryStore();
 const { fetchLibrary } = useLibrariesStore();
+const { fetchData } = useDVStore();
 
 const props = defineProps({
   details: { type: Object, default: () => ({}) },
@@ -39,10 +42,18 @@ const acctDetails = ref([]);
 const filteredAcctDetails = ref([]);
 
 const totals = computed(() => {
-  const rows = details.value?.tableData ?? [];
-  const debitSum = rows.reduce((acc, r) => acc + (Number(r.debit) || 0), 0);
-  const creditSum = rows.reduce((acc, r) => acc + (Number(r.credit) || 0), 0);
-  const grossSum = rows.reduce((acc, r) => acc + (Number(r.gross) || 0), 0);
+  const debitSum = details.value.tableData.reduce(
+    (acc, r) => acc + (Number(r.debit) || 0),
+    0
+  );
+  const creditSum = details.value.tableData.reduce(
+    (acc, r) => acc + (Number(r.credit) || 0),
+    0
+  );
+  const grossSum = details.value.tableData.reduce(
+    (acc, r) => acc + (Number(r.gross) || 0),
+    0
+  );
   const rfvAmount = (debitSum || creditSum).toFixed(2);
 
   return {
@@ -58,6 +69,7 @@ watch(totals, (val) => {
   details.value.totalcredit = val.credit;
   details.value.totalgross = val.gross;
   details.value.rfvamount = val.total;
+  details.value.total = val.total;
 });
 
 const formatDecimal = (val) => {
@@ -94,6 +106,7 @@ const initValues = reactive({
     dump: [],
   },
 });
+
 const getDetails = async () => {
   loading.value = true;
   const branches = await authStore.fetchBranchAccess();
@@ -367,6 +380,7 @@ const filterPaidTo = (val, update) => {
       .slice(0, 20);
   });
 };
+
 watch(
   () => details.value.payto,
   (newVal) => {
@@ -378,6 +392,7 @@ watch(
     }
   }
 );
+
 watch(
   () => newAccount.accountcode,
   (newVal) => {
@@ -502,6 +517,55 @@ watch(
     }
   }
 );
+
+watch(
+  () => newAccount.gross,
+  (newVal) => {
+    if (newAccount.accountcode == "100 500-01") {
+      if (newAccount.atc_code == "") {
+        return;
+      }
+
+      var lef = newAccount.atc_code.substring(0, 1);
+      if (lef.toUpperCase() == "W") {
+        danger("You may have selected the wrong tax code!");
+        return;
+      }
+    }
+
+    if (newVal > 0 && newAccount.atc_code != "") {
+      //compute tax
+      autoComputeTax(newAccount.atc_code);
+    }
+  }
+);
+
+const autoComputeTax = async (atc) => {
+  if (
+    newAccount.accountcode == "200 500-03" ||
+    newAccount.accountcode == "200 500-04"
+  ) {
+    var gross = parseFloat(newAccount.gross);
+    var rate = 0;
+
+    //fetch rate
+    try {
+      const res = await fetchData(
+        { atc_code: atc, tin: newAccount.paidto },
+        "tax-compute"
+      );
+
+      const { rate: atcRate } = res?.data;
+      rate = atcRate || 0;
+    } catch (e) {
+      danger("No tax rate found for the selected ATC.");
+      rate = 0;
+    }
+
+    newAccount.credit = "";
+    newAccount.credit = (gross * (parseFloat(rate) / 100)).toFixed(2);
+  }
+};
 
 onMounted(async () => {
   getDetails();
@@ -763,6 +827,7 @@ onMounted(async () => {
         class="col-3 col-md-1"
         label="Debit"
         outlined
+        :disable="newAccount.credit > 0"
         type="number"
         step="0.01"
         v-model.number="newAccount.debit"
@@ -771,6 +836,7 @@ onMounted(async () => {
 
       <q-input
         class="col-3 col-md-1"
+        :disable="newAccount.debit > 0"
         label="Credit"
         outlined
         type="number"
@@ -779,13 +845,16 @@ onMounted(async () => {
         @blur="newAccount.credit = formatDecimal(newAccount.credit)"
       />
 
-      <div class="col-12 col-md-1 flex items-center">
-        <q-btn color="primary" icon="add" @click="addDetails">
-          <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-            Add account details
-          </q-tooltip>
-        </q-btn>
-      </div>
+      <q-btn
+        color="primary"
+        class="col-xs-12 col-md-1 flex items-center"
+        icon="add"
+        @click="addDetails"
+      >
+        <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+          Add account details
+        </q-tooltip>
+      </q-btn>
     </div>
 
     <!-- Table -->
@@ -820,12 +889,26 @@ onMounted(async () => {
       <template v-slot:bottom-row>
         <q-tr>
           <q-td colspan="6" class="text-bold text-right">TOTAL: </q-td>
-          <q-td width="100px" class="text-right text-bold">{{
-            totaldebit
-          }}</q-td>
-          <q-td width="100px" class="text-right text-bold">{{
-            totalcredit
-          }}</q-td>
+          <q-td width="100px" class="text-right text-bold">
+            {{
+              formatNumber(
+                details.tableData?.reduce(
+                  (a, b) => parseFloat(a) + parseFloat(b.debit),
+                  0
+                )
+              )
+            }}</q-td
+          >
+          <q-td width="100px" class="text-right text-bold">
+            {{
+              formatNumber(
+                details.tableData?.reduce(
+                  (a, b) => parseFloat(a) + parseFloat(b.credit),
+                  0
+                )
+              )
+            }}</q-td
+          >
           <q-td>&nbsp;</q-td>
         </q-tr>
       </template>

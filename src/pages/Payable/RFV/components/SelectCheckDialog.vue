@@ -174,7 +174,7 @@ const handleCheck = async (type) => {
       break;
   }
 
-  if (response.status == 200) {
+  if (response?.status == 200) {
     bankName.value = "";
     checkNumber.value = "";
     $q.notify({

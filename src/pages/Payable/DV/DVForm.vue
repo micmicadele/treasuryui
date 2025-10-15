@@ -710,7 +710,6 @@ onMounted(() => {
         icon="payments"
       />
       <q-btn
-        disable
         push
         dense
         class="col-xs-12 col-md-2"
