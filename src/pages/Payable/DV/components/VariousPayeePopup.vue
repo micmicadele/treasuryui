@@ -142,33 +142,33 @@ const saveVariousPayee = async () => {
 };
 
 const confirmAction = (params, action) => {
-  $q.dialog({
-    title: "Confirm Action",
-    message: `Are you sure?`,
-    cancel: true,
-    persistent: true,
-    ok: {
-      push: true,
-      label: "Yes",
-      color: "green",
-    },
-  }).onOk(() => {
-    switch (action) {
-      case "remove":
-        manipulateEntry(params, "remove");
-        break;
-      case "add":
-        manipulateEntry(params, "add");
-        break;
-      case "close":
-        dialog.value.show = false;
-        clearForm();
-        break;
-      case "save":
+  switch (action) {
+    case "remove":
+      manipulateEntry(params, "remove");
+      break;
+    case "add":
+      manipulateEntry(params, "add");
+      break;
+    case "close":
+      dialog.value.show = false;
+      clearForm();
+      break;
+    case "save":
+      $q.dialog({
+        title: "Confirm Action",
+        message: `Are you sure?`,
+        cancel: true,
+        persistent: true,
+        ok: {
+          push: true,
+          label: "Yes",
+          color: "green",
+        },
+      }).onOk(() => {
         saveVariousPayee();
-        break;
-    }
-  });
+      });
+      break;
+  }
 };
 
 const clearForm = () => {

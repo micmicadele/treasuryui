@@ -355,6 +355,11 @@ const print = async (dvNumber, BrCode) => {
 };
 
 const confirmAction = (params, action) => {
+  if (action == "close") {
+    resetAndCloseForm("close");
+    return;
+  }
+
   $q.dialog({
     title: "Confirm Action",
     message: `Are you sure?`,
@@ -372,9 +377,6 @@ const confirmAction = (params, action) => {
         break;
       case "save":
         saveChanges();
-        break;
-      case "close":
-        resetAndCloseForm("close");
         break;
     }
   });
