@@ -15,24 +15,6 @@ export const usePCVStore = defineStore(storeName, () => {
     return;
   };
 
-  const getPCVByBranchMonthYear = async (brcode, month, year) => {
-    try {
-      const response = await api.get(
-        `${baseUrl}/brcode-${brcode}/month-${month}/year-${year}`
-      );
-      const { data } = response;
-
-      const result = data.map((pcv, index) => ({
-        No: ++index,
-        ...pcv,
-      }));
-      return result;
-    } catch (error) {
-      handleApiError(error, "Error fetching PCV by branch, month, and year.");
-      return [];
-    }
-  };
-
   const getCurrentDayPCV = async () => {
     try {
       const response = await api.get(`${baseUrl}/`);
@@ -199,7 +181,7 @@ export const usePCVStore = defineStore(storeName, () => {
 
   const printing = async (print_type, formData) => {
     let new_base = `${baseUrl}/transactions/${print_type}`;
-    console.log(formData);
+
     try {
       const { data } = await api.post(`${new_base}`, formData, {
         responseType: "blob",
@@ -232,7 +214,6 @@ export const usePCVStore = defineStore(storeName, () => {
     getPreviousSignatory,
     posting,
     printing,
-    getPCVByBranchMonthYear,
     cancelPCV,
   };
 });

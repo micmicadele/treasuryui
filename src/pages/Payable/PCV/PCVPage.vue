@@ -232,6 +232,7 @@ const postAndPrintRRF = async (brcode, id) => {
     await pcvStore.printing(print_type, {
       ...formData,
       dvnumber: post.data.dvnumber,
+      rrfnumber: post.data.rrfnumber,
     });
   }
 
@@ -319,7 +320,7 @@ const fetchData = async () => {
   } catch (e) {
     data.rows = data.dump = [];
   }
-
+  console.log(data.rows);
   utility.loading = false;
 };
 
