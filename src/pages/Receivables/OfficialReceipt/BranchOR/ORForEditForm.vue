@@ -108,7 +108,13 @@ const addAccount = () => {
     return;
   }
 
-  details.value.entries.push({ ...accountDetails });
+  details.value.entries.push({
+    acctcode: accountDetails.acctcode,
+    acctname: accountDetails.acctname,
+    debit: accountDetails.debit ? parseFloat(accountDetails.debit) : 0,
+    credit: accountDetails.credit ? parseFloat(accountDetails.credit) : 0,
+  });
+
   accountDetails.acctcode = "";
   accountDetails.acctname = "";
   accountDetails.debit = "";
