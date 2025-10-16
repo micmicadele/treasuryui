@@ -80,7 +80,7 @@ export const receivables = {
     },
 
     {
-      path: "branch-official-receipt-edit/:brcode/:ornumber/:id",
+      path: "branch-official-receipt-edit/:brcode/:ornumber/:id/:uniqueID",
       name: "treasury-route-branch-official-receipt-edit",
       meta: {
         // requiresAuth: true,
