@@ -224,33 +224,33 @@ const autoComputeTax = async (atc) => {
 };
 
 const confirmAction = (params, action) => {
-  $q.dialog({
-    title: "Confirm Action",
-    message: `Are you sure?`,
-    cancel: true,
-    persistent: true,
-    ok: {
-      push: true,
-      label: "Yes",
-      color: "green",
-    },
-  }).onOk(() => {
-    switch (action) {
-      case "remove":
-        manipulateEntry(params, "remove");
-        break;
-      case "add":
-        manipulateEntry(params, "add");
-        break;
-      case "close":
-        dialog.value.show = false;
-        break;
-      case "save":
+  switch (action) {
+    case "remove":
+      manipulateEntry(params, "remove");
+      break;
+    case "add":
+      manipulateEntry(params, "add");
+      break;
+    case "close":
+      dialog.value.show = false;
+      break;
+    case "save":
+      $q.dialog({
+        title: "Confirm Action",
+        message: `Are you sure?`,
+        cancel: true,
+        persistent: true,
+        ok: {
+          push: true,
+          label: "Yes",
+          color: "green",
+        },
+      }).onOk(() => {
         saveDetails();
-        break;
-      default:
-    }
-  });
+      });
+      break;
+    default:
+  }
 };
 
 const saveDetails = async () => {

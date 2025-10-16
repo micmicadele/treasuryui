@@ -28,26 +28,26 @@ const columns = {
 };
 
 const confirmAction = (params, action) => {
-  $q.dialog({
-    title: "Confirm Action",
-    message: `Are you sure?`,
-    cancel: true,
-    persistent: true,
-    ok: {
-      push: true,
-      label: "Yes",
-      color: "green",
-    },
-  }).onOk(() => {
-    switch (action) {
-      case "close":
-        dialog.value.show = false;
-        break;
-      case "save":
+  switch (action) {
+    case "close":
+      dialog.value.show = false;
+      break;
+    case "save":
+      $q.dialog({
+        title: "Confirm Action",
+        message: `Are you sure?`,
+        cancel: true,
+        persistent: true,
+        ok: {
+          push: true,
+          label: "Yes",
+          color: "green",
+        },
+      }).onOk(() => {
         dialog.value.action();
-        break;
-    }
-  });
+      });
+      break;
+  }
 };
 
 const utility = reactive({

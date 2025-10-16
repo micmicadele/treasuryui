@@ -285,29 +285,39 @@ const manipulateEntry = async (accountCode, action) => {
 };
 
 const confirmAction = (params, action) => {
-  $q.dialog({
-    title: "Confirm Action",
-    message: `Are you sure?`,
-    cancel: true,
-    persistent: true,
-    ok: {
-      push: true,
-      label: "Yes",
-      color: "green",
-    },
-  }).onOk(() => {
-    switch (action) {
-      case "remove":
-        manipulateEntry(params, "remove");
-        break;
-      case "add":
-        manipulateEntry(params, "add");
-        break;
-      case "save":
+  switch (action) {
+    case "remove":
+      manipulateEntry(params, "remove");
+      break;
+    case "add":
+      manipulateEntry(params, "add");
+      break;
+    case "save":
+      $q.dialog({
+        title: "Confirm Action",
+        message: `Are you sure?`,
+        cancel: true,
+        persistent: true,
+        ok: {
+          push: true,
+          label: "Yes",
+          color: "green",
+        },
+      }).onOk(() => {
+        //check if payee is not tin but payee name instead
+        let payeeDetails = options.taxpayers.main.find(
+          (item) => item.TIN === formData.value.tin
+        );
+
+        formData.value.payee =
+          payeeDetails && payeeDetails.RegName
+            ? payeeDetails.RegName
+            : formData.value.payee;
+
         saveForm.value();
-        break;
-    }
-  });
+      });
+      break;
+  }
 };
 
 const consoAction = (params, action) => {

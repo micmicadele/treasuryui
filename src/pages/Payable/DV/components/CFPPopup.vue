@@ -284,6 +284,20 @@ const manipulateEntry = async (accountCode, action) => {
 };
 
 const confirmAction = (params, action) => {
+  switch (action) {
+    case "remove":
+      manipulateEntry(params, "remove");
+      return;
+
+    case "add":
+      manipulateEntry(params, "add");
+      return;
+
+    case "close":
+      resetAndCloseForm("close");
+      return;
+  }
+
   $q.dialog({
     title: "Confirm Action",
     message: `Are you sure?`,
@@ -301,15 +315,6 @@ const confirmAction = (params, action) => {
         break;
       case "save":
         saveChanges();
-        break;
-      case "remove":
-        manipulateEntry(params, "remove");
-        break;
-      case "add":
-        manipulateEntry(params, "add");
-        break;
-      case "close":
-        resetAndCloseForm("close");
         break;
     }
   });

@@ -131,7 +131,7 @@ const saveForm = async () => {
     loading.value = false;
   }
 
-  // window.location.reload();
+  window.location.reload();
   return;
 };
 

@@ -96,7 +96,7 @@ watchEffect(() => {
           outlined
           fontSize="caption-1"
           icon=""
-          design="col-xs-12 col-md-6 q-px-sm"
+          design="col-12 q-px-sm"
           :optionProps="optionSignatoryProps"
         />
         <SelectFilter
@@ -106,7 +106,7 @@ watchEffect(() => {
           fontSize="caption-1"
           icon=""
           :multiple="true"
-          design="col-xs-12 col-md-6 q-px-sm"
+          design="col-12 q-px-sm"
           :optionProps="optionCheckListProps"
         />
       </div>
