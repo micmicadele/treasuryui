@@ -5,12 +5,12 @@ import { reactive } from "vue";
 import { form_columns } from "./constants/columns";
 import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
-import useOfficialReceiptStore from "src/stores/or-store/official-receipt";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { useQuasar } from "quasar";
 import { useBranchORStore } from "src/stores/Receivables/branch-or-store/official-receipt";
 
 const { warning } = useNotify();
+
 const props = defineProps({
   details: {
     type: Object,
@@ -25,9 +25,9 @@ const props = defineProps({
 const { details } = toRefs(props);
 const $q = useQuasar();
 const loading = ref(false);
-const iconColor = ref("red");
 const authStore = useAuthStore();
 const { fetchData } = useBranchORStore();
+
 const initValues = reactive({
   branches: {
     main: [],
@@ -73,6 +73,7 @@ const getBranchUtils = async () => {
 };
 
 const accountDetails = reactive({
+  selectedAcct: null,
   acctcode: "",
   acctname: "",
   debit: "",
@@ -112,6 +113,7 @@ const addAccount = () => {
   accountDetails.acctname = "";
   accountDetails.debit = "";
   accountDetails.credit = "";
+  accountDetails.selectedAcct = null;
 };
 
 const removeAccount = (account) => {
@@ -123,16 +125,18 @@ const removeAccount = (account) => {
 
 //get acctname after selecring account code
 watch(
-  () => accountDetails.acctcode,
+  () => accountDetails.selectedAcct,
   (newVal) => {
-    const account = initValues.coa.main.find((acc) => acc.acctcode === newVal);
-    if (account) {
-      accountDetails.acctname = account.acctname;
+    if (newVal === null || newVal === undefined || newVal === "") {
+      accountDetails.acctname = "";
+      accountDetails.acctcode = "";
       return;
     }
 
-    accountDetails.acctname = "";
-    return;
+    //split custom value using ' | ' and set acctname
+    const accountDetailsSplit = newVal.split("|");
+    accountDetails.acctcode = accountDetailsSplit[0] || "";
+    accountDetails.acctname = accountDetailsSplit[1] || "NOT DEFINED";
   }
 );
 
@@ -317,11 +321,16 @@ const confirmSubmission = () => {
         :use-input="true"
         :input-debounce="300"
         @filter="(val, update, abort) => filterFn(val, update, abort, 'coa')"
-        option-value="acctcode"
-        option-label="custom_value"
+        :options="
+          initValues.coa.main.map((item) => ({
+            label: `${item.acctcode} | ${item.acctname}`,
+            value: `${item.acctcode} | ${item.acctname}`,
+          }))
+        "
+        option-value="value"
+        option-label="label"
         emit-value
-        :options="initValues.coa.main"
-        v-model="accountDetails.acctcode"
+        v-model="accountDetails.selectedAcct"
       />
       <q-input
         class="col-xs-12 col-md-3"
@@ -418,7 +427,7 @@ const confirmSubmission = () => {
                   return;
                 }
 
-                props.row.acctcode = accountDetails[0] || 'NOT DEFINED';
+                props.row.acctcode = accountDetails[0] || '';
                 props.row.acctname = accountDetails[1] || 'NOT DEFINED';
               }
             "
