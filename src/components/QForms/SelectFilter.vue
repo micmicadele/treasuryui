@@ -80,6 +80,7 @@ const setModel = (val) => {
     emit-value
     map-options
     lazy-rules
+    use-input
     @filter="filterFn"
     @input-value="setModel"
     :loading="loading"
