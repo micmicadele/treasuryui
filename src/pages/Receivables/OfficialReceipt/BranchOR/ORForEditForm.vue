@@ -168,6 +168,14 @@ const confirmSubmission = () => {
       color: "green",
     },
   }).onOk(() => {
+    //check first if one entry has no acctcode
+    if (
+      details.value.entries.some((acc) => !acc.acctcode || acc.acctcode === "")
+    ) {
+      warning("Please fill in all account codes.");
+      return;
+    }
+
     props.action();
   });
 };
@@ -359,6 +367,67 @@ const confirmSubmission = () => {
       no-data-label="No Accounting Entries"
       :rows-per-page-options="[0]"
     >
+      <!-- if isNotChangeable only change entry itself not the values -->
+      <template v-slot:body-cell-acctcode="props">
+        <q-td :props="props" v-if="props.row.isNotChangeable == 0">
+          {{ props.row.acctcode }}
+        </q-td>
+        <!-- Breath -->
+        <q-td :props="props" v-else>
+          <q-select
+            style="max-width: 50%; min-width: 20%"
+            label="Code"
+            outlined
+            hide-selected
+            fill-input
+            :clearable="true"
+            :use-input="true"
+            :input-debounce="300"
+            @filter="
+              (val, update, abort) => filterFn(val, update, abort, 'coa')
+            "
+            :options="
+              initValues.coa.main.map((item) => ({
+                label: `${item.acctcode} | ${item.acctname}`,
+                value: `${item.acctcode} | ${item.acctname}`,
+              }))
+            "
+            option-value="value"
+            option-label="label"
+            emit-value
+            v-model="props.row.acctcode"
+            @update:model-value="
+              (val) => {
+                if (val === null || val === undefined || val === '') {
+                  props.row.acctcode = '';
+                  props.row.acctname = '';
+                  return;
+                }
+
+                //split custom value using ' | ' and set acctname
+                const accountDetails = val.split('|');
+
+                //new acct code must not be equal to existing acct codes
+                if (
+                  details.entries.some(
+                    (acc) =>
+                      acc.acctcode === val && acc.acctcode !== accountDetails[0]
+                  )
+                ) {
+                  warning('This account code already exists.');
+                  props.row.acctcode = '';
+                  props.row.acctname = '';
+                  return;
+                }
+
+                props.row.acctcode = accountDetails[0] || 'NOT DEFINED';
+                props.row.acctname = accountDetails[1] || 'NOT DEFINED';
+              }
+            "
+          />
+        </q-td>
+      </template>
+
       <template v-slot:body-cell-debit="props">
         <q-td :props="props">
           {{
@@ -380,6 +449,7 @@ const confirmSubmission = () => {
       <template v-slot:body-cell-action="props">
         <q-td :props="props" align="center">
           <q-btn
+            :disable="props.row.isNotChangeable == 1"
             color="red"
             icon="remove_circle"
             dense
@@ -387,7 +457,11 @@ const confirmSubmission = () => {
             @click="removeAccount(props.row)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Remove Account
+              {{
+                props.row.isNotChangeable == 1
+                  ? "This entry cannot be removed"
+                  : "Remove Entry"
+              }}
             </q-tooltip>
           </q-btn>
         </q-td>
