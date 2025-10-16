@@ -406,12 +406,10 @@ const confirmSubmission = () => {
 
                 //split custom value using ' | ' and set acctname
                 const accountDetails = val.split('|');
-
                 //new acct code must not be equal to existing acct codes
                 if (
                   details.entries.some(
-                    (acc) =>
-                      acc.acctcode === val && acc.acctcode !== accountDetails[0]
+                    (acc) => acc.acctcode === accountDetails[0]
                   )
                 ) {
                   warning('This account code already exists.');
