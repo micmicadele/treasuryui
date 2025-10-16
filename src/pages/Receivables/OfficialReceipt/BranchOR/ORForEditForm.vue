@@ -141,8 +141,8 @@ watch(
 
     //split custom value using ' | ' and set acctname
     const accountDetailsSplit = newVal.split("|");
-    accountDetails.acctcode = accountDetailsSplit[0] || "";
-    accountDetails.acctname = accountDetailsSplit[1] || "NOT DEFINED";
+    accountDetails.acctcode = accountDetailsSplit[0]?.trim() || "";
+    accountDetails.acctname = accountDetailsSplit[1]?.trim() || "NOT DEFINED";
   }
 );
 
