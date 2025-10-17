@@ -10,6 +10,8 @@ import { useQuasar } from "quasar";
 import { useBranchORStore } from "src/stores/Receivables/branch-or-store/official-receipt";
 import EGForm from "./components/EGForm.vue";
 import PAWForm from "./components/PAWForm.vue";
+import CREMForm from "./components/CREMForm.vue";
+import CHAPELSForm from "./components/CHAPELSForm.vue";
 
 const { warning } = useNotify();
 
@@ -213,6 +215,18 @@ const confirmSubmission = () => {
         :details="details"
         :initValues="initValues"
         v-else-if="details.company == 'PAW'"
+      />
+
+      <CREMForm
+        :details="details"
+        :initValues="initValues"
+        v-else-if="details.company == 'CREMATORY'"
+      />
+
+      <CHAPELSForm
+        :details="details"
+        :initValues="initValues"
+        v-else-if="details.company == 'CHAPELS'"
       />
     </q-form>
   </CardContainer>
