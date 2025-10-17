@@ -97,6 +97,11 @@ const handlePrePostSelection = async () => {
     data.selected = [];
     selected_cols.value = [...pcv_columns];
   } else {
+    // show all pending only
+    data.rows = data.dump.filter(
+      (item) => Number(item.posted) === 0 && Number(item.cancelled) === 0
+    );
+
     selected_cols.value = [...wout_action];
     if (data.rows.length == 0) {
       no_post.value = "No available record to pre-post.";
@@ -277,27 +282,6 @@ const printRRF = async (brcode, id) => {
 
   utility.loading = false;
 };
-
-const rows = computed(() => {
-  let filtered = data.dump;
-
-  if (open_selection.value) {
-    filtered = filtered.filter(
-      (item) => item.posted === "0" && item.cancelled === "0"
-    );
-  }
-
-  const selectedIds = data.selected.map((row) => row.pcvnum);
-
-  return filtered.slice().sort((a, b) => {
-    const aSelected = selectedIds.includes(a.pcvnum);
-    const bSelected = selectedIds.includes(b.pcvnum);
-
-    if (aSelected && !bSelected) return -1;
-    if (!aSelected && bSelected) return 1;
-    return 0;
-  });
-});
 
 const fetchData = async () => {
   utility.loading = true;
