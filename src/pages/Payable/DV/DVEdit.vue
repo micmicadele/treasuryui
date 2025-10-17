@@ -95,15 +95,12 @@ const saveForm = async () => {
   try {
     const res = await submitForm({ ...details }, "save-dv");
 
-    //print
+    // print reports sequentially
     const reports = ["2307", "dv", "dv-detail"];
 
     try {
-      loading.value = true;
-      reports.forEach(async (report) => {
-        if (report === "2307" && details.vatable === 0) {
-          return;
-        }
+      for (const report of reports) {
+        if (report === "2307" && details.vatable === 0) continue;
 
         const printRes = await printReport(
           {
@@ -113,15 +110,14 @@ const saveForm = async () => {
           report
         );
 
-        printPopUp(
+        // wait for popup to open
+        await printPopUp(
           `${report}-#${res.data.dvnumber}|${details.brcode}`,
           printRes
         );
-      });
+      }
     } catch (e) {
       warning("Something went wrong while printing the report.");
-    } finally {
-      loading.value = false;
     }
 
     success(res?.data?.message || "DV Successfully saved.");
@@ -131,8 +127,8 @@ const saveForm = async () => {
     loading.value = false;
   }
 
-  window.location.reload();
-  return;
+  // wait a bit to ensure popups show before reload
+  setTimeout(() => window.location.reload(), 1500);
 };
 
 onMounted(async () => {

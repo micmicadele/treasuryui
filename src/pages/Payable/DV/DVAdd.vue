@@ -89,21 +89,20 @@ const prepareForm = async () => {
   }
   return;
 };
-
 const saveForm = async () => {
   loading.value = true;
   try {
     const res = await submitForm({ ...details }, "save-dv");
 
-    //print
+    // Print
     const reports = ["2307", "dv", "dv-detail"];
 
     try {
       loading.value = true;
-      reports.forEach(async (report) => {
-        if (report === "2307" && details.vatable === 0) {
-          return;
-        }
+
+      // Use for...of instead of forEach to properly await each async call
+      for (const report of reports) {
+        if (report === "2307" && details.vatable === 0) continue;
 
         const printRes = await printReport(
           {
@@ -113,11 +112,12 @@ const saveForm = async () => {
           report
         );
 
-        printPopUp(
+        // Wait for popup to open before continuing
+        await printPopUp(
           `${report}-#${res.data.dvnumber}|${details.brcode}`,
           printRes
         );
-      });
+      }
     } catch (e) {
       warning("Something went wrong while printing the report.");
     } finally {
@@ -131,8 +131,8 @@ const saveForm = async () => {
     loading.value = false;
   }
 
-  window.location.reload();
-  return;
+  // Delay reload slightly so popups can render
+  setTimeout(() => window.location.reload(), 1500);
 };
 
 onMounted(async () => {
