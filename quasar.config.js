@@ -61,7 +61,7 @@ module.exports = configure(function (/* ctx */) {
 
       // rebuildCache: true, // rebuilds Vite/linter/etc cache on startup
 
-      publicPath: "/treasury",
+      // publicPath: "/",
       // analyze: true,
       // env: {},
       // rawDefine: {}
