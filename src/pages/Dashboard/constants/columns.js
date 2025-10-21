@@ -23,6 +23,15 @@ export const columns = [
   },
 
   {
+    name: "AcctNum",
+    required: true,
+    label: "Account Number",
+    align: "left",
+    field: "AcctNum",
+    format: (val) => ` ${val ?? ""}`,
+    sortable: true,
+  },
+  {
     name: "AcctCode",
     required: true,
     label: "Account Code",
@@ -112,21 +121,129 @@ export const columns = [
     sortable: true,
   },
 
-  // {
-  //   name: "",
-  //   required: true,
-  //   label: "Adjusted Bank Balance",
-  //   align: "left",
-  //   field: "",
-  //   format: (val) => ` ${val ?? ""}`,
-  //   sortable: true,
-  // },
+  {
+    name: "AdjustedBalance",
+    required: true,
+    label: "Adjusted Bank Balance",
+    align: "left",
+    field: "AdjustedBalance",
+    format: (val) => ` ${val ?? ""}`,
+    sortable: true,
+  },
 
   // {
   //   name: "action",
   //   required: true,
-  //   label: "Action",
+  //   label: "Action",w
   //   align: "left",
   //   field: "uid",
   // },
+];
+
+export const disbursementColumn = [
+  {
+    name: "No",
+    required: true,
+    label: "No",
+    align: "left",
+    field: "No",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+  {
+    name: "checkamount",
+    required: true,
+    label: "Amount",
+    align: "left",
+    field: "checkamount",
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    sortable: true,
+  },
+  {
+    name: "checkdate",
+    required: true,
+    label: "Date",
+    align: "left",
+    field: "checkdate",
+    format: (val) => `${val ?? ""}`,
+    sortable: true,
+  },
+  {
+    name: "dvnumber",
+    required: true,
+    label: "DVNumber",
+    align: "left",
+    field: "dvnumber",
+    format: (val) => `${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
+    name: "checknumber",
+    required: true,
+    label: "Check Number",
+    align: "left",
+    field: "checknumber",
+    format: (val) => `${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
+    name: "particulars",
+    required: true,
+    label: "Particulars",
+    align: "left",
+    field: "particulars",
+    format: (val) => `${val ?? ""}`,
+    sortable: true,
+  },
+];
+
+export const fundReceiptColumns = [
+  ...disbursementColumn,
+  {
+    name: "from_acctname",
+    required: true,
+    label: "From",
+    align: "left",
+    field: "from_acctname",
+  },
+];
+export const releasedCheckColumns = [
+  ...disbursementColumn,
+
+  {
+    name: "action",
+    required: true,
+    label: "Action",
+    align: "left",
+    field: "checknumber",
+  },
+];
+export const fundTransitColumns = [
+  ...disbursementColumn,
+
+  {
+    name: "acctcode",
+    required: true,
+    label: "Account Code",
+    align: "left",
+    field: "acctcode",
+  },
+
+  {
+    name: "toacctname",
+    required: true,
+    label: "Forward To",
+    align: "left",
+    field: "to_acctname",
+  },
+
+  {
+    name: "action",
+    required: true,
+    label: "Action",
+    align: "left",
+    field: "checknumber",
+  },
 ];

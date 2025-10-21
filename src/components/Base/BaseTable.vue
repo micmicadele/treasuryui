@@ -32,6 +32,7 @@ const filter = ref("");
 </script>
 <template>
   <q-table
+    :bordered="bordered"
     :flat="flat"
     :dense="$q.screen.lt.md"
     :rows="rows"
