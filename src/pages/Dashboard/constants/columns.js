@@ -1,3 +1,6 @@
+import { formatData } from "src/hooks/DataFormatter";
+
+const { ParseCurrency } = formatData();
 export const columns = [
   // {
   //   name: "No",
@@ -35,7 +38,7 @@ export const columns = [
     label: "Actual Begining Balance",
     align: "left",
     field: "BegBal",
-    format: (val) => `${val ?? 0}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
     sortable: true,
   },
 
@@ -45,7 +48,7 @@ export const columns = [
     label: "Daily Collections",
     align: "left",
     field: "Daily",
-    format: (val) => `₱ ${val ?? 0}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
     sortable: true,
   },
 
@@ -55,7 +58,7 @@ export const columns = [
     label: "Fund Transfer Receipts",
     align: "left",
     field: "TotalIntransitReceivedFunds",
-    format: (val) => ` ${val ?? 0}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
     sortable: true,
   },
 
@@ -65,7 +68,7 @@ export const columns = [
     label: "Disbursement",
     align: "left",
     field: "TotalDV",
-    format: (val) => ` ${val ?? 0}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
     sortable: true,
   },
 
@@ -75,7 +78,7 @@ export const columns = [
     label: "Bank Balance",
     align: "left",
     field: "BankBalance",
-    format: (val) => ` ${val ?? 0}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
     sortable: true,
   },
 
@@ -85,7 +88,7 @@ export const columns = [
     label: "Fund Transfer In Transit",
     align: "left",
     field: "TotalIntransitFunds",
-    format: (val) => ` ${val ?? ""}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
     sortable: true,
   },
 
@@ -105,19 +108,19 @@ export const columns = [
     label: "Release Checks",
     align: "left",
     field: "TotalReleasedCheck",
-    format: (val) => ` ${val ?? ""}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
     sortable: true,
   },
 
-  {
-    name: "",
-    required: true,
-    label: "Adjusted Bank Balance",
-    align: "left",
-    field: "",
-    format: (val) => ` ${val ?? ""}`,
-    sortable: true,
-  },
+  // {
+  //   name: "",
+  //   required: true,
+  //   label: "Adjusted Bank Balance",
+  //   align: "left",
+  //   field: "",
+  //   format: (val) => ` ${val ?? ""}`,
+  //   sortable: true,
+  // },
 
   // {
   //   name: "action",
