@@ -21,7 +21,7 @@ const utility = reactive({
 
 const data = reactive({
   rows: [],
-  row_val: { OrNumber: "", BrCode: "", id: "" },
+  row_val: { OrNumber: "", BrCode: "", id: "", OrUniqueId: "" },
 });
 
 const getOR = async () => {
@@ -48,6 +48,7 @@ const cancelOR = async () => {
     ornumber: data.row_val?.OrNumber,
     brcode: data.row_val?.BrCode,
     id: data.row_val?.id,
+    uniqueID: data.row_val?.OrUniqueId,
   };
 
   try {
@@ -114,7 +115,8 @@ const confirmAction = (action, rowValue) => {
         routeTo.edit_page(
           data.row_val.BrCode,
           data.row_val.OrNumber,
-          data.row_val?.id
+          data.row_val?.id,
+          data.row_val?.OrUniqueId
         );
         break;
     }

@@ -13,46 +13,15 @@ const route = useRoute();
 const { dashboard_page } = redirect();
 const { success, warning, danger } = useNotify();
 const { submitForm, fetchData } = useBranchORStore();
-const { brcode, ornumber, id } = route.params;
+const { brcode, ornumber, id, uniqueID } = route.params;
 
 const utility = reactive({
   loading: false,
 });
 
 const details = reactive({
-  UniqueId: "",
-  BrCode: "",
-  OrNumber: "",
-  OrDate: "",
-  CheckNumber: "",
-  CheckDate: "",
-  BankName: "",
-  RecAddress: "",
-  RefDoc: "",
-  RefDocName: "",
-  RefNumber: "",
-  RecFromName: "",
-  RecFrom: "",
-  Amount: "",
-  VAT: "",
-  Posted: "",
-  Cancelled: "",
-  OrSource: "",
-  Remarks: "",
-  PrNumber: "",
-  PrDate: "",
-  SoaNumber: "",
-  Ordinal: "",
-  ChkAmount: "",
-  OrNoApplied: "",
-  DateApplied: "",
-  CARDAMOUNT: "",
-  TrDate: "",
-  Extracted: "",
-  paidfor: "",
-  paidforaddress: "",
-  notes: "",
   entries: [],
+  company: "",
 });
 
 const fetchORDetails = async () => {
@@ -63,13 +32,15 @@ const fetchORDetails = async () => {
         brcode: brcode,
         ornumber: ornumber,
         id: id,
+        uniqueID: uniqueID,
       },
       "or-details"
     );
 
-    const { head, entries } = response?.data;
+    const { head, entries, company } = response?.data;
 
     details.entries = entries;
+    details.company = company;
 
     Object.keys(head).forEach((key) => {
       let value = head[key] ?? "";
@@ -77,8 +48,6 @@ const fetchORDetails = async () => {
 
       if (typeof value === "string") {
         loopData = value ? value.trim() : "";
-      } else if (typeof value === "number" || typeof value === "bigint") {
-        loopData = value ? parseFloat(value).toFixed(2) : 0.0;
       } else {
         loopData = value ? value : "";
       }
@@ -120,7 +89,10 @@ const saveORDetails = async () => {
   }
 
   try {
-    const response = await submitForm({ id: id, ...details }, "save-or");
+    const response = await submitForm(
+      { id: id, ORuniqueID: uniqueID, ...details },
+      "save-or"
+    );
 
     success(response?.data?.message || "OR details saved successfully.");
 

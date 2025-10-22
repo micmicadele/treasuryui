@@ -8,6 +8,14 @@ export const bal_columns = [
     sortable: false,
   },
   {
+    name: "ORDate",
+    required: true,
+    label: "OR Date",
+    align: "left",
+    field: "ORDate",
+    sortable: false,
+  },
+  {
     name: "BrLoc",
     required: true,
     label: "Branch",

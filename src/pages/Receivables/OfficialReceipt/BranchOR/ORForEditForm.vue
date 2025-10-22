@@ -8,6 +8,10 @@ import useAuthStore from "src/stores/auth-user/auth-store";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { useQuasar } from "quasar";
 import { useBranchORStore } from "src/stores/Receivables/branch-or-store/official-receipt";
+import EGForm from "./components/EGForm.vue";
+import PAWForm from "./components/PAWForm.vue";
+import CREMForm from "./components/CREMForm.vue";
+import CHAPELSForm from "./components/CHAPELSForm.vue";
 
 const { warning } = useNotify();
 
@@ -59,9 +63,9 @@ const filterFn = (val, update, abort, type) => {
   });
 };
 
-const getBranchUtils = async () => {
+const getBranchUtils = async (val) => {
   try {
-    const res = await fetchData({ brcode: details.value.BrCode }, "branch-coa");
+    const res = await fetchData({ brcode: val }, "branch-coa");
     const { data: coa } = res;
     initValues["coa"].main = initValues["coa"].dump = coa;
   } catch (error) {
@@ -150,11 +154,13 @@ onMounted(() => {
   getDetails();
 });
 
+// watch BrCode or brcode
 watch(
-  () => details.value.BrCode,
+  () => [details.value.BrCode, details.value.brcode],
   (newVal) => {
     if (newVal) {
-      getBranchUtils();
+      //add which one has value
+      getBranchUtils(newVal[0] || newVal[1]);
     } else {
       initValues.coa.main = initValues.coa.dump = [];
     }
@@ -198,120 +204,30 @@ const confirmSubmission = () => {
           <p class="text-subtitle1 text-bold">Official Receipt Form</p>
         </div>
       </div>
-      <div class="row">
-        <q-select
-          class="col-xs-12 col-md-4 q-pa-sm"
-          label="Select Branch"
-          outlined
-          :clearable="true"
-          :use-input="true"
-          :input-debounce="300"
-          option-value="value"
-          option-label="label"
-          emit-value
-          map-options
-          hide-selected
-          fill-input
-          :options="initValues.branches.main"
-          v-model="details.BrCode"
-        />
-        <q-input
-          class="col-xs-12 col-md-4 q-pa-sm"
-          label="OR Number"
-          outlined
-          v-model="details.OrNumber"
-        />
-        <q-input
-          class="col-xs-12 col-md-4 q-pa-sm"
-          label="OR Date"
-          outlined
-          v-model="details.OrDate"
-        />
-      </div>
-      <div class="row">
-        <q-select
-          class="col-xs-12 col-md-4 q-pa-sm"
-          label="Select Reference Doc"
-          outlined
-          emit-value
-          map-options
-          fill-input
-          :options="[
-            { label: 'OTHERS', value: 7 },
-            { label: 'CONTRACT', value: 4 },
-          ]"
-          readonly
-          v-model="details.RefDoc"
-        />
-        <q-input
-          class="col-xs-12 col-md-4 q-pa-sm"
-          label="Reference Number"
-          debounce="800"
-          outlined
-          v-model="details.RefNumber"
-        />
+      <!-- form -->
+      <EGForm
+        :details="details"
+        :initValues="initValues"
+        v-if="details.company == 'EGMPC'"
+      />
 
-        <q-input
-          class="col-xs-12 col-md-4 q-pa-sm"
-          label="Client Name"
-          readonly
-          outlined
-          v-model="details.RecFromName"
-        />
-      </div>
+      <PAWForm
+        :details="details"
+        :initValues="initValues"
+        v-else-if="details.company == 'PAW'"
+      />
 
-      <div class="row">
-        <q-input
-          class="col-xs-12 col-md-2 q-pa-sm"
-          label="Cash"
-          outlined
-          v-model="details.Amount"
-        />
-        <q-input
-          class="col-xs-12 col-md-2 q-pa-sm"
-          label="Card"
-          outlined
-          v-model="details.CARDAMOUNT"
-        />
+      <CREMForm
+        :details="details"
+        :initValues="initValues"
+        v-else-if="details.company == 'CREMATORY'"
+      />
 
-        <q-input
-          class="col-xs-12 col-md-2 q-pa-sm"
-          label="Check"
-          type="number"
-          v-model="details.ChkAmount"
-          outlined
-        />
-
-        <q-input
-          class="col-xs-12 col-md-3 q-pa-sm"
-          label="Bank Name"
-          v-model="details.BankName"
-          outlined
-        />
-
-        <q-input
-          class="col-xs-12 col-md-1 q-pa-sm"
-          label="Check Date"
-          outlined
-          v-model="details.CheckDate"
-        >
-        </q-input>
-        <q-input
-          class="col-xs-12 col-md-1 q-pa-sm"
-          label="Check Number"
-          outlined
-          v-model="details.CheckNumber"
-        />
-
-        <q-input
-          class="col-xs-12 col-md-1 q-pa-sm"
-          label="VAT"
-          outlined
-          step="0.01"
-          v-model="details.VAT"
-          type="number"
-        />
-      </div>
+      <CHAPELSForm
+        :details="details"
+        :initValues="initValues"
+        v-else-if="details.company == 'CHAPELS'"
+      />
     </q-form>
   </CardContainer>
   <CardContainer>
