@@ -3,7 +3,10 @@ import { formatData } from "src/hooks/DataFormatter";
 
 const { ParseCurrency } = formatData();
 defineProps({
-  label: String,
+  label: {
+    type: [String, Number],
+    required: true,
+  },
   color: { type: String, default: "primary" },
   textColor: { type: String, default: "white" },
   isNumber: { type: Boolean, default: true },

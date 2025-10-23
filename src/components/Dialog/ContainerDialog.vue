@@ -21,7 +21,6 @@ const dialog = computed(() => ({
     <StyledCard>
       <template #header>
         <div class="text-h6">{{ dialog.title }}</div>
-        <div class="text-h6">{{ dialog.title }}</div>
       </template>
       <template #body><slot /></template>
       <template #action>

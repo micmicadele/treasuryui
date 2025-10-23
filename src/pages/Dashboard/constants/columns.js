@@ -47,7 +47,7 @@ export const columns = [
     label: "Actual Begining Balance",
     align: "left",
     field: "BegBal",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency("0")}`,
     sortable: true,
   },
 
@@ -57,7 +57,7 @@ export const columns = [
     label: "Daily Collections",
     align: "left",
     field: "Daily",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency("0")}`,
     sortable: true,
   },
 
@@ -67,7 +67,7 @@ export const columns = [
     label: "Fund Transfer Receipts",
     align: "left",
     field: "TotalIntransitReceivedFunds",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency("0")}`,
     sortable: true,
   },
 
@@ -77,7 +77,7 @@ export const columns = [
     label: "Disbursement",
     align: "left",
     field: "TotalDV",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency("0")}`,
     sortable: true,
   },
 
@@ -87,7 +87,7 @@ export const columns = [
     label: "Bank Balance",
     align: "left",
     field: "BankBalance",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency("0")}`,
     sortable: true,
   },
 
@@ -97,7 +97,7 @@ export const columns = [
     label: "Fund Transfer In Transit",
     align: "left",
     field: "TotalIntransitFunds",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency("0")}`,
     sortable: true,
   },
 
@@ -117,7 +117,7 @@ export const columns = [
     label: "Release Checks",
     align: "left",
     field: "TotalReleasedCheck",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency("0")}`,
     sortable: true,
   },
 
@@ -127,7 +127,7 @@ export const columns = [
     label: "Adjusted Bank Balance",
     align: "left",
     field: "AdjustedBalance",
-    format: (val) => ` ${val ?? ""}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency("0")}`,
     sortable: true,
   },
 
@@ -156,7 +156,7 @@ export const disbursementColumn = [
     label: "Amount",
     align: "left",
     field: "checkamount",
-    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency(0)}`,
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency("0")}`,
     sortable: true,
   },
   {

@@ -17,18 +17,35 @@ import { createModalInstance } from "src/composables/dialogs/createModalInstance
 import ContainerDialog from "src/components/Dialog/ContainerDialog.vue";
 import { useCheckStore } from "src/stores/check-store/check-store";
 import BaseIconButton from "src/components/Base/BaseIconButton.vue";
+import ConfirmationDialog from "src/components/Dialog/ConfirmationDialog.vue";
+import { useChecksAction } from "./composables/useChecksAction";
 const { dialog, showConfirmationDialog } = createModalInstance();
+const {
+  dialog: forwardDialog,
+  showConfirmationDialog: showForwardConfirmationDialog,
+} = createModalInstance();
 
 const rows = ref([]);
 const tableRows = ref([]);
 const tableColumns = ref([]);
+const checkStatus = ref(null);
 const loading = ref(true);
+const selectedRow = reactive({ type: null, BankName: "", total: 0 });
 const { getReports } = useDepositStore();
 const { pageLoading, danger, success } = useNotify();
+const { forwardFundsTransfer, releaseCheck } = useChecksAction(
+  rows,
+  tableRows,
+  selectedRow
+);
 const { ParseCurrency } = formatData();
-const { getFundReceipt, getDisbursement, getChecks, getTransferChecks } =
-  useCheckStore();
-const selectedRow = reactive({ type: null, BankName: "", total: 0 });
+const {
+  getFundReceipt,
+  getDisbursement,
+  getChecks,
+  getTransferChecks,
+  updateCheck,
+} = useCheckStore();
 
 onMounted(async () => {
   pageLoading(true, "Loading Account Dashboard...");
@@ -101,17 +118,39 @@ const handleShowDialog = async (row, type) => {
   dialog.data = row;
   showConfirmationDialog({
     showConfirm: true,
-
     confirmAction: () => {},
     title: title,
     closeLabel: "Close",
     confirmLabel: "Save",
   });
 };
+
+const handleShowForwardDialog = (row) => {
+  let title = "";
+  let action = null;
+  if (selectedRow.type == "releasedCheck") {
+    title = `Release Checknumber  <b>${row.checknumber}</b> ? `;
+    action = () => releaseCheck(row);
+  } else if (selectedRow.type == "intransitFunds") {
+    title = `Transfer Checknumber  <b>${row.checknumber}</b> To Released Checks ?`;
+    action = () => forwardFundsTransfer(row);
+  }
+
+  showForwardConfirmationDialog({
+    showConfirm: true,
+    title: title,
+    confirmAction: () => action(row),
+    closeLabel: "Cancel",
+    confirmLabel: "Forward",
+  });
+};
 </script>
 
 <template>
   <PageContainer>
+    <ConfirmationDialog :dialogData="forwardDialog" />
+
+    <!--DIALOG TABLE-->
     <ContainerDialog :dialogData="dialog">
       <BaseTable :columns="tableColumns" :rows="tableRows" :flat="true">
         <template #top>
@@ -123,17 +162,25 @@ const handleShowDialog = async (row, type) => {
           </div>
         </template>
 
-        <template #action>
+        <template #action="{ row }">
+          <BaseIconButton
+            v-if="selectedRow.type == 'intransitFunds'"
+            icon="arrow_outward"
+            @click="() => handleShowForwardDialog(row)"
+            tooltip="Forward Check?"
+          />
+
           <BaseIconButton
             v-if="selectedRow.type == 'releasedCheck'"
             icon="arrow_outward"
-            @click="() => {}"
-            tooltip="Forward Check?"
+            @click="() => handleShowForwardDialog(row)"
+            tooltip="Release Check?"
           />
         </template>
       </BaseTable>
     </ContainerDialog>
 
+    <!--DASHBOARD TABLE-->
     <BaseTable :rows="rows" :columns="columns" :loading="loading">
       <template #intransitFundsReceived="{ row }">
         <BaseChip
