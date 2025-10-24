@@ -20,81 +20,80 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
     }));
   };
 
-  const updateBankRowTotals = (bankIndex, amount, field, operation) => {
-    if (operation === "add") {
-      bankRows.value[bankIndex][field] += parseFloat(amount);
-    } else if (operation === "subtract") {
-      bankRows.value[bankIndex][field] -= parseFloat(amount);
-    }
+  const updateBnkRowTotals = (bankIndex, total, key) => {
+    bankRows.value[bankIndex][key] = total;
   };
 
   const releaseCheck = async (row) => {
     try {
-      const checkStatus = 2; // Status for Released Checks
-      // const response = await updateCheck(
-      //   confirmationData.selectedCheck.checknumber,
-      //   checkStatus
-      // );
+      const checkStatus = 2;
 
-      //remove check from table
-      const selectedTableIndex = getIndexByCheckNumber(
-        row.checknumber,
-        tableRows,
-        "checknumber"
-      );
+      // Status for Released Checks
+      const response = await updateCheck(row.checknumber, checkStatus);
 
-      removeSelectedRow(selectedTableIndex, tableRows);
+      if (response.status === 200) {
+        //remove check from table
+        const selectedTableIndex = getIndexByCheckNumber(
+          row.checknumber,
+          tableRows,
+          "checknumber"
+        );
 
-      if (row.particulars.includes("FUND TRANSFER")) {
-        const formData = {
-          dvnumber: row.dvnumber,
-          brcode: row.brcode,
-        };
-
-        // const result = await checkStore.getCheckReceiver(formData);
-        // console.log(result);
-        // if (result.status === 200) {
-        // }
+        //remove selected row from table
+        removeSelectedRow(selectedTableIndex, tableRows);
 
         const selectedBankIndex = getIndexByCheckNumber(
           row.accountnumber,
           bankRows,
           "AcctNum"
         );
-        const newIntransitTotal =
-          parseFloat(bankRows.value[selectedBankIndex].TotalIntransitFunds) +
-          parseFloat(row.checkamount);
-        console.log("newIntransitTotal:", newIntransitTotal);
-        bankRows.value[selectedBankIndex].TotalIntransitFunds =
-          newIntransitTotal;
-      } else {
-        const selectedBankIndex = getIndexByCheckNumber(
-          row.accountnumber,
-          bankRows,
-          "AcctNum"
-        );
-
-        console.log(row.checkamount);
-        console.log(bankRows.value[selectedBankIndex].TotalDV);
-
-        const newDVTotal =
-          parseFloat(bankRows.value[selectedBankIndex].TotalDV) +
-          parseFloat(row.checkamount);
-        console.log("newDVTotal:", newDVTotal);
-
-        //to update selectedRow reactive object
 
         const newReleaseCheckTotal =
           parseFloat(selectedRow.total) - parseFloat(row.checkamount);
+
         selectedRow.total = newReleaseCheckTotal;
 
-        bankRows.value[selectedBankIndex].TotalReleasedCheck =
-          newReleaseCheckTotal;
+        updateBnkRowTotals(
+          selectedBankIndex,
+          newReleaseCheckTotal,
+          "TotalReleasedCheck"
+        );
 
-        bankRows.value[selectedBankIndex].TotalDV = newDVTotal;
+        if (row.particulars.includes("FUND TRANSFER")) {
+          const formData = {
+            dvnumber: row.dvnumber,
+            brcode: row.brcode,
+          };
+
+          const result = await getCheckReceiver(formData);
+          console.log(result);
+          if (result.status === 200) {
+            const newIntransitTotal =
+              parseFloat(
+                bankRows.value[selectedBankIndex].TotalIntransitFunds
+              ) + parseFloat(row.checkamount);
+            console.log("newIntransitTotal:", newIntransitTotal);
+            bankRows.value[selectedBankIndex].TotalIntransitFunds =
+              newIntransitTotal;
+          }
+        } else {
+          console.log(row.checkamount);
+          console.log(bankRows.value[selectedBankIndex].TotalDV);
+
+          const newDVTotal =
+            parseFloat(bankRows.value[selectedBankIndex].TotalDV) +
+            parseFloat(row.checkamount);
+          console.log("newDVTotal:", newDVTotal);
+
+          //to update selectedRow reactive object
+
+          updateBnkRowTotals(selectedBankIndex, newDVTotal, "TotalDV");
+        }
       }
     } catch (error) {
       console.error("Error releasing check:", error);
+    } finally {
+      success("Check Released Successfully");
     }
   };
 
@@ -102,60 +101,83 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
     try {
       const checkStatus = 5;
 
-      // Get the check amount before removing the row
-      const selectedTableIndex = getIndexByCheckNumber(
-        row.checknumber,
-        tableRows,
-        "checknumber"
-      );
-      removeSelectedRow(selectedTableIndex, tableRows, "checknumber");
-      restructureRowData(tableRows);
+      const response = await updateCheck(row.checknumber, checkStatus);
 
-      const selectedBankIndex = getIndexByCheckNumber(
-        row.acctcode,
-        bankRows,
-        "AcctCode"
-      );
+      if (response.status === 200) {
+        // Get the check amount before removing the row
+        const selectedTableIndex = getIndexByCheckNumber(
+          row.checknumber,
+          tableRows,
+          "checknumber"
+        );
+        removeSelectedRow(selectedTableIndex, tableRows, "checknumber");
+        restructureRowData(tableRows);
 
-      const checkAmount = row.checkamount;
+        const selectedBankIndex = getIndexByCheckNumber(
+          row.acctcode,
+          bankRows,
+          "AcctCode"
+        );
 
-      const newTotalIntransitFunds =
-        parseFloat(bankRows.value[selectedBankIndex].TotalIntransitFunds) -
-        parseFloat(checkAmount);
-      console.log("newTotalIntransitFunds:", newTotalIntransitFunds);
+        const checkAmount = row.checkamount;
 
-      bankRows.value[selectedBankIndex].TotalIntransitFunds =
-        newTotalIntransitFunds;
+        const newTotalIntransitFunds =
+          parseFloat(bankRows.value[selectedBankIndex].TotalIntransitFunds) -
+          parseFloat(checkAmount);
+        console.log("newTotalIntransitFunds:", newTotalIntransitFunds);
 
-      const newTotalReceivedFunds =
-        parseFloat(
-          bankRows.value[selectedBankIndex].TotalIntransitReceivedFunds
-        ) + parseFloat(checkAmount);
-      console.log("newTotalReceivedFunds:", newTotalReceivedFunds);
+        updateBnkRowTotals(
+          selectedBankIndex,
+          newTotalIntransitFunds,
+          "TotalIntransitFunds"
+        );
 
-      bankRows.value[selectedBankIndex].TotalIntransitReceivedFunds =
-        newTotalReceivedFunds;
+        const newTotalReceivedFunds =
+          parseFloat(
+            bankRows.value[selectedBankIndex].TotalIntransitReceivedFunds
+          ) + parseFloat(checkAmount);
+        console.log("newTotalReceivedFunds:", newTotalReceivedFunds);
 
-      const newTotalBankBalance =
-        parseFloat(bankRows.value[selectedBankIndex].BankBalance) +
-        parseFloat(checkAmount);
-      console.log("newTotalBankBalance:", newTotalBankBalance);
+        updateBnkRowTotals(
+          selectedBankIndex,
+          newTotalReceivedFunds,
+          "TotalIntransitReceivedFunds"
+        );
 
-      bankRows.value[selectedBankIndex].BankBalance = newTotalBankBalance;
+        const newTotalBankBalance =
+          parseFloat(bankRows.value[selectedBankIndex].BankBalance) +
+          parseFloat(checkAmount);
+        console.log("newTotalBankBalance:", newTotalBankBalance);
 
-      // Bank bal + fund transit - checks released
-      const newAdjustedBankBalance =
-        newTotalBankBalance +
-        newTotalIntransitFunds -
-        parseFloat(bankRows.value[selectedBankIndex].TotalReleasedCheck);
+        updateBnkRowTotals(
+          selectedBankIndex,
+          newTotalBankBalance,
+          "BankBalance"
+        );
 
-      bankRows.value[selectedBankIndex].AdjustedBalance =
-        newAdjustedBankBalance;
+        // Bank bal + fund transit - checks released
+        const newAdjustedBankBalance =
+          newTotalBankBalance +
+          newTotalIntransitFunds -
+          parseFloat(bankRows.value[selectedBankIndex].TotalReleasedCheck);
 
-      console.log("newAdjustedBankBalance:", newAdjustedBankBalance);
+        updateBnkRowTotals(
+          selectedBankIndex,
+          newAdjustedBankBalance,
+          "AdjustedBalance"
+        );
 
-      console.log(row);
-      console.log(selectedBankIndex);
+        console.log("newAdjustedBankBalance:", newAdjustedBankBalance);
+
+        console.log(row);
+        console.log(selectedBankIndex);
+
+        const newIntransitTotal =
+          parseFloat(selectedRow.total) - parseFloat(row.checkamount);
+        selectedRow.total = newIntransitTotal;
+
+        success("Funds Transfer Forwarded Successfully");
+      }
     } catch (error) {
       console.error("Error forwarding funds transfer:", error);
     }

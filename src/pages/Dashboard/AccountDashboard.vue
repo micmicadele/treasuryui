@@ -125,7 +125,7 @@ const handleShowDialog = async (row, type) => {
   });
 };
 
-const handleShowForwardDialog = (row) => {
+const handleShowForwardDialog = async (row) => {
   let title = "";
   let action = null;
   if (selectedRow.type == "releasedCheck") {
@@ -139,7 +139,11 @@ const handleShowForwardDialog = (row) => {
   showForwardConfirmationDialog({
     showConfirm: true,
     title: title,
-    confirmAction: () => action(row),
+    confirmAction: async () => {
+      pageLoading(true, "Performing Action...");
+      await action(row);
+      pageLoading(false);
+    },
     closeLabel: "Cancel",
     confirmLabel: "Forward",
   });
