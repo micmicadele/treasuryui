@@ -18,7 +18,7 @@ export const redirect = () => {
         id: id,
         brcode: brcode,
         ornumber: ornumber.trim(),
-        uniqueID: uniqueID,
+        uniqueID: uniqueID ?? null,
       },
     });
   };
