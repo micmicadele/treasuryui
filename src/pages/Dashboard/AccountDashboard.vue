@@ -19,7 +19,11 @@ import { useCheckStore } from "src/stores/check-store/check-store";
 import BaseIconButton from "src/components/Base/BaseIconButton.vue";
 import ConfirmationDialog from "src/components/Dialog/ConfirmationDialog.vue";
 import { useChecksAction } from "./composables/useChecksAction";
+import { useDialogText } from "./composables/useDialogText";
+import { storeToRefs } from "pinia";
+
 const { dialog, showConfirmationDialog } = createModalInstance();
+const { intransitDialogBody, releasedCheckDialogBody } = useDialogText();
 const {
   dialog: forwardDialog,
   showConfirmationDialog: showForwardConfirmationDialog,
@@ -39,13 +43,16 @@ const { forwardFundsTransfer, releaseCheck } = useChecksAction(
   selectedRow
 );
 const { ParseCurrency } = formatData();
+const checkStore = useCheckStore();
 const {
   getFundReceipt,
   getDisbursement,
   getChecks,
   getTransferChecks,
-  updateCheck,
-} = useCheckStore();
+  clearNewRecords,
+} = checkStore;
+
+const { newFundReceipts, newDisbursements } = storeToRefs(checkStore);
 
 onMounted(async () => {
   pageLoading(true, "Loading Account Dashboard...");
@@ -73,77 +80,126 @@ const setTotalByType = (row, type) => {
 };
 
 const fetchData = async (row, type) => {
-  let title = "";
-  let total = 0;
-
   const formData = {
     accountnumber: row.AcctNum,
     brcode: row.brcode,
     accountcode: row.AcctCode,
   };
 
-  if (type == "fundReceipt") {
-    tableColumns.value = fundReceiptColumns;
-    tableRows.value = await getFundReceipt(formData);
-    title = "Fund Transfer Receipts";
-  } else if (type == "disbursement") {
-    tableColumns.value = disbursementColumn;
-    tableRows.value = await getDisbursement(row.AcctNum, row.brcode);
-    title = "Disbursements";
-  } else if (type == "releasedCheck") {
-    tableColumns.value = releasedCheckColumns;
-    tableRows.value = await getChecks(row.AcctNum, row.brcode);
-    title = "Released Checks";
-  } else if (type == "intransitFunds") {
-    tableColumns.value = fundTransitColumns;
-    tableRows.value = await getTransferChecks(formData);
-    title = "Intransit Funds";
+  // mapping for cleaner logic
+  const config = {
+    fundReceipt: {
+      columns: fundReceiptColumns,
+      fetch: () => getFundReceipt(formData),
+      title: "Fund Transfer Receipts",
+    },
+    disbursement: {
+      columns: disbursementColumn,
+      fetch: () => getDisbursement(row.AcctNum, row.brcode),
+      title: "Disbursements",
+    },
+    releasedCheck: {
+      columns: releasedCheckColumns,
+      fetch: () => getChecks(row.AcctNum, row.brcode),
+      title: "Released Checks",
+    },
+    intransitFunds: {
+      columns: fundTransitColumns,
+      fetch: () => getTransferChecks(formData),
+      title: "Intransit Funds",
+    },
+  };
+
+  const selected = config[type];
+
+  if (!selected) {
+    console.warn(`Unknown fetchData type: ${type}`);
+    return "Unknown Data Type";
   }
 
-  return title;
+  try {
+    pageLoading(true, `Fetching ${selected.title}...`);
+    tableColumns.value = selected.columns;
+    tableRows.value = await selected.fetch();
+    return selected.title;
+  } catch (error) {
+    console.error("Error fetching data:", error);
+    tableRows.value = [];
+    return `${selected.title} (Failed to Load)`;
+  } finally {
+    pageLoading(false);
+  }
 };
 
 const handleShowDialog = async (row, type) => {
-  console.log("Show Dialog for row:", row);
+  console.log(`Show Dialog for type "${type}"`, row);
 
   Object.assign(selectedRow, {
     ...row,
-    type: type,
+    type,
     total: setTotalByType(row, type),
   });
 
-  pageLoading(true, "Fetching Data...");
   const title = await fetchData(row, type);
-  pageLoading(false);
+  let cancelAction = () => {};
+
+  if (type === "disbursement") {
+    cancelAction = () => {
+      row.alert_dv = 0;
+      console.log(row);
+      const selectedIndex = newDisbursements.findIndex(
+        (item) =>
+          item.checknumber == row.checknumber && item.brcode == row.brcode
+      );
+    };
+  } else if (type === "fundReceipt") {
+    cancelAction = () => {
+      row.alert_received = 0;
+
+      console.log(row);
+    };
+  }
+
+  console.log(cancelAction);
+
   dialog.data = row;
   showConfirmationDialog({
     showConfirm: true,
-    confirmAction: () => {},
-    title: title,
+    confirmAction: () => {
+      console.log("Confirmed action for:", type);
+    },
+    title,
     closeLabel: "Close",
     confirmLabel: "Save",
+    cancelAction: () => cancelAction(),
   });
 };
 
 const handleShowForwardDialog = async (row) => {
+  console.log(row);
+
   let title = "";
+  let body = "";
   let action = null;
-  if (selectedRow.type == "releasedCheck") {
-    title = `Release Checknumber  <b>${row.checknumber}</b> ? `;
+
+  if (selectedRow.type === "releasedCheck") {
+    ({ body, title } = releasedCheckDialogBody(row));
     action = () => releaseCheck(row);
-  } else if (selectedRow.type == "intransitFunds") {
-    title = `Transfer Checknumber  <b>${row.checknumber}</b> To Released Checks ?`;
+  } else if (selectedRow.type === "intransitFunds") {
+    ({ body, title } = intransitDialogBody(row));
     action = () => forwardFundsTransfer(row);
   }
 
   showForwardConfirmationDialog({
     showConfirm: true,
     title: title,
+    body: body,
     confirmAction: async () => {
       pageLoading(true, "Performing Action...");
       await action(row);
       pageLoading(false);
     },
+    confirmIcon: "arrow_outward",
     closeLabel: "Cancel",
     confirmLabel: "Forward",
   });
@@ -190,21 +246,19 @@ const handleShowForwardDialog = async (row) => {
         <BaseChip
           :label="row.TotalIntransitReceivedFunds"
           :action="() => handleShowDialog(row, 'fundReceipt')"
+          :counter="row.alert_received"
         >
         </BaseChip>
-        <!-- <q-badge
-          floating
-          color="red"
-          rounded
-          v-if="props.row.alert_intransit"
-          >{{ props.row.alert_intransit }}</q-badge
-        > -->
+
+        <!-- v-if="row.alert_dv" -->
       </template>
       <template #disbursement="{ row }">
         <BaseChip
           :label="row.TotalDV"
           :action="() => handleShowDialog(row, 'disbursement')"
-        />
+          :counter="row.alert_dv"
+        >
+        </BaseChip>
       </template>
 
       <template #BankBalance="{ row }">

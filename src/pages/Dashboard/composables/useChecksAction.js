@@ -1,9 +1,31 @@
+import { storeToRefs } from "pinia";
 import { useNotify } from "src/hooks/useNotify";
 import { useCheckStore } from "src/stores/check-store/check-store";
+import { ref } from "vue";
 
 export const useChecksAction = (bankRows, tableRows, selectedRow) => {
-  const { updateCheck, getCheckReceiver } = useCheckStore();
+  const checkStore = useCheckStore();
+  const { updateCheck, getCheckReceiver, setNewRecords, clearNewRecords } =
+    checkStore;
+  const { newDisbursements, newFundReceipts } = storeToRefs(checkStore);
+
   const { success, danger } = useNotify();
+
+  const getAlertCount = (status, brcode, checknumber) => {
+    let alertCount = 0;
+
+    if (status == 5) {
+      alertCount = newFundReceipts.value.filter(
+        (item) => item.brcode === brcode && item.checknumber === checknumber
+      ).length;
+    } else if (status === 2) {
+      alertCount = newDisbursements.value.filter(
+        (item) => item.brcode === brcode && item.checknumber === checknumber
+      ).length;
+    }
+
+    return alertCount;
+  };
 
   const getIndexByCheckNumber = (checknumber, table, key) => {
     return table.value.findIndex((item) => item[key] == checknumber);
@@ -25,13 +47,22 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
   };
 
   const releaseCheck = async (row) => {
+    console.log(row);
+
     try {
       const checkStatus = 2;
 
       // Status for Released Checks
-      const response = await updateCheck(row.checknumber, checkStatus);
+      const response = await updateCheck(
+        row.checknumber,
+        checkStatus,
+        row.brcode,
+        row.acctcode
+      );
 
       if (response.status === 200) {
+        newDisbursements.value;
+
         //remove check from table
         const selectedTableIndex = getIndexByCheckNumber(
           row.checknumber,
@@ -46,6 +77,13 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
           row.accountnumber,
           bankRows,
           "AcctNum"
+        );
+
+        //set the notification alert for counts of record
+        bankRows.value[selectedBankIndex].alert_dv = getAlertCount(
+          checkStatus,
+          row.brcode,
+          row.checknumber
         );
 
         const newReleaseCheckTotal =
@@ -67,6 +105,7 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
 
           const result = await getCheckReceiver(formData);
           console.log(result);
+
           if (result.status === 200) {
             const newIntransitTotal =
               parseFloat(
@@ -98,10 +137,16 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
   };
 
   const forwardFundsTransfer = async (row) => {
+    console.log(row);
     try {
       const checkStatus = 5;
 
-      const response = await updateCheck(row.checknumber, checkStatus);
+      const response = await updateCheck(
+        row.checknumber,
+        checkStatus,
+        row.brcode,
+        row.AcctCode
+      );
 
       if (response.status === 200) {
         // Get the check amount before removing the row
@@ -117,6 +162,13 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
           row.acctcode,
           bankRows,
           "AcctCode"
+        );
+
+        //set the notification alert for counts of record
+        bankRows.value[selectedBankIndex].alert_received = getAlertCount(
+          checkStatus,
+          row.brcode,
+          row.checknumber
         );
 
         const checkAmount = row.checkamount;

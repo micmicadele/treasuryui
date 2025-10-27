@@ -65,7 +65,11 @@ const filter = ref("");
     </template>
     <template v-slot:body-cell="props">
       <slot v-if="hasBodySlot" name="body" :cell="props" />
-      <q-td v-else :props="props">
+      <q-td
+        v-else
+        :props="props"
+        :class="{ 'bg-green-2': props.row.newRecord }"
+      >
         {{ props.value }}
       </q-td>
     </template>

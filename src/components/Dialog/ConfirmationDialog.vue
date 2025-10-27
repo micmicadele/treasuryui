@@ -24,7 +24,11 @@ const dialog = computed(() => ({
           :color="dialog.color"
           text-color="white"
         />
-        <span class="q-ml-sm" v-html="dialog.title"></span>
+        <div class="q-ml-sm" v-html="dialog.title"></div>
+
+        <div v-if="dialog.body" class="q-px-md q-pt-md col-md-12">
+          <div v-html="dialog.body"></div>
+        </div>
       </q-card-section>
 
       <q-card-actions align="right">

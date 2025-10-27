@@ -4,6 +4,8 @@ export const dialogInitialValue = {
   onOpen: () => {},
   show: false,
   title: "",
+  body: "",
+  message: "",
   icon: "",
   color: "",
   loading: false,

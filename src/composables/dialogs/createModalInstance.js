@@ -12,11 +12,12 @@ export const createModalInstance = () => {
 
   const showConfirmationDialog = ({
     confirmAction = async () => {},
-    cancelAction = () => {
-      dialog.show = false;
-    },
+
+    cancelAction = () => {},
+
     onOpen = () => {},
     title = "",
+    body = "",
     message = "",
     confirmColor = "primary",
     confirmIcon = "question_mark",
@@ -31,6 +32,8 @@ export const createModalInstance = () => {
       icon: confirmIcon,
       color: confirmColor,
       title,
+      body,
+      message,
       confirmLabel,
       closeLabel,
     });
