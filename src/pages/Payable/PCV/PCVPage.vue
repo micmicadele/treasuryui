@@ -92,10 +92,11 @@ const addNew = (brcode) => {
 
 const handlePrePostSelection = async () => {
   open_selection.value = !open_selection.value;
-
+  console.log(open_selection.value);
   if (open_selection.value == false) {
     data.selected = [];
     selected_cols.value = [...pcv_columns];
+    data.rows = data.dump;
   } else {
     // show all pending only
     data.rows = data.dump.filter(
@@ -105,6 +106,8 @@ const handlePrePostSelection = async () => {
     selected_cols.value = [...wout_action];
     if (data.rows.length == 0) {
       no_post.value = "No available record to pre-post.";
+      notify.showNotify("warning", "No available record to pre-post.");
+      open_selection.value = false;
     } else {
       no_post.value = null;
     }
