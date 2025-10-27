@@ -12,6 +12,7 @@ import EGForm from "./components/EGForm.vue";
 import PAWForm from "./components/PAWForm.vue";
 import CREMForm from "./components/CREMForm.vue";
 import CHAPELSForm from "./components/CHAPELSForm.vue";
+import VenturesForm from "./components/VenturesForm.vue";
 
 const { warning } = useNotify();
 
@@ -227,6 +228,12 @@ const confirmSubmission = () => {
         :details="details"
         :initValues="initValues"
         v-else-if="details.company == 'CHAPELS'"
+      />
+
+      <VenturesForm
+        :details="details"
+        :initValues="initValues"
+        v-else-if="details.company == 'VENTURES'"
       />
     </q-form>
   </CardContainer>
