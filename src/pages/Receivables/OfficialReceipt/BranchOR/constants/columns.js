@@ -30,6 +30,7 @@ export const bal_columns = [
     align: "left",
     field: "Remarks",
     sortable: false,
+    val: (val) => ` ${val ?? "No Remarks"}`,
   },
   {
     name: "action",
