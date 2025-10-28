@@ -1,5 +1,5 @@
 <script setup>
-import { toRefs } from 'vue'
+import { ref, toRefs, watch } from "vue";
 
 const props = defineProps({
   optionProps: Object,
@@ -10,7 +10,7 @@ const props = defineProps({
   },
   icon: {
     type: String,
-    default: '',
+    default: "",
   },
 
   action: {
@@ -20,7 +20,7 @@ const props = defineProps({
 
   design: {
     type: String,
-    default: 'col-xs-12 col-md-12 q-px-sm',
+    default: "col-xs-12 col-md-12 q-px-sm",
   },
   loading: {
     type: Boolean,
@@ -43,30 +43,44 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
-})
+  multiple: {
+    type: Boolean,
+    default: false,
+  },
+});
 
-const { label, options, optionLabel, optionValue, model, key } = toRefs(props.optionProps)
+const { label, options, optionLabel, optionValue, model, key } = toRefs(
+  props.optionProps
+);
 
-const { disabled, readonly, loading } = toRefs(props)
-const origOption = [...options.value]
+const { disabled, readonly, loading } = toRefs(props);
+const original = ref([]);
+
+watch(
+  () => options.value,
+  (newVal) => {
+    if (original.value.length <= 0) {
+      original.value = [...newVal];
+    }
+  },
+  { immediate: true }
+);
 
 const filterFn = (val, update) => {
   update(() => {
-    const needle = val.toLocaleLowerCase()
-    options.value = origOption.filter(
-      (v) => v[optionLabel.value].toLocaleLowerCase().indexOf(needle) > -1,
-    )
-  })
-}
+    const needle = val.toLocaleLowerCase();
 
+    options.value = original.value.filter((v) =>
+      v[optionLabel.value].toLocaleLowerCase().includes(needle)
+    );
+  });
+};
 const setModel = (val) => {
-  model.value[key] = val
-}
+  model.value[key] = val;
+};
 </script>
 <template>
   <q-select
-    filled
-    bg-color="green-1"
     v-if="required"
     :loading="loading"
     :disable="disabled"
@@ -76,7 +90,6 @@ const setModel = (val) => {
     :options="options"
     :label="label"
     use-input
-    hide-selected
     fill-input
     input-debounce="0"
     v-model="model[key]"
@@ -88,7 +101,14 @@ const setModel = (val) => {
     lazy-rules
     :map-options="emitValue"
     :emit-value="emitValue"
-    :rules="[(val) => (val !== null && val !== undefined && val !== '') || `${label} is Required`]"
+    :multiple="multiple"
+    :use-chips="multiple"
+    :hide-selected="!multiple"
+    :rules="[
+      (val) =>
+        (val !== null && val !== undefined && val !== '') ||
+        `${label} is Required`,
+    ]"
   >
     <template v-slot:no-option>
       <q-item>
@@ -99,6 +119,7 @@ const setModel = (val) => {
 
   <q-select
     v-else
+    filled
     :loading="loading"
     :disable="disabled"
     :readonly="readonly"
@@ -107,7 +128,6 @@ const setModel = (val) => {
     :options="options"
     :label="label"
     use-input
-    hide-selected
     fill-input
     input-debounce="0"
     v-model="model[key]"
@@ -119,6 +139,9 @@ const setModel = (val) => {
     lazy-rules
     :map-options="emitValue"
     :emit-value="emitValue"
+    :multiple="multiple"
+    :use-chips="multiple"
+    :hide-selected="!multiple"
   >
     <template v-slot:no-option>
       <q-item>

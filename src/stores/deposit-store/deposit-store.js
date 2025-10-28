@@ -39,9 +39,9 @@ export const useDepositStore = defineStore(storeName, () => {
     return response;
   };
 
-  const getReports = async () => {
+  const getReports = async (brcode) => {
     try {
-      const response = await api.get(`dashboard/report`);
+      const response = await api.get(`dashboard/report/${brcode}`);
       console.log(response);
       // return;
       if (response.status === 200) {

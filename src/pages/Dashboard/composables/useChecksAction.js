@@ -7,6 +7,11 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
   const checkStore = useCheckStore();
   const { updateCheck, getCheckReceiver, setNewRecords, clearNewRecords } =
     checkStore;
+
+  // Store changes as key-value pairs for easy updates
+  const changes = ref({});
+  const currentAccountInfo = ref({});
+
   const { newDisbursements, newFundReceipts } = storeToRefs(checkStore);
 
   const { success, danger } = useNotify();
@@ -42,7 +47,19 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
     }));
   };
 
+  // Clear changes and set account info for new transaction
+  const initializeChanges = (accountNumber, brcode, bankName) => {
+    currentAccountInfo.value = {
+      accountNumber,
+      brcode,
+      bankName,
+      timestamp: new Date().toISOString(),
+      changes: changes.value,
+    };
+  };
+
   const updateBnkRowTotals = (bankIndex, total, key) => {
+    selectedRow[key] = total;
     bankRows.value[bankIndex][key] = total;
   };
 
@@ -79,6 +96,9 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
           "AcctNum"
         );
 
+        // Initialize changes for this transaction
+        initializeChanges(row.acctcode, row.brcode, row.BankName);
+
         //set the notification alert for counts of record
         bankRows.value[selectedBankIndex].alert_dv = getAlertCount(
           checkStatus,
@@ -112,8 +132,12 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
                 bankRows.value[selectedBankIndex].TotalIntransitFunds
               ) + parseFloat(row.checkamount);
             console.log("newIntransitTotal:", newIntransitTotal);
-            bankRows.value[selectedBankIndex].TotalIntransitFunds =
-              newIntransitTotal;
+
+            updateBnkRowTotals(
+              selectedBankIndex,
+              newIntransitTotal,
+              "TotalIntransitFunds"
+            );
           }
         } else {
           console.log(row.checkamount);
@@ -132,7 +156,10 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
     } catch (error) {
       console.error("Error releasing check:", error);
     } finally {
+      console.log(selectedRow);
+
       success("Check Released Successfully");
+      //  clearChanges();
     }
   };
 

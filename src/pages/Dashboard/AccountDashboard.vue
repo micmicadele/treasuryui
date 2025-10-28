@@ -2,7 +2,7 @@
 import BaseTable from "src/components/Base/BaseTable.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import { useDepositStore } from "src/stores/deposit-store/deposit-store";
-import { onMounted, reactive, ref } from "vue";
+import { onMounted, reactive, ref, watch } from "vue";
 import {
   columns,
   disbursementColumn,
@@ -21,7 +21,9 @@ import ConfirmationDialog from "src/components/Dialog/ConfirmationDialog.vue";
 import { useChecksAction } from "./composables/useChecksAction";
 import { useDialogText } from "./composables/useDialogText";
 import { storeToRefs } from "pinia";
-
+import SelectBranch from "src/components/DataBinded/SelectBranch.vue";
+import useAuthStore from "src/stores/auth-user/auth-store";
+const { getSessionStorage } = useAuthStore();
 const { dialog, showConfirmationDialog } = createModalInstance();
 const { intransitDialogBody, releasedCheckDialogBody } = useDialogText();
 const {
@@ -29,10 +31,11 @@ const {
   showConfirmationDialog: showForwardConfirmationDialog,
 } = createModalInstance();
 
+const currentUser = getSessionStorage();
 const rows = ref([]);
 const tableRows = ref([]);
 const tableColumns = ref([]);
-const checkStatus = ref(null);
+const branch = reactive({ brcode: currentUser.brcode });
 const loading = ref(true);
 const selectedRow = reactive({ type: null, BankName: "", total: 0 });
 const { getReports } = useDepositStore();
@@ -56,7 +59,7 @@ const { newFundReceipts, newDisbursements } = storeToRefs(checkStore);
 
 onMounted(async () => {
   pageLoading(true, "Loading Account Dashboard...");
-  rows.value = await getReports();
+  rows.value = await getReports(currentUser.brcode);
   loading.value = false;
   pageLoading(false);
 });
@@ -64,6 +67,16 @@ onMounted(async () => {
 const handleShowFundTransfer = (row) => {
   console.log("Show Fund Transfer for row:", row);
 };
+
+watch(
+  () => branch.brcode,
+  async (newBrcode) => {
+    loading.value = true;
+    rows.value = [];
+    rows.value = await getReports(newBrcode);
+    loading.value = false;
+  }
+);
 
 const setTotalByType = (row, type) => {
   if (type == "fundReceipt") {
@@ -147,10 +160,10 @@ const handleShowDialog = async (row, type) => {
     cancelAction = () => {
       row.alert_dv = 0;
       console.log(row);
-      const selectedIndex = newDisbursements.findIndex(
-        (item) =>
-          item.checknumber == row.checknumber && item.brcode == row.brcode
-      );
+      // const selectedIndex = newDisbursements.findIndex(
+      //   (item) =>
+      //     item.checknumber == row.checknumber && item.brcode == row.brcode
+      // );
     };
   } else if (type === "fundReceipt") {
     cancelAction = () => {
@@ -242,6 +255,10 @@ const handleShowForwardDialog = async (row) => {
 
     <!--DASHBOARD TABLE-->
     <BaseTable :rows="rows" :columns="columns" :loading="loading">
+      <template #top>
+        <SelectBranch :branch="branch" design="col-xs-12 col-md-5 q-px-sm" />
+      </template>
+
       <template #intransitFundsReceived="{ row }">
         <BaseChip
           :label="row.TotalIntransitReceivedFunds"
