@@ -1,4 +1,5 @@
 import { storeToRefs } from "pinia";
+import { bankUpdateApi } from "src/api/bankEventsApi";
 import { useNotify } from "src/hooks/useNotify";
 import { useCheckStore } from "src/stores/check-store/check-store";
 import { ref } from "vue";
@@ -152,6 +153,9 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
 
           updateBnkRowTotals(selectedBankIndex, newDVTotal, "TotalDV");
         }
+
+        // Prepare data for broadcasting
+        await bankUpdateApi(selectedRow);
       }
     } catch (error) {
       console.error("Error releasing check:", error);
@@ -255,6 +259,8 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
           parseFloat(selectedRow.total) - parseFloat(row.checkamount);
         selectedRow.total = newIntransitTotal;
 
+        // Prepare data for broadcasting
+        await bankUpdateApi(selectedRow);
         success("Funds Transfer Forwarded Successfully");
       }
     } catch (error) {

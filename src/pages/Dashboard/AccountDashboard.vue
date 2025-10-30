@@ -23,6 +23,8 @@ import { useDialogText } from "./composables/useDialogText";
 import { storeToRefs } from "pinia";
 import SelectBranch from "src/components/DataBinded/SelectBranch.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
+import { onUnmounted } from "vue";
+import { useBankChannel } from "src/composables/useBankChannel";
 const { getSessionStorage } = useAuthStore();
 const { dialog, showConfirmationDialog } = createModalInstance();
 const { intransitDialogBody, releasedCheckDialogBody } = useDialogText();
@@ -57,24 +59,169 @@ const {
 
 const { newFundReceipts, newDisbursements } = storeToRefs(checkStore);
 
+// Bank channel composable for real-time updates
+const {
+  lastReceivedData,
+  connectionStatus,
+  updateCount,
+  isConnected,
+  channelResponse,
+  setupBankChannel,
+  cleanupBankChannel,
+  getBankChannel,
+  getChannelResponse,
+} = useBankChannel();
+
+// Bank update handler function
+const handleBankUpdate = (event, response) => {
+  console.log("🏦 Processing bank update in AccountDashboard:", event);
+  console.log("📡 Channel response data:", response);
+
+  // Example: Update specific bank data based on the event
+  if (event.data) {
+    console.log("📊 Bank rows before update:", rows.value.length);
+
+    // Access the complete channel response
+    if (response) {
+      console.log("🔌 Socket ID:", response.socketId);
+      console.log("📅 Timestamp:", response.timestamp);
+      console.log("🔢 Update Number:", response.updateNumber);
+      console.log("🌐 Connection Status:", response.connectionStatus);
+
+      // Use the response data for your business logic
+      const bankData = response.data;
+      if (bankData) {
+        // Example: Update specific bank account based on the response
+        // if (bankData.accountNumber) {
+        //   const bankIndex = rows.value.findIndex(bank => bank.AcctNum === bankData.accountNumber);
+        //   if (bankIndex !== -1) {
+        //     // Update bank balances, totals, etc.
+        //     if (bankData.changes) {
+        //       Object.keys(bankData.changes).forEach(key => {
+        //         rows.value[bankIndex][key] = bankData.changes[key];
+        //       });
+        //     }
+        //   }
+        // }
+      }
+    }
+
+    // Here you can add logic to update your bank rows
+    // For example:
+    // - Find the relevant bank account
+    // - Update balances, totals, etc.
+    // - Refresh UI components
+
+    console.log("✅ Bank data processed successfully");
+  }
+};
+
+// Watch for channel response changes
+watch(
+  channelResponse,
+  (newResponse, oldResponse) => {
+    if (newResponse) {
+      console.group("👁️ Channel Response Watcher Triggered");
+      console.log("🆕 New Response:", newResponse);
+      console.log("🔙 Previous Response:", oldResponse);
+      console.log("📊 Response Data:", newResponse.data);
+
+      // You can access the response data here and update your components
+      // Example: Update bank data based on the response
+      if (newResponse.data) {
+        console.log("💼 Processing bank data from channel response...");
+        console.log("🆕 NEWWW", newResponse);
+
+        const incomingData = newResponse.data.data;
+
+        if (currentUser.brcode == incomingData.brcode) {
+          console.log("📦 Incoming Data:", incomingData);
+          rows.value = rows.value.map((row) => {
+            const updatedRow = incomingData.find((item) => item.id === row.id);
+            return updatedRow ? { ...row, ...updatedRow } : row;
+          });
+        }
+
+        // Add your business logic here
+      }
+
+      console.groupEnd();
+    }
+  },
+  { deep: true }
+);
+
 onMounted(async () => {
   pageLoading(true, "Loading Account Dashboard...");
   rows.value = await getReports(currentUser.brcode);
   loading.value = false;
   pageLoading(false);
+
+  // Setup bank channel subscription with callback
+  setupBankChannel(handleBankUpdate);
 });
 
-const handleShowFundTransfer = (row) => {
-  console.log("Show Fund Transfer for row:", row);
-};
+// Cleanup on unmount
+onUnmounted(() => {
+  cleanupBankChannel();
+});
+
+// Watch for new data received from bank channel
+watch(lastReceivedData, (newData, oldData) => {
+  console.log("🔍 LIVE DATA RECEIVED FROM CHANNEL:");
+  console.log("📦 Full newData:", newData);
+
+  if (newData) {
+    console.group("👁️ Live Channel Data Watcher Triggered");
+    console.log("🆕 New Data:", newData);
+    console.log("🔙 Previous Data:", oldData);
+    console.log("📈 Total Updates Received:", updateCount.value);
+    console.log("🏷️ Event Type:", newData.eventType);
+    console.log("📊 Live Data Payload:", newData.data);
+    console.log("⏰ Timestamp:", newData.timestamp);
+    console.groupEnd();
+
+    // Log the live data for your use
+    console.log("🎯 LIVE BANK DATA TO USE:");
+    console.log(newData.data);
+
+    // You can add additional logic here when new data is received
+    // For example, update specific UI elements or trigger other actions
+  } else {
+    console.log("⚠️ No live data received (newData is null/undefined)");
+  }
+});
+
+// Watch connection status changes
+watch(connectionStatus, (newStatus, oldStatus) => {
+  console.log(`🔌 Connection Status Changed: ${oldStatus} → ${newStatus}`);
+
+  if (newStatus === "connected") {
+    console.log("🟢 Real-time updates are active");
+  } else if (newStatus === "error") {
+    console.log("🔴 Real-time updates failed");
+  }
+});
 
 watch(
   () => branch.brcode,
   async (newBrcode) => {
     loading.value = true;
     rows.value = [];
+
+    // Reset tracking variables
+    connectionStatus.value = "disconnected";
+    updateCount.value = 0;
+    lastReceivedData.value = null;
+
+    // Cleanup existing subscription
+    cleanupBankChannel();
+
     rows.value = await getReports(newBrcode);
     loading.value = false;
+
+    // Re-setup subscription
+    setupBankChannel(handleBankUpdate);
   }
 );
 
