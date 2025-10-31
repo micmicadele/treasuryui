@@ -1,10 +1,10 @@
 <script setup>
-import { useSlots, ref } from "vue";
+import { useSlots, ref, computed } from "vue";
 
 const slots = useSlots();
 const hasBodySlot = !!slots.body;
 
-defineProps({
+const props = defineProps({
   rows: { type: Array, required: true },
   columns: { type: Object, required: true },
   loading: { type: Boolean, default: false },
@@ -12,6 +12,7 @@ defineProps({
   flat: { type: Boolean, default: false },
   bordered: { type: Boolean, default: false },
   hasFilter: { type: Boolean, default: true },
+  stickyHeader: { type: Boolean, default: false },
 });
 
 const statusMap = {
@@ -29,9 +30,15 @@ const statusMap = {
 };
 
 const filter = ref("");
+
+// Compute table class based on stickyHeader prop
+const tableClass = computed(() =>
+  props.stickyHeader ? "my-sticky-header-column-table" : ""
+);
 </script>
 <template>
   <q-table
+    :class="tableClass"
     :bordered="bordered"
     :flat="flat"
     :dense="$q.screen.lt.md"
@@ -127,3 +134,50 @@ const filter = ref("");
     </template>
   </q-table>
 </template>
+
+<style lang="sass">
+.my-sticky-header-column-table
+  /* height or max-height is important */
+  height: 600px
+
+  /* specifying max-width so the example can
+    highlight the sticky column on any browser window */
+  max-width: 100%
+
+  td:first-child
+    /* bg color is important for td; just specify one */
+    background-color: #26666E
+    color: white
+
+  tr th
+    position: sticky
+    /* higher than z-index for td below */
+    z-index: 2
+    /* bg color is important; just specify one */
+    background: white
+
+  /* this will be the loading indicator */
+  thead tr:last-child th
+    /* height of all previous header rows */
+    top: 48px
+    /* highest z-index */
+    z-index: 3
+  thead tr:first-child th
+    top: 0
+    z-index: 1
+  tr:first-child th:first-child
+    /* highest z-index */
+    z-index: 3
+
+  td:first-child
+    z-index: 1
+
+  td:first-child, th:first-child
+    position: sticky
+    left: 0
+
+  /* prevent scrolling behind sticky top row on focus */
+  tbody
+    /* height of all previous header rows */
+    scroll-margin-top: 48px
+</style>
