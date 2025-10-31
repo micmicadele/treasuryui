@@ -32,6 +32,7 @@ const filter = ref("");
 </script>
 <template>
   <q-table
+    :bordered="bordered"
     :flat="flat"
     :dense="$q.screen.lt.md"
     :rows="rows"
@@ -64,10 +65,15 @@ const filter = ref("");
     </template>
     <template v-slot:body-cell="props">
       <slot v-if="hasBodySlot" name="body" :cell="props" />
-      <q-td v-else :props="props">
+      <q-td
+        v-else
+        :props="props"
+        :class="{ 'bg-green-2': props.row.newRecord }"
+      >
         {{ props.value }}
       </q-td>
     </template>
+
     <template v-slot:body-cell-status="props">
       <q-td>
         <q-chip
@@ -79,6 +85,38 @@ const filter = ref("");
         />
       </q-td>
     </template>
+
+    <!-- For In-Transit Funds Received -->
+    <template v-slot:body-cell-intransitFundsReceived="props">
+      <q-td style="cursor: pointer">
+        <slot name="intransitFundsReceived" :row="props.row" />
+      </q-td>
+    </template>
+
+    <template v-slot:body-cell-disbursement="props">
+      <q-td>
+        <slot name="disbursement" :row="props.row" />
+      </q-td>
+    </template>
+
+    <template v-slot:body-cell-BankBalance="props">
+      <q-td>
+        <slot name="BankBalance" :row="props.row" />
+      </q-td>
+    </template>
+
+    <template v-slot:body-cell-intransitFunds="props">
+      <q-td style="cursor: pointer">
+        <slot name="intransitFunds" :row="props.row" />
+      </q-td>
+    </template>
+
+    <template v-slot:body-cell-TotalReleasedCheck="props">
+      <q-td style="cursor: pointer">
+        <slot name="TotalReleasedCheck" :row="props.row" />
+      </q-td>
+    </template>
+
     <template v-slot:body-cell-action="props">
       <q-td>
         <slot name="action" :row="props.row" />

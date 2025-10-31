@@ -39,6 +39,38 @@ const routes = [
         component: () => import("pages/Dashboard/DashboardPage.vue"),
       },
 
+      {
+        path: "/dashboard-new",
+        name: "treasury-route-dashboard-new-page",
+
+        meta: {
+          // requiresAuth: true,
+          role: "treasury",
+          groupName: "Dashboard",
+          show: true,
+          linkLabel: "Dashboard",
+          icon: "dashboard",
+          title: "Dashboard",
+          NavCode: "000-01",
+        },
+        component: () => import("pages/Dashboard/AccountDashboard.vue"),
+      },
+
+      {
+        path: "/reverb-test",
+        name: "treasury-route-reverb-test",
+        meta: {
+          role: "treasury",
+          groupName: "Developer",
+          show: true,
+          linkLabel: "Reverb Test",
+          icon: "wifi",
+          title: "Reverb Connection Test",
+          NavCode: "000-02",
+        },
+        component: () => import("pages/ReverbTestPage.vue"),
+      },
+
       //bank
       ...(libraries.routes ?? []),
       // payables
