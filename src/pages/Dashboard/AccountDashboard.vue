@@ -401,7 +401,12 @@ const handleShowForwardDialog = async (row) => {
     </ContainerDialog>
 
     <!--DASHBOARD TABLE-->
-    <BaseTable :rows="rows" :columns="columns" :loading="loading">
+    <BaseTable
+      :rows="rows"
+      :columns="columns"
+      :loading="loading"
+      :stickyHeader="true"
+    >
       <template #top>
         <SelectBranch :branch="branch" design="col-xs-12 col-md-5 q-px-sm" />
       </template>

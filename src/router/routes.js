@@ -22,26 +22,27 @@ const routes = [
         },
         component: () => import("pages/IndexPage.vue"),
       },
+      // old dashboard
+      // {
+      //   path: "/dashboard",
+      //   name: "treasury-route-dashboard-page",
+
+      //   meta: {
+      //     // requiresAuth: true,
+      //     role: "treasury",
+      //     groupName: "Dashboard",
+      //     show: true,
+      //     linkLabel: "Dashboard",
+      //     icon: "dashboard",
+      //     title: "Dashboard",
+      //     NavCode: "000-01",
+      //   },
+      //   component: () => import("pages/Dashboard/DashboardPage.vue"),
+      // },
+
       {
         path: "/dashboard",
         name: "treasury-route-dashboard-page",
-
-        meta: {
-          // requiresAuth: true,
-          role: "treasury",
-          groupName: "Dashboard",
-          show: true,
-          linkLabel: "Dashboard",
-          icon: "dashboard",
-          title: "Dashboard",
-          NavCode: "000-01",
-        },
-        component: () => import("pages/Dashboard/DashboardPage.vue"),
-      },
-
-      {
-        path: "/dashboard-new",
-        name: "treasury-route-dashboard-new-page",
 
         meta: {
           // requiresAuth: true,
