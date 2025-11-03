@@ -130,17 +130,45 @@ watch(
       // Example: Update bank data based on the response
       if (newResponse.data) {
         console.log("💼 Processing bank data from channel response...");
-        console.log("🆕 NEWWW", newResponse);
 
         const incomingData = newResponse.data.data;
+        console.log("🆕 NEWWW", incomingData);
 
-        if (currentUser.brcode == incomingData.brcode) {
-          console.log("📦 Incoming Data:", incomingData);
-          rows.value = rows.value.map((row) => {
-            const updatedRow = incomingData.find((item) => item.id === row.id);
-            return updatedRow ? { ...row, ...updatedRow } : row;
-          });
+        if (incomingData.brcode == branch.brcode) {
+          const index = rows.value.findIndex(
+            (row) => row.AcctNum == incomingData.AcctNum
+          );
+          console.log(index);
+
+          if (index !== -1) {
+            const selectedRow = rows.value[index];
+            rows.value[index] = {
+              ...rows.value[index],
+              ...incomingData,
+
+              alert_dv: selectedRow.alert_dv,
+              alert_received: selectedRow.alert_received,
+            };
+          }
+          console.log(rows.value[index]);
         }
+
+        // if (currentUser.brcode == incomingData.brcode) {
+        //   console.log("📦 Incoming Data:", incomingData);
+
+        //   const index = rows.value.findIndex(
+        //     (row) => row.AcctNum == incomingData.AcctNum
+        //   );
+        //   if (index !== -1) {
+        //     rows.value[index] = { ...rows.value[index], ...incomingData };
+        //   }
+        //   console.log(rows.value[index]);
+
+        //   // rows.value = rows.value.map((row) => {
+        //   //   const updatedRow = incomingData.find((item) => item.id === row.id);
+        //   //   return updatedRow ? { ...row, ...updatedRow } : row;
+        //   // });
+        // }
 
         // Add your business logic here
       }
