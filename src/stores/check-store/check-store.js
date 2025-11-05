@@ -6,7 +6,6 @@ const storeName = "check-store";
 
 export const useCheckStore = defineStore(storeName, () => {
   const newFundReceipts = ref([]);
-
   const newDisbursements = ref([]);
 
   const setNewRecords = (status, data) => {
@@ -70,12 +69,12 @@ export const useCheckStore = defineStore(storeName, () => {
     const response = await api.put(`check/${id}/${status}`);
 
     if (response.status === 200) {
-      setNewRecords(status, {
-        checknumber: id,
-        checkstatus: status,
-        brcode: brcode,
-        accountcode: accountcode,
-      });
+      // setNewRecords(status, {
+      //   checknumber: id,
+      //   checkstatus: status,
+      //   brcode: brcode,
+      //   accountcode: accountcode,
+      // });
     }
 
     console.log(response.data);

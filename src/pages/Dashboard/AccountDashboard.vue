@@ -28,6 +28,7 @@ import { useBankChannel } from "src/composables/useBankChannel";
 const { getSessionStorage } = useAuthStore();
 const { dialog, showConfirmationDialog } = createModalInstance();
 const { intransitDialogBody, releasedCheckDialogBody } = useDialogText();
+
 const {
   dialog: forwardDialog,
   showConfirmationDialog: showForwardConfirmationDialog,
@@ -54,6 +55,7 @@ const {
   getDisbursement,
   getChecks,
   getTransferChecks,
+  setNewRecords,
   clearNewRecords,
 } = checkStore;
 
@@ -134,7 +136,17 @@ watch(
         const incomingData = newResponse.data.data;
         console.log("🆕 NEWWW", incomingData);
 
+        if (incomingData.updated_by == currentUser.EmpId) {
+          console.log("⏭️ Update originated from current user, skipping...");
+          return;
+        }
+
         if (incomingData.brcode == branch.brcode) {
+          setNewRecords(
+            incomingData.checkData.checkstatus,
+            incomingData.checkData
+          );
+
           const index = rows.value.findIndex(
             (row) => row.AcctNum == incomingData.AcctNum
           );
@@ -142,35 +154,18 @@ watch(
 
           if (index !== -1) {
             const selectedRow = rows.value[index];
+
             rows.value[index] = {
               ...rows.value[index],
               ...incomingData,
 
-              alert_dv: selectedRow.alert_dv,
-              alert_received: selectedRow.alert_received,
+              alert_dv: selectedRow.alert_dv + incomingData.alert_dv,
+              alert_received:
+                selectedRow.alert_received + incomingData.alert_received,
             };
           }
           console.log(rows.value[index]);
         }
-
-        // if (currentUser.brcode == incomingData.brcode) {
-        //   console.log("📦 Incoming Data:", incomingData);
-
-        //   const index = rows.value.findIndex(
-        //     (row) => row.AcctNum == incomingData.AcctNum
-        //   );
-        //   if (index !== -1) {
-        //     rows.value[index] = { ...rows.value[index], ...incomingData };
-        //   }
-        //   console.log(rows.value[index]);
-
-        //   // rows.value = rows.value.map((row) => {
-        //   //   const updatedRow = incomingData.find((item) => item.id === row.id);
-        //   //   return updatedRow ? { ...row, ...updatedRow } : row;
-        //   // });
-        // }
-
-        // Add your business logic here
       }
 
       console.groupEnd();
@@ -335,6 +330,11 @@ const handleShowDialog = async (row, type) => {
     cancelAction = () => {
       row.alert_dv = 0;
       console.log(row);
+
+      newDisbursements.value = newDisbursements.value.filter(
+        (checks) => checks.AcctCode == row.AcctCode
+      );
+
       // const selectedIndex = newDisbursements.findIndex(
       //   (item) =>
       //     item.checknumber == row.checknumber && item.brcode == row.brcode
