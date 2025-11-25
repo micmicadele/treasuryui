@@ -28,6 +28,7 @@ const selectOptions = reactive({
           <span class="q-ml-sm text-h6">{{ dialog.title }}</span>
         </div>
       </q-card-section>
+      <q-separator />
       <div class="row">
         <SelectFilter
           :design="

@@ -6,6 +6,23 @@ import SelectRoute from "src/components/Selector/SelectRoute.vue";
 
 // import NotifBanner from "src/components/NotifBanner.vue";
 
+onMounted(() => {
+  // const socket = window.Echo.connector?.socket;
+  // if (!socket) {
+  //   console.log("❌ No Reverb socket found");
+  //   return;
+  // }
+  // socket.on("open", () => {
+  //   console.log("✅ Reverb WebSocket connected");
+  // });
+  // socket.on("close", () => {
+  //   console.log("⚠️ Reverb WebSocket disconnected");
+  // });
+  // socket.on("error", (err) => {
+  //   console.error("❌ Reverb connection error:", err);
+  // });
+});
+
 const authStore = useAuthStore();
 const current_user = authStore.getSessionStorage();
 const drawer = ref(false);

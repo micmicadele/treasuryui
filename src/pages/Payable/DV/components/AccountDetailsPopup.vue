@@ -224,33 +224,33 @@ const autoComputeTax = async (atc) => {
 };
 
 const confirmAction = (params, action) => {
-  $q.dialog({
-    title: "Confirm Action",
-    message: `Are you sure?`,
-    cancel: true,
-    persistent: true,
-    ok: {
-      push: true,
-      label: "Yes",
-      color: "green",
-    },
-  }).onOk(() => {
-    switch (action) {
-      case "remove":
-        manipulateEntry(params, "remove");
-        break;
-      case "add":
-        manipulateEntry(params, "add");
-        break;
-      case "close":
-        dialog.value.show = false;
-        break;
-      case "save":
+  switch (action) {
+    case "remove":
+      manipulateEntry(params, "remove");
+      break;
+    case "add":
+      manipulateEntry(params, "add");
+      break;
+    case "close":
+      dialog.value.show = false;
+      break;
+    case "save":
+      $q.dialog({
+        title: "Confirm Action",
+        message: `Are you sure?`,
+        cancel: true,
+        persistent: true,
+        ok: {
+          push: true,
+          label: "Yes",
+          color: "green",
+        },
+      }).onOk(() => {
         saveDetails();
-        break;
-      default:
-    }
-  });
+      });
+      break;
+    default:
+  }
 };
 
 const saveDetails = async () => {
@@ -290,6 +290,7 @@ const clearForm = () => {
   Object.keys(formData).forEach((key) => {
     formData[key] = "";
   });
+  utility.taxpayer = "";
 };
 </script>
 <template>
@@ -364,11 +365,13 @@ const clearForm = () => {
               label="Purchase Type"
             />
 
-            <input
+            <q-input
+              dense
+              outlined
               list="atc_codes"
               v-model="formData.atc_code"
               class="col-xs-12 col-md-1 text-h6"
-              placeholder="Tax"
+              label="Tax"
             />
 
             <datalist id="atc_codes">

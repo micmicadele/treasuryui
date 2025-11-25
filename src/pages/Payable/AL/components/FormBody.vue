@@ -7,14 +7,16 @@ import { useInitialData } from "../composable/useInitialData";
 import { useForm } from "../composable/useForm";
 import { useALStore } from "src/stores/Payables/al-store";
 import { useNotify } from "src/hooks/useNotify";
-import { computed, ref, toRefs, watchEffect } from "vue";
+import { computed, reactive, ref, toRefs, watchEffect } from "vue";
 import { table_column } from "../constants/columns";
 
 const props = defineProps({ formdata: Object });
 const { formdata } = toRefs(props);
 const { item, taxpayers } = useInitialData();
 
-const coa = ref([]);
+const coa = reactive({ main: [], dump: [] });
+const taxpayerlist = reactive({ main: taxpayers, dump: taxpayers });
+
 const { getCOA } = useALStore();
 const { getTIN } = useForm();
 const { showNotify } = useNotify();
@@ -91,14 +93,36 @@ const deleteAccount = (row) => {
 // }
 // };
 
+const filterTaxpayers = (val, update) => {
+  update(() => {
+    const needle = val.toLocaleLowerCase();
+    taxpayerlist.main = taxpayerlist.dump.filter(
+      (v) =>
+        v["label"].toLocaleLowerCase().indexOf(needle) > -1 ||
+        v["value"].toLocaleLowerCase().indexOf(needle) > -1
+    );
+  });
+};
+
+const filterAccounts = (val, update) => {
+  update(() => {
+    const needle = val.toLocaleLowerCase();
+    coa.main = coa.dump.filter(
+      (v) =>
+        v["label"].toLocaleLowerCase().indexOf(needle) > -1 ||
+        v["value"].toLocaleLowerCase().indexOf(needle) > -1
+    );
+  });
+};
+
 const changeCOA = () => {
-  const find = coa.value.find((obj) => obj.cde == item.acctcode);
+  const find = coa.main.find((obj) => obj.cde == item.acctcode);
   item.acctname = find?.nme;
 };
 
 watchEffect(async () => {
   if (formdata.value.brcode) {
-    coa.value = await getCOA(formdata.value.brcode);
+    coa.main = await getCOA(formdata.value.brcode);
   }
 });
 </script>
@@ -114,10 +138,11 @@ watchEffect(async () => {
         input-debounce="0"
         fill-input
         v-model="item.acctcode"
-        :options="coa"
+        :options="coa.main"
         option-label="label"
         option-value="value"
         class="col-xs-12 col-md-1"
+        @filter="filterAccounts"
         emit-value
         map-options
         label="Account Code"
@@ -140,8 +165,9 @@ watchEffect(async () => {
         use-input
         input-debounce="0"
         fill-input
+        @filter="filterTaxpayers"
         v-model="item.paidto"
-        :options="taxpayers"
+        :options="taxpayerlist.main"
         option-label="label"
         option-value="value"
         class="col-xs-12 col-md-2"

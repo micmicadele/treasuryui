@@ -13,46 +13,15 @@ const route = useRoute();
 const { dashboard_page } = redirect();
 const { success, warning, danger } = useNotify();
 const { submitForm, fetchData } = useBranchORStore();
-const { brcode, ornumber, id } = route.params;
+const { brcode, ornumber, id, uniqueID } = route.params;
 
 const utility = reactive({
   loading: false,
 });
 
 const details = reactive({
-  UniqueId: "",
-  BrCode: "",
-  OrNumber: "",
-  OrDate: "",
-  CheckNumber: "",
-  CheckDate: "",
-  BankName: "",
-  RecAddress: "",
-  RefDoc: "",
-  RefDocName: "",
-  RefNumber: "",
-  RecFromName: "",
-  RecFrom: "",
-  Amount: "",
-  VAT: "",
-  Posted: "",
-  Cancelled: "",
-  OrSource: "",
-  Remarks: "",
-  PrNumber: "",
-  PrDate: "",
-  SoaNumber: "",
-  Ordinal: "",
-  ChkAmount: "",
-  OrNoApplied: "",
-  DateApplied: "",
-  CARDAMOUNT: "",
-  TrDate: "",
-  Extracted: "",
-  paidfor: "",
-  paidforaddress: "",
-  notes: "",
   entries: [],
+  company: "",
 });
 
 const fetchORDetails = async () => {
@@ -63,17 +32,27 @@ const fetchORDetails = async () => {
         brcode: brcode,
         ornumber: ornumber,
         id: id,
+        uniqueID: uniqueID,
       },
       "or-details"
     );
 
-    const { head, entries } = response?.data;
+    const { head, entries, company } = response?.data;
 
     details.entries = entries;
+    details.company = company;
 
     Object.keys(head).forEach((key) => {
       let value = head[key] ?? "";
-      details[key] = typeof value === "string" ? value.trim() : value;
+      let loopData = "";
+
+      if (typeof value === "string") {
+        loopData = value ? value.trim() : "";
+      } else {
+        loopData = value ? value : "";
+      }
+
+      details[key] = loopData;
     });
     //
   } catch (error) {
@@ -95,14 +74,13 @@ const saveORDetails = async () => {
   }
 
   //check if debit and credit are balanced
-  const totalDebit = details.entries.reduce(
-    (sum, entry) => sum + parseFloat(entry.debit || 0),
-    0
-  );
-  const totalCredit = details.entries.reduce(
-    (sum, entry) => sum + parseFloat(entry.credit || 0),
-    0
-  );
+  const totalDebit = details.entries
+    .reduce((sum, acc) => sum + (acc.debit ? parseFloat(acc.debit) : 0), 0)
+    .toFixed(2);
+
+  const totalCredit = details.entries
+    .reduce((sum, acc) => sum + (acc.credit ? parseFloat(acc.credit) : 0), 0)
+    .toFixed(2);
 
   if (totalDebit !== totalCredit) {
     warning("The total debit and credit must be equal.");
@@ -111,10 +89,14 @@ const saveORDetails = async () => {
   }
 
   try {
-    const response = await submitForm({ id: id, ...details }, "save-or");
+    const response = await submitForm(
+      { id: id, ORuniqueID: uniqueID, ...details },
+      "save-or"
+    );
 
     success(response?.data?.message || "OR details saved successfully.");
-    fetchORDetails();
+
+    dashboard_page();
   } catch (error) {
     danger(error?.response?.data?.message || "Failed to save OR details");
   } finally {

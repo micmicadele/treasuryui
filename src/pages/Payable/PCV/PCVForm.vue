@@ -243,6 +243,8 @@ const handleAutoTax = async (val) => {
   let WTPC = "200 500-03";
   let WTPE = "200 500-04";
 
+  var gross = parseFloat(val);
+
   if (
     company.value == "CREMATORY" ||
     company.value == "KIA" ||
@@ -256,10 +258,8 @@ const handleAutoTax = async (val) => {
     WTPE = "200 400-04";
   }
 
-  if (temp_val.acctcode == WTPC || temp_val.acctcode == WTPE) {
+  if (temp_val.acctcode.trim() == WTPC || temp_val.acctcode.trim() == WTPE) {
     if (!isNaN(val)) {
-      var gross = parseFloat(val);
-
       const res = await pcvStore.getRate(
         temp_val.taxdesc.atc_code,
         temp_val.paidtin
@@ -282,9 +282,10 @@ const handleAutoTax = async (val) => {
     }
   }
 
-  if (temp_val.acctcode == ITAX) {
+  if (temp_val.acctcode.trim() == ITAX.trim()) {
     if (!isNaN(gross)) {
-      temp_val.debit = (gross - gross / 1.12).toFixed(2);
+      let tax = gross / 1.12;
+      temp_val.debit = (gross - tax).toFixed(2);
     }
   }
 };
@@ -501,7 +502,7 @@ onMounted(async () => {
     </div>
 
     <div class="row">
-      <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Pay To</p>
+      <p class="col-12 q-ml-md q-pt-md text-bold">Pay To</p>
 
       <q-input
         outlined
@@ -523,7 +524,7 @@ onMounted(async () => {
       <q-btn
         dense
         push
-        class="col-xs-12 col-md-1 q-my-sm"
+        class="col-xs-12 col-md-2 q-my-sm"
         color="accent"
         icon="list_alt"
         label="Tax List"
@@ -561,7 +562,7 @@ onMounted(async () => {
     <div class="row justify-center q-gutter-md">
       <!-- ACCOUNTS HERE -->
       <SelectFilter
-        design="col-xs-12 col-md-2 "
+        design="col-xs-12 col-md-2"
         :optionProps="optionAcctCode"
         :action="handleAcctCodeOnChange"
         @blur="handleAcctCodeBlur"

@@ -8,34 +8,62 @@ import RedirectDialog from "./components/RedirectDialog.vue";
 import { useInitialData } from "./composable/useInitialData";
 import { useALStore } from "src/stores/Payables/al-store";
 import { useNotify } from "src/hooks/useNotify";
-import { onMounted, watchEffect } from "vue";
+import { onMounted, reactive, ref, watchEffect } from "vue";
 import { useRoute } from "vue-router";
 import { dashboard_column } from "./constants/columns";
 import moment from "moment/moment";
+import useAuthStore from "src/stores/auth-user/auth-store";
 
 const { branch, filter, rows, dialog } = useInitialData();
-const { getDashboard, printAL } = useALStore();
+const { getDashboard, printAL, cancelAL } = useALStore();
+const { success, warning } = useNotify();
 const { pageLoading } = useNotify();
+const authStore = useAuthStore();
+const currentUser = authStore.getSessionStorage();
+
 const { params } = useRoute();
+const loading = ref(false);
 
 const handlePrint = async (row) => {
+  loading.value = true;
+  pageLoading(loading.value);
   try {
-    pageLoading(true);
     await printAL(row);
-    pageLoading(false);
   } catch (e) {
-    pageLoading(false);
+    console.log(e);
   }
+  loading.value = false;
+  pageLoading(loading.value);
+};
+
+const handleCancel = async (row) => {
+  loading.value = true;
+  pageLoading(loading.value);
+  try {
+    console.log(row);
+
+    const response = await cancelAL({ ...row, empid: currentUser?.EmpId });
+
+    rows.value = await getDashboard(filter);
+    success(response?.data?.message ?? "Successfully cancelled.");
+  } catch (e) {
+    console.log(e);
+    warning(e?.response?.data?.message ?? "Failed to cancel.");
+  }
+  loading.value = false;
+  pageLoading(loading.value);
 };
 
 onMounted(async () => {
-  pageLoading(true);
+  loading.value = true;
+  pageLoading(loading.value);
   branch.value.push({ value: "1234", label: "All Branches" });
-  filter.brcode = params.brcode ?? branch.BrCode;
+  filter.brcode = params.brcode ?? "1234";
   filter.datefrom = moment().format("YYYY-MM-DD");
   filter.dateto = moment().format("YYYY-MM-DD");
   rows.value = await getDashboard(filter);
-  pageLoading(false);
+  loading.value = false;
+  pageLoading(loading.value);
 });
 
 watchEffect(async () => {
@@ -47,7 +75,7 @@ watchEffect(async () => {
 
 <template>
   <PageContainer>
-    <BaseTable :rows="rows" :columns="dashboard_column">
+    <BaseTable :rows="rows" :loading="loading" :columns="dashboard_column">
       <template #top>
         <BaseButton
           push
@@ -69,6 +97,12 @@ watchEffect(async () => {
           icon="print"
           tooltip="print"
           @click="handlePrint(row)"
+        />
+        <BaseButton
+          color="black"
+          icon="cancel"
+          tooltip="cancel"
+          @click="handleCancel(row)"
         />
       </template>
     </BaseTable>

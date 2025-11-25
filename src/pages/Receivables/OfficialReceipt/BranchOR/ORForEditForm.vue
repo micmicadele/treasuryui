@@ -5,12 +5,17 @@ import { reactive } from "vue";
 import { form_columns } from "./constants/columns";
 import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
-import useOfficialReceiptStore from "src/stores/or-store/official-receipt";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { useQuasar } from "quasar";
 import { useBranchORStore } from "src/stores/Receivables/branch-or-store/official-receipt";
+import EGForm from "./components/EGForm.vue";
+import PAWForm from "./components/PAWForm.vue";
+import CREMForm from "./components/CREMForm.vue";
+import CHAPELSForm from "./components/CHAPELSForm.vue";
+import VenturesForm from "./components/VenturesForm.vue";
 
 const { warning } = useNotify();
+
 const props = defineProps({
   details: {
     type: Object,
@@ -25,9 +30,9 @@ const props = defineProps({
 const { details } = toRefs(props);
 const $q = useQuasar();
 const loading = ref(false);
-const iconColor = ref("red");
 const authStore = useAuthStore();
 const { fetchData } = useBranchORStore();
+
 const initValues = reactive({
   branches: {
     main: [],
@@ -59,9 +64,9 @@ const filterFn = (val, update, abort, type) => {
   });
 };
 
-const getBranchUtils = async () => {
+const getBranchUtils = async (val) => {
   try {
-    const res = await fetchData({ brcode: details.value.BrCode }, "branch-coa");
+    const res = await fetchData({ brcode: val }, "branch-coa");
     const { data: coa } = res;
     initValues["coa"].main = initValues["coa"].dump = coa;
   } catch (error) {
@@ -73,6 +78,7 @@ const getBranchUtils = async () => {
 };
 
 const accountDetails = reactive({
+  selectedAcct: null,
   acctcode: "",
   acctname: "",
   debit: "",
@@ -107,11 +113,18 @@ const addAccount = () => {
     return;
   }
 
-  details.value.entries.push({ ...accountDetails });
+  details.value.entries.push({
+    acctcode: accountDetails.acctcode,
+    acctname: accountDetails.acctname,
+    debit: accountDetails.debit ? parseFloat(accountDetails.debit) : 0,
+    credit: accountDetails.credit ? parseFloat(accountDetails.credit) : 0,
+  });
+
   accountDetails.acctcode = "";
   accountDetails.acctname = "";
   accountDetails.debit = "";
   accountDetails.credit = "";
+  accountDetails.selectedAcct = null;
 };
 
 const removeAccount = (account) => {
@@ -123,16 +136,18 @@ const removeAccount = (account) => {
 
 //get acctname after selecring account code
 watch(
-  () => accountDetails.acctcode,
+  () => accountDetails.selectedAcct,
   (newVal) => {
-    const account = initValues.coa.main.find((acc) => acc.acctcode === newVal);
-    if (account) {
-      accountDetails.acctname = account.acctname;
+    if (newVal === null || newVal === undefined || newVal === "") {
+      accountDetails.acctname = "";
+      accountDetails.acctcode = "";
       return;
     }
 
-    accountDetails.acctname = "";
-    return;
+    //split custom value using ' | ' and set acctname
+    const accountDetailsSplit = newVal.split("|");
+    accountDetails.acctcode = accountDetailsSplit[0]?.trim() || "";
+    accountDetails.acctname = accountDetailsSplit[1]?.trim() || "NOT DEFINED";
   }
 );
 
@@ -140,11 +155,13 @@ onMounted(() => {
   getDetails();
 });
 
+// watch BrCode or brcode
 watch(
-  () => details.value.BrCode,
+  () => [details.value.BrCode, details.value.brcode],
   (newVal) => {
     if (newVal) {
-      getBranchUtils();
+      //add which one has value
+      getBranchUtils(newVal[0] || newVal[1]);
     } else {
       initValues.coa.main = initValues.coa.dump = [];
     }
@@ -168,6 +185,14 @@ const confirmSubmission = () => {
       color: "green",
     },
   }).onOk(() => {
+    //check first if one entry has no acctcode
+    if (
+      details.value.entries.some((acc) => !acc.acctcode || acc.acctcode === "")
+    ) {
+      warning("Please fill in all account codes.");
+      return;
+    }
+
     props.action();
   });
 };
@@ -180,128 +205,36 @@ const confirmSubmission = () => {
           <p class="text-subtitle1 text-bold">Official Receipt Form</p>
         </div>
       </div>
-      <div class="row">
-        <q-select
-          class="col-xs-12 col-md-4 q-pa-sm"
-          label="Select Branch"
-          outlined
-          :clearable="true"
-          :use-input="true"
-          :input-debounce="300"
-          option-value="value"
-          option-label="label"
-          emit-value
-          map-options
-          hide-selected
-          fill-input
-          :options="initValues.branches.main"
-          v-model="details.BrCode"
-          readonly
-        />
-        <q-input
-          class="col-xs-12 col-md-4 q-pa-sm"
-          label="OR Number"
-          outlined
-          readonly
-          v-model="details.OrNumber"
-        />
-        <q-input
-          class="col-xs-12 col-md-4 q-pa-sm"
-          label="OR Date"
-          outlined
-          v-model="details.OrDate"
-          readonly
-        />
-      </div>
-      <div class="row">
-        <q-select
-          class="col-xs-12 col-md-4 q-pa-sm"
-          label="Select Reference Doc"
-          outlined
-          emit-value
-          map-options
-          fill-input
-          :options="[
-            { label: 'OTHERS', value: 7 },
-            { label: 'CONTRACT', value: 4 },
-          ]"
-          v-model="details.RefDoc"
-          readonly
-        />
-        <q-input
-          class="col-xs-12 col-md-4 q-pa-sm"
-          label="Reference Number"
-          debounce="800"
-          outlined
-          v-model="details.RefNumber"
-          readonly
-        />
+      <!-- form -->
+      <EGForm
+        :details="details"
+        :initValues="initValues"
+        v-if="details.company == 'EGMPC'"
+      />
 
-        <q-input
-          class="col-xs-12 col-md-4 q-pa-sm"
-          label="Client Name"
-          outlined
-          v-model="details.RecFromName"
-          readonly
-        />
-      </div>
+      <PAWForm
+        :details="details"
+        :initValues="initValues"
+        v-else-if="details.company == 'PAW'"
+      />
 
-      <div class="row">
-        <q-input
-          class="col-xs-12 col-md-2 q-pa-sm"
-          label="Cash"
-          outlined
-          v-model="details.Amount"
-        />
-        <q-input
-          class="col-xs-12 col-md-2 q-pa-sm"
-          label="Card"
-          outlined
-          v-model="details.CARDAMOUNT"
-        />
+      <CREMForm
+        :details="details"
+        :initValues="initValues"
+        v-else-if="details.company == 'CREMATORY'"
+      />
 
-        <q-input
-          class="col-xs-12 col-md-2 q-pa-sm"
-          label="Check"
-          type="number"
-          v-model="details.ChkAmount"
-          outlined
-        />
+      <CHAPELSForm
+        :details="details"
+        :initValues="initValues"
+        v-else-if="details.company == 'CHAPELS'"
+      />
 
-        <q-input
-          class="col-xs-12 col-md-3 q-pa-sm"
-          label="Bank Name"
-          v-model="details.BankName"
-          readonly
-          outlined
-        />
-
-        <q-input
-          class="col-xs-12 col-md-1 q-pa-sm"
-          label="Check Date"
-          outlined
-          v-model="details.CheckDate"
-          readonly
-        >
-        </q-input>
-        <q-input
-          class="col-xs-12 col-md-1 q-pa-sm"
-          label="Check Number"
-          outlined
-          v-model="details.CheckNumber"
-          readonly
-        />
-
-        <q-input
-          class="col-xs-12 col-md-1 q-pa-sm"
-          label="VAT"
-          outlined
-          step="0.01"
-          v-model="details.VAT"
-          readonly
-          type="number"
-        />
-      </div>
+      <VenturesForm
+        :details="details"
+        :initValues="initValues"
+        v-else-if="details.company == 'VENTURES'"
+      />
     </q-form>
   </CardContainer>
   <CardContainer>
@@ -317,11 +250,16 @@ const confirmSubmission = () => {
         :use-input="true"
         :input-debounce="300"
         @filter="(val, update, abort) => filterFn(val, update, abort, 'coa')"
-        option-value="acctcode"
-        option-label="custom_value"
+        :options="
+          initValues.coa.main.map((item) => ({
+            label: `${item.acctcode} | ${item.acctname}`,
+            value: `${item.acctcode} | ${item.acctname}`,
+          }))
+        "
+        option-value="value"
+        option-label="label"
         emit-value
-        :options="initValues.coa.main"
-        v-model="accountDetails.acctcode"
+        v-model="accountDetails.selectedAcct"
       />
       <q-input
         class="col-xs-12 col-md-3"
@@ -367,6 +305,65 @@ const confirmSubmission = () => {
       no-data-label="No Accounting Entries"
       :rows-per-page-options="[0]"
     >
+      <!-- if isNotChangeable only change entry itself not the values -->
+      <template v-slot:body-cell-acctcode="props">
+        <q-td :props="props" v-if="props.row.isNotChangeable == 0">
+          {{ props.row.acctcode }}
+        </q-td>
+        <!-- Breath -->
+        <q-td :props="props" v-else>
+          <q-select
+            style="max-width: 50%; min-width: 20%"
+            label="Code"
+            outlined
+            hide-selected
+            fill-input
+            :clearable="true"
+            :use-input="true"
+            :input-debounce="300"
+            @filter="
+              (val, update, abort) => filterFn(val, update, abort, 'coa')
+            "
+            :options="
+              initValues.coa.main.map((item) => ({
+                label: `${item.acctcode} | ${item.acctname}`,
+                value: `${item.acctcode} | ${item.acctname}`,
+              }))
+            "
+            option-value="value"
+            option-label="label"
+            emit-value
+            v-model="props.row.acctcode"
+            @update:model-value="
+              (val) => {
+                if (val === null || val === undefined || val === '') {
+                  props.row.acctcode = '';
+                  props.row.acctname = '';
+                  return;
+                }
+
+                //split custom value using ' | ' and set acctname
+                const accountDetails = val.split('|');
+                //new acct code must not be equal to existing acct codes
+                if (
+                  details.entries.some(
+                    (acc) => acc.acctcode === accountDetails[0]
+                  )
+                ) {
+                  warning('This account code already exists.');
+                  props.row.acctcode = '';
+                  props.row.acctname = '';
+                  return;
+                }
+
+                props.row.acctcode = accountDetails[0] || '';
+                props.row.acctname = accountDetails[1] || 'NOT DEFINED';
+              }
+            "
+          />
+        </q-td>
+      </template>
+
       <template v-slot:body-cell-debit="props">
         <q-td :props="props">
           {{
@@ -388,6 +385,7 @@ const confirmSubmission = () => {
       <template v-slot:body-cell-action="props">
         <q-td :props="props" align="center">
           <q-btn
+            :disable="props.row.isNotChangeable == 1"
             color="red"
             icon="remove_circle"
             dense
@@ -395,7 +393,11 @@ const confirmSubmission = () => {
             @click="removeAccount(props.row)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Remove Account
+              {{
+                props.row.isNotChangeable == 1
+                  ? "This entry cannot be removed"
+                  : "Remove Entry"
+              }}
             </q-tooltip>
           </q-btn>
         </q-td>

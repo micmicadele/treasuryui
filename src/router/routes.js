@@ -13,6 +13,35 @@ const routes = [
     children: [
       {
         path: "",
+        name: "treasury-route-main-page",
+        meta: {
+          // requiresAuth: true,
+          role: "treasury",
+          title: "Welcome",
+          NavCode: "000-00",
+        },
+        component: () => import("pages/IndexPage.vue"),
+      },
+      // old dashboard
+      // {
+      //   path: "/dashboard",
+      //   name: "treasury-route-dashboard-page",
+
+      //   meta: {
+      //     // requiresAuth: true,
+      //     role: "treasury",
+      //     groupName: "Dashboard",
+      //     show: true,
+      //     linkLabel: "Dashboard",
+      //     icon: "dashboard",
+      //     title: "Dashboard",
+      //     NavCode: "000-01",
+      //   },
+      //   component: () => import("pages/Dashboard/DashboardPage.vue"),
+      // },
+
+      {
+        path: "/dashboard",
         name: "treasury-route-dashboard-page",
 
         meta: {
@@ -25,7 +54,22 @@ const routes = [
           title: "Dashboard",
           NavCode: "000-01",
         },
-        component: () => import("pages/Dashboard/DashboardPage.vue"),
+        component: () => import("pages/Dashboard/AccountDashboard.vue"),
+      },
+
+      {
+        path: "/reverb-test",
+        name: "treasury-route-reverb-test",
+        meta: {
+          role: "treasury",
+          groupName: "Developer",
+          show: true,
+          linkLabel: "Reverb Test",
+          icon: "wifi",
+          title: "Reverb Connection Test",
+          NavCode: "000-02",
+        },
+        component: () => import("pages/ReverbTestPage.vue"),
       },
 
       //bank
@@ -43,6 +87,7 @@ const routes = [
         path: "user/:id",
         name: "treasury-route-switch-user",
         meta: {
+          type: "login",
           // requiresAuth: true,
           show: false,
           role: "treasury",

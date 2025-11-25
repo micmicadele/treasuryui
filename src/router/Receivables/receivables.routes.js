@@ -45,9 +45,25 @@ export const receivables = {
 
     // branch request for edit
     {
-      path: "branch-official-receipt",
+      path: "branch-official-receipt/:id",
+      name: "treasury-route-branch-official-receipt-notif",
+      meta: {
+        type: "notif",
+        role: "treasury",
+        show: false,
+        title: "Official Receipt for Edit",
+      },
+      component: () =>
+        import(
+          "src/pages/Receivables/OfficialReceipt/BranchOR/ORForEditPage.vue"
+        ),
+    },
+
+    {
+      path: "branch-official-receipt-dashboard",
       name: "treasury-route-branch-official-receipt-dashboard",
       meta: {
+        type: "notif",
         // requiresAuth: true,
         role: "treasury",
         groupName: "Accounts Receivable",
@@ -64,7 +80,7 @@ export const receivables = {
     },
 
     {
-      path: "branch-official-receipt-edit/:brcode/:ornumber/:id",
+      path: "branch-official-receipt-edit/:brcode/:ornumber/:id/:uniqueID",
       name: "treasury-route-branch-official-receipt-edit",
       meta: {
         // requiresAuth: true,

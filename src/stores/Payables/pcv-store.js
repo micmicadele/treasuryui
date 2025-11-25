@@ -10,27 +10,9 @@ export const usePCVStore = defineStore(storeName, () => {
 
   const handleApiError = (error, defaultMessage = "An error occurred.") => {
     const message = error?.response?.data?.message || error || defaultMessage;
-    console.log(message);
+    console.log(error);
     notify.showNotify("negative", message);
     return;
-  };
-
-  const getPCVByBranchMonthYear = async (brcode, month, year) => {
-    try {
-      const response = await api.get(
-        `${baseUrl}/brcode-${brcode}/month-${month}/year-${year}`
-      );
-      const { data } = response;
-
-      const result = data.map((pcv, index) => ({
-        No: ++index,
-        ...pcv,
-      }));
-      return result;
-    } catch (error) {
-      handleApiError(error, "Error fetching PCV by branch, month, and year.");
-      return [];
-    }
   };
 
   const getCurrentDayPCV = async () => {
@@ -199,6 +181,7 @@ export const usePCVStore = defineStore(storeName, () => {
 
   const printing = async (print_type, formData) => {
     let new_base = `${baseUrl}/transactions/${print_type}`;
+
     try {
       const { data } = await api.post(`${new_base}`, formData, {
         responseType: "blob",
@@ -206,12 +189,12 @@ export const usePCVStore = defineStore(storeName, () => {
           Accept: "application/pdf",
         },
       });
-      console.log(data);
 
       const blob = new Blob([data], { type: "application/pdf" });
       const res_url = window.URL.createObjectURL(blob);
       window.open(res_url, `${print_type}`, "status=1,toolbar=1,menubar=1");
     } catch (error) {
+      console.log(error);
       handleApiError(error, "Error printing");
     }
   };
@@ -231,7 +214,6 @@ export const usePCVStore = defineStore(storeName, () => {
     getPreviousSignatory,
     posting,
     printing,
-    getPCVByBranchMonthYear,
     cancelPCV,
   };
 });

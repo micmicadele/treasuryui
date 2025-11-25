@@ -272,17 +272,32 @@ const manipulateEntry = async (accountCode, action) => {
     data.cfpDetails[index].gross += formData.gross;
   } else {
     data.cfpDetails.push({ ...formData, AcctCode: accountCode });
-
-    Object.keys(formData).forEach((key) => {
-      formData[key] = "";
-    });
-    utility.taxpayer = "";
   }
+
+  Object.keys(formData).forEach((key) => {
+    formData[key] = "";
+  });
+
+  utility.taxpayer = "";
 
   return;
 };
 
 const confirmAction = (params, action) => {
+  switch (action) {
+    case "remove":
+      manipulateEntry(params, "remove");
+      return;
+
+    case "add":
+      manipulateEntry(params, "add");
+      return;
+
+    case "close":
+      resetAndCloseForm("close");
+      return;
+  }
+
   $q.dialog({
     title: "Confirm Action",
     message: `Are you sure?`,
@@ -300,15 +315,6 @@ const confirmAction = (params, action) => {
         break;
       case "save":
         saveChanges();
-        break;
-      case "remove":
-        manipulateEntry(params, "remove");
-        break;
-      case "add":
-        manipulateEntry(params, "add");
-        break;
-      case "close":
-        resetAndCloseForm("close");
         break;
     }
   });
@@ -334,6 +340,7 @@ const resetAndCloseForm = (type) => {
   Object.keys(formData).forEach((key) => {
     formData[key] = "";
   });
+  utility.taxpayer = "";
   data.cfpDetails = [];
 
   if (type == "close") {
@@ -568,11 +575,13 @@ onMounted(() => {
               label="Purchase Type"
             />
 
-            <input
+            <q-input
+              dense
+              outlined
               list="atc_codes"
               v-model="formData.atc_code"
               class="col-xs-12 col-md-1 text-h6"
-              placeholder="Tax"
+              label="Tax"
             />
 
             <datalist id="atc_codes">

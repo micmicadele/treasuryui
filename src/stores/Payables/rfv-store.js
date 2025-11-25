@@ -19,7 +19,7 @@ export const useReportStore = defineStore(storeName, () => {
   const handleApiError = (error, defaultMessage = "An error occurred.") => {
     const message = error?.response?.data?.message || error || defaultMessage;
 
-    notify.showNotify("warning", message);
+    notify.showNotify("warning", message, 100);
     return;
   };
 
@@ -152,7 +152,7 @@ export const useReportStore = defineStore(storeName, () => {
       });
       return response.data;
     } catch (error) {
-      console.log(error);
+      return respo.data;
     }
   };
   const getAccountDetials = async () => {
@@ -260,9 +260,15 @@ export const useReportStore = defineStore(storeName, () => {
 
   const printCheck = async (formData) => {
     try {
-      const response = await api.post(`/treasury/printCheck`, formData);
-
-      return response;
+      const { data } = await api.post(`/treasury/printCheck`, formData, {
+        responseType: "blob",
+        headers: {
+          Accept: "application/pdf",
+        },
+      });
+      const blob = new Blob([data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
     } catch (error) {
       handleApiError(error);
     }
@@ -272,14 +278,26 @@ export const useReportStore = defineStore(storeName, () => {
     try {
       const response = await api.post(`/treasury/releaseCheck`, formData);
 
+      if (response.data.message && response.status === 200) {
+        await printCheck(formData);
+      }
+
       return response;
     } catch (error) {
-      handleApiError(error);
+      // handleApiError(error);
     }
   };
   const getCheckOptions = async (formData) => {
     try {
       const response = await api.post(`/treasury/CheckOptions`, formData);
+      return response.data;
+    } catch (error) {
+      handleApiError(error);
+    }
+  };
+  const newCheck = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/newCheck`, formData);
       return response.data;
     } catch (error) {
       handleApiError(error);
@@ -307,6 +325,7 @@ export const useReportStore = defineStore(storeName, () => {
     cancelCheck,
     printCheck,
     releaseCheck,
+    newCheck,
     getCheckOptions,
   };
 });

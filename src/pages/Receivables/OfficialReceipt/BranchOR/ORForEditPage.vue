@@ -21,7 +21,7 @@ const utility = reactive({
 
 const data = reactive({
   rows: [],
-  row_val: { OrNumber: "", BrCode: "", id: "" },
+  row_val: { OrNumber: "", BrCode: "", id: "", OrUniqueId: "" },
 });
 
 const getOR = async () => {
@@ -48,6 +48,7 @@ const cancelOR = async () => {
     ornumber: data.row_val?.OrNumber,
     brcode: data.row_val?.BrCode,
     id: data.row_val?.id,
+    uniqueID: data.row_val?.OrUniqueId,
   };
 
   try {
@@ -63,6 +64,28 @@ const cancelOR = async () => {
   return;
 };
 
+const disapproveOR = async () => {
+  utility.loading = true;
+
+  const formData = {
+    ornumber: data.row_val?.OrNumber,
+    brcode: data.row_val?.BrCode,
+    id: data.row_val?.id,
+  };
+
+  try {
+    const response = await submitForm(formData, "disapprove-request");
+
+    success(response?.data?.message || "Request was disapproved.");
+    getOR();
+  } catch (error) {
+    danger(error?.response?.data?.message || "Failed to disapprove request");
+  }
+
+  utility.loading = false;
+  return;
+};
+
 const confirmAction = (action, rowValue) => {
   Object.keys(data.row_val).forEach((key) => {
     data.row_val[key] = rowValue[key] || "";
@@ -70,7 +93,9 @@ const confirmAction = (action, rowValue) => {
 
   $q.dialog({
     title: "Confirm Action",
-    message: `Are you sure you want to ${action} this Official Receipt?`,
+    message: `Are you sure you want to ${action} this ${
+      action == "disapprove" ? "request" : "Official Receipt"
+    }?`,
     cancel: true,
     persistent: true,
     ok: {
@@ -80,6 +105,9 @@ const confirmAction = (action, rowValue) => {
     },
   }).onOk(() => {
     switch (action) {
+      case "disapprove":
+        disapproveOR();
+        break;
       case "cancel":
         cancelOR();
         break;
@@ -87,7 +115,8 @@ const confirmAction = (action, rowValue) => {
         routeTo.edit_page(
           data.row_val.BrCode,
           data.row_val.OrNumber,
-          data.row_val?.id
+          data.row_val?.id,
+          data.row_val?.OrUniqueId
         );
         break;
     }
@@ -143,6 +172,7 @@ onMounted(() => {
       <template v-slot:body-cell-action="props">
         <q-td align="center">
           <q-btn
+            v-if="props.row.Type == 'edit'"
             color="black"
             icon="edit"
             dense
@@ -154,6 +184,7 @@ onMounted(() => {
             </q-tooltip>
           </q-btn>
           <q-btn
+            v-if="props.row.Type == 'cancel'"
             color="black"
             icon="cancel"
             dense
@@ -162,6 +193,17 @@ onMounted(() => {
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Cancel Official Receipt
+            </q-tooltip>
+          </q-btn>
+          <q-btn
+            color="black"
+            icon="thumb_down"
+            dense
+            flat
+            @click="confirmAction('disapprove', props.row)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Disapprove Request
             </q-tooltip>
           </q-btn>
         </q-td>
