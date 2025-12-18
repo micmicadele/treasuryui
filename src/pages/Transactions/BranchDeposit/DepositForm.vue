@@ -9,6 +9,7 @@ import { useBankProfilingStore } from "src/stores/bank-store/bank-store";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import { useDepositStore } from "src/stores/deposit-store/deposit-store";
+import FileUploader from "./components/FileUploader.vue";
 
 const props = defineProps({
   deposit: Object,
@@ -202,6 +203,11 @@ const handleBranchOnChange = (data) => {
         icon="description"
       />
     </div>
+
+    <div class="col-xs-12 q-pt-md">
+      <FileUploader :deposit="deposit" />
+    </div>
+
     <div class="q-pt-md" align="right">
       <q-btn
         color="accent"

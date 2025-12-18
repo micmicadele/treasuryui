@@ -27,7 +27,7 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
       alertCount = newFundReceipts.value.filter(
         (item) => item.brcode === brcode && item.checknumber === checknumber
       ).length;
-    } else if (status === 2) {
+    } else if (status == 2) {
       alertCount = newDisbursements.value.filter(
         (item) => item.brcode === brcode && item.checknumber === checknumber
       ).length;
@@ -107,8 +107,8 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
           "AcctNum"
         );
 
-        // Initialize changes for this transaction
-        initializeChanges(row.acctcode, row.brcode, row.BankName);
+        // // Initialize changes for this transaction
+        // initializeChanges(row.acctcode, row.brcode, row.BankName);
 
         //set the notification alert for counts of record
 
@@ -117,6 +117,7 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
           row.brcode,
           row.checknumber
         );
+
         bankRows.value[selectedBankIndex].alert_dv += alertCount;
 
         const newReleaseCheckTotal =
@@ -169,7 +170,7 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
         // Prepare data for broadcasting
         await bankUpdateApi({
           ...selectedRow,
-          alert_dv: alertCount,
+          alert_dv: 1,
           checkData: { ...checkData, AcctCode: selectedRow.AcctCode },
           updated_by: currentUser.EmpId,
         });
@@ -197,13 +198,6 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
       );
 
       if (response.status === 200) {
-        // setNewRecords(checkStatus, {
-        //   checknumber: row.checknumber,
-        //   checkstatus: checkStatus,
-        //   brcode: row.brcode,
-        //   accountcode: row.acctcode,
-        // });
-
         const checkData = {
           checknumber: row.checknumber,
           checkstatus: checkStatus,
@@ -217,7 +211,7 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
           "checknumber"
         );
         removeSelectedRow(selectedTableIndex, tableRows, "checknumber");
-        restructureRowData(tableRows);
+        // restructureRowData(tableRows);
 
         const selectedBankIndex = getIndexByCheckNumber(
           row.acctcode,
@@ -231,7 +225,7 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
           row.brcode,
           row.checknumber
         );
-        bankRows.value[selectedBankIndex].alert_received = alertCount;
+        bankRows.value[selectedBankIndex].alert_received += alertCount;
 
         const checkAmount = row.checkamount;
 
@@ -293,7 +287,7 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
         // Prepare data for broadcasting
         await bankUpdateApi({
           ...selectedRow,
-          alert_dv: alertCount,
+          alert_received: 1,
           checkData: { ...checkData, AcctCode: selectedRow.AcctCode },
           updated_by: currentUser.EmpId,
         });
@@ -305,7 +299,7 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
     // Implementation moved to AccountDashboard.vue
   };
 
-  return {
+  return {  
     forwardFundsTransfer,
     releaseCheck,
   };

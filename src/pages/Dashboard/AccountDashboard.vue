@@ -136,17 +136,17 @@ watch(
         const incomingData = newResponse.data.data;
         console.log("🆕 NEWWW", incomingData);
 
-        if (incomingData.updated_by == currentUser.EmpId) {
-          console.log("⏭️ Update originated from current user, skipping...");
-          return;
-        }
+        setNewRecords(
+          incomingData.checkData.checkstatus,
+          incomingData.checkData
+        );
+
+        // if (incomingData.updated_by == currentUser.EmpId) {
+        //   console.log("⏭️ Update originated from current user, skipping...");
+        //   return;
+        // }
 
         if (incomingData.brcode == branch.brcode) {
-          setNewRecords(
-            incomingData.checkData.checkstatus,
-            incomingData.checkData
-          );
-
           const index = rows.value.findIndex(
             (row) => row.AcctNum == incomingData.AcctNum
           );
@@ -331,9 +331,10 @@ const handleShowDialog = async (row, type) => {
       row.alert_dv = 0;
       console.log(row);
 
-      newDisbursements.value = newDisbursements.value.filter(
-        (checks) => checks.AcctCode == row.AcctCode
+      const resetDV = newDisbursements.value.filter(
+        (checks) => checks.AcctCode != row.AcctCode
       );
+      newDisbursements.value = resetDV;
 
       // const selectedIndex = newDisbursements.findIndex(
       //   (item) =>
@@ -343,6 +344,11 @@ const handleShowDialog = async (row, type) => {
   } else if (type === "fundReceipt") {
     cancelAction = () => {
       row.alert_received = 0;
+
+      const resetFR = newFundReceipts.value.filter(
+        (checks) => checks.AcctCode != row.AcctCode
+      );
+      newFundReceipts.value = resetFR;
 
       console.log(row);
     };

@@ -7,6 +7,7 @@ import { useAuthStore } from "src/stores/auth-user/auth-store";
 import { redirect } from "./constants/branch-deposit-routes";
 import { onMounted, ref, reactive } from "vue";
 import DepositForm from "./DepositForm.vue";
+import { depositInitialValue } from "./constants/initial-values";
 
 const $q = useQuasar();
 const depositStore = useDepositStore();
@@ -14,20 +15,7 @@ const authStore = useAuthStore();
 const current_user = authStore.getSessionStorage();
 const link = redirect();
 
-const depositInitialValue = {
-  brcode: "",
-  acctcode: "",
-  acctnumber: "",
-  bankname: "",
-  bankbranch: "",
-  amount: "",
-  collectiondate: "",
-  depositdate: "",
-  remarks: "",
-  branch: "",
-};
-
-const deposit = reactive(depositInitialValue);
+const deposit = reactive({ ...depositInitialValue });
 
 const storeDeposit = async () => {
   const formData = {

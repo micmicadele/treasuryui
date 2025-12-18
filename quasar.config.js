@@ -61,7 +61,7 @@ module.exports = configure(function (/* ctx */) {
 
       // rebuildCache: true, // rebuilds Vite/ESBuild cache on startup
 
-      publicPath: "", // Use relative paths instead of absolute
+      publicPath: "/", // Use relative paths instead of absolute
       // analyze: true,
       // env: {},
       // rawDefine: {}
