@@ -32,7 +32,7 @@ const handleRemoveFile = (doc) => {
       counter
       multiple
       append
-      accept="application/pdf"
+      accept="image/*"
       @update:model-value="onFileSelected"
     >
       <template v-slot:prepend>

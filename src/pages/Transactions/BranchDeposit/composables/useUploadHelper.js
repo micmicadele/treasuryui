@@ -13,7 +13,12 @@ export const useUploadHelper = (documents) => {
     };
 
     for (const f of files) {
-      if (f.fromServer != true) {
+      // Skip if already processed (has 'docs' property) or from server
+      if (f.fromServer === true || f.docs || f.status) {
+        continue;
+      }
+
+      if (f instanceof File || f instanceof Blob) {
         //to avoid remap of existing  file from database
         // const sizeInMB = f.size / 1024 / 1024;
         // if (sizeInMB > MAX_SIZE_MB) {

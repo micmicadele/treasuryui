@@ -23,7 +23,7 @@ const storeDeposit = async () => {
   };
 
   console.log(formData);
-  // return;
+  return;
   try {
     const response = await depositStore.storeDeposit(formData);
     if (response.status === 200) {
