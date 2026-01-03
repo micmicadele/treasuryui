@@ -8,6 +8,7 @@ import { redirect } from "./constants/branch-deposit-routes";
 import { onMounted, ref, reactive } from "vue";
 import DepositForm from "./DepositForm.vue";
 import { depositInitialValue } from "./constants/initial-values";
+import { useUploaderFormData } from "./composables/useUploaderFormData";
 
 const $q = useQuasar();
 const depositStore = useDepositStore();
@@ -23,9 +24,12 @@ const storeDeposit = async () => {
   };
 
   console.log(formData);
-  return;
+
+  const newFormData = useUploaderFormData(formData);
+
+  // return;
   try {
-    const response = await depositStore.storeDeposit(formData);
+    const response = await depositStore.storeDeposit(newFormData);
     if (response.status === 200) {
       $q.notify({
         type: "positive",

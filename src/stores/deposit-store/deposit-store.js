@@ -24,13 +24,28 @@ export const useDepositStore = defineStore(storeName, () => {
   const getDeposit = async (id) => {
     const response = await api.get(`deposit/${id}`);
     if (response.status === 200) {
-      return response.data;
+      const data = response.data;
+      const result = data.files.map((file) => ({
+        name: file.file_name,
+        docs: `${import.meta.env.VITE_STORAGE_HOST}/${file.path}`,
+        fromServer: true,
+        size: file.file_size,
+        status: "existing",
+      }));
+      data.files = result;
+      console.log(data);
+
+      return data;
     }
     return [];
   };
 
   const storeDeposit = async (formData) => {
-    const response = await api.post(`deposit`, formData);
+    const response = await api.post(`deposit`, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
     return response;
   };
 

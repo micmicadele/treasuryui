@@ -10,6 +10,25 @@ export const createModalInstance = () => {
     Object.assign(dialog, dialogInitialValue);
   };
 
+  const dialogType = {
+    save: {
+      title: "Are you sure you want to save the record?",
+      icon: "save",
+    },
+    update: {
+      title: "Are you sure you want to update the record?",
+      icon: "update",
+    },
+    delete: {
+      title: "Are you sure you want to delete the record?",
+      icon: "delete",
+    },
+    confirm: {
+      title: "Please confirm your action",
+      icon: "question_mark",
+    },
+  };
+
   const showConfirmationDialog = ({
     confirmAction = async () => {},
 
@@ -17,6 +36,7 @@ export const createModalInstance = () => {
 
     onOpen = () => {},
     title = "",
+    type = null,
     body = "",
     message = "",
     confirmColor = "primary",
@@ -24,18 +44,24 @@ export const createModalInstance = () => {
     autoClose = true,
     confirmLabel = "Yes",
     closeLabel = "Cancel",
+    data = null,
+    showConfirm = true,
   }) => {
     onOpen();
 
+    const dialogSettings = type && dialogType[type] ? dialogType[type] : {};
+
     Object.assign(dialog, {
       show: true,
-      icon: confirmIcon,
+      icon: dialogSettings.icon || confirmIcon,
       color: confirmColor,
-      title,
+      title: dialogSettings.title || title,
       body,
       message,
       confirmLabel,
       closeLabel,
+      data,
+      showConfirm,
     });
 
     dialog.action = async () => {

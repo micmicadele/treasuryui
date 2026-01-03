@@ -8,6 +8,8 @@ export const depositInitialValue = {
   collectiondate: "",
   depositdate: "",
   remarks: "",
+  uploaded_by: "1348",
   branch: "",
   files: [],
+  removed_files: [],
 };

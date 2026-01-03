@@ -1,29 +1,35 @@
 export const useUploaderFormData = (documents, documentId = "") => {
   const {
-    reference_number,
-    parties,
-    date_notarized,
-    document_number,
-    notary_public,
+    brcode,
+    acctcode,
+    acctnumber,
+    bankname,
+    bankbranch,
     uploaded_by,
-    document_name,
+    amount,
     files,
     remarks,
     removed_files,
+    branch,
+    depositdate,
+    collectiondate,
   } = documents;
 
   const formData = new FormData();
 
   // Basic fields
-  formData.append("document_name", document_name);
-  formData.append("reference_number", reference_number);
-  formData.append("parties", parties);
-  formData.append("date_notarized", date_notarized);
-  formData.append("document_number", document_number);
-  formData.append("notary_public", notary_public);
+  formData.append("amount", amount);
+  formData.append("brcode", brcode);
+  formData.append("acctcode", acctcode);
+  formData.append("acctnumber", acctnumber);
+  formData.append("bankname", bankname);
+  formData.append("bankbranch", bankbranch);
   formData.append("uploaded_by", uploaded_by);
   formData.append("remarks", remarks);
   formData.append("removed_files", JSON.stringify(removed_files));
+  formData.append("branch", branch);
+  formData.append("depositdate", depositdate);
+  formData.append("collectiondate", collectiondate);
 
   if (documentId) {
     formData.append("id", documentId);
