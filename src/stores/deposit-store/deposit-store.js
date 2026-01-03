@@ -30,6 +30,8 @@ export const useDepositStore = defineStore(storeName, () => {
         docs: `${import.meta.env.VITE_STORAGE_HOST}/${file.path}`,
         fromServer: true,
         size: file.file_size,
+        path: file.path,
+        id: file.file_id,
         status: "existing",
       }));
       data.files = result;
@@ -49,8 +51,12 @@ export const useDepositStore = defineStore(storeName, () => {
     return response;
   };
 
-  const updateDeposit = async (formData, id) => {
-    const response = await api.put(`deposit/${id}`, formData);
+  const updateDeposit = async (formData) => {
+    const response = await api.post(`deposit/update`, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
     return response;
   };
 

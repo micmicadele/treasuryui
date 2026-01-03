@@ -6,35 +6,23 @@ import { useDepositStore } from "src/stores/deposit-store/deposit-store";
 import { redirect } from "./constants/branch-deposit-routes";
 import { onMounted, ref, reactive } from "vue";
 import DepositForm from "./DepositForm.vue";
+import { useUploaderFormData } from "./composables/useUploaderFormData";
+import { depositInitialValue } from "./constants/initial-values";
 
 const $q = useQuasar();
 const depositStore = useDepositStore();
 const link = redirect();
 const deposit_id = link.getParams();
 
-const depositInitialValue = {
-  brcode: "",
-  acctcode: "",
-  acctnumber: "",
-  bankname: "",
-  bankbranch: "",
-  amount: "",
-  collectiondate: "",
-  depositdate: "",
-  remarks: "",
-  branch: "",
-};
-
-const deposit = reactive(depositInitialValue);
+const deposit = reactive({ ...depositInitialValue });
 
 const updateDeposit = async () => {
-  const formData = {
-    ...deposit,
-  };
-  console.log(formData);
+  console.log(deposit);
+  return;
+  const newFormData = useUploaderFormData(deposit, deposit_id);
 
   try {
-    const response = await depositStore.updateDeposit(formData, deposit_id);
+    const response = await depositStore.updateDeposit(newFormData);
 
     if (response.status === 200) {
       $q.notify({
@@ -55,6 +43,7 @@ onMounted(async () => {
   const response = await depositStore.getDeposit(deposit_id);
   console.log(response);
   Object.assign(deposit, response);
+  deposit.acctcode = response.acctcode;
 });
 </script>
 

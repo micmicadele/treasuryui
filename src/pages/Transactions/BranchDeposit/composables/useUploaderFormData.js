@@ -1,4 +1,4 @@
-export const useUploaderFormData = (documents, documentId = "") => {
+export const useUploaderFormData = (deposit, deposit_id = "") => {
   const {
     brcode,
     acctcode,
@@ -13,7 +13,7 @@ export const useUploaderFormData = (documents, documentId = "") => {
     branch,
     depositdate,
     collectiondate,
-  } = documents;
+  } = deposit;
 
   const formData = new FormData();
 
@@ -31,8 +31,8 @@ export const useUploaderFormData = (documents, documentId = "") => {
   formData.append("depositdate", depositdate);
   formData.append("collectiondate", collectiondate);
 
-  if (documentId) {
-    formData.append("id", documentId);
+  if (deposit_id) {
+    formData.append("id", deposit_id);
   }
 
   if (files) {
