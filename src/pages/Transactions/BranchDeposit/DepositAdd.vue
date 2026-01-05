@@ -9,12 +9,15 @@ import { onMounted, ref, reactive } from "vue";
 import DepositForm from "./DepositForm.vue";
 import { depositInitialValue } from "./constants/initial-values";
 import { useUploaderFormData } from "./composables/useUploaderFormData";
+import { useNotify } from "src/hooks/useNotify";
 
+const { danger, success } = useNotify();
 const $q = useQuasar();
 const depositStore = useDepositStore();
+use;
 const authStore = useAuthStore();
 const current_user = authStore.getSessionStorage();
-const link = redirect();
+const { dashboard_page } = redirect();
 
 const deposit = reactive({ ...depositInitialValue });
 
@@ -31,17 +34,23 @@ const storeDeposit = async () => {
   try {
     const response = await depositStore.storeDeposit(newFormData);
     if (response.status === 200) {
-      $q.notify({
-        type: "positive",
-        message: `${response.data.message}`,
-      });
-      link.dashboard_page();
+      success(
+        `${
+          response.data.message
+            ? response.data.message
+            : "Deposit added successfully"
+        }`
+      );
+      dashboard_page();
     }
   } catch (error) {
-    $q.notify({
-      type: "negative",
-      message: `${error.response.data.message}`,
-    });
+    danger(
+      `${
+        error.response.data.message
+          ? error.response.data.message
+          : "Failed to add deposit"
+      }`
+    );
   }
 };
 </script>
@@ -56,7 +65,7 @@ const storeDeposit = async () => {
         color="primary"
         icon="arrow_back"
         class="q-pa-sm q-mr-sm self-center"
-        @click="link.dashboard_page"
+        @click="dashboard_page"
       />
       <PageTitle />
     </div>
