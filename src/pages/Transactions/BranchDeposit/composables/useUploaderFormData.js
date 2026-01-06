@@ -13,6 +13,8 @@ export const useUploaderFormData = (deposit, deposit_id = "") => {
     branch,
     depositdate,
     collectiondate,
+    notification_type,
+    users,
   } = deposit;
 
   const formData = new FormData();
@@ -27,6 +29,8 @@ export const useUploaderFormData = (deposit, deposit_id = "") => {
   formData.append("uploaded_by", uploaded_by);
   formData.append("remarks", remarks);
   formData.append("removed_files", JSON.stringify(removed_files));
+  formData.append("notification_type", notification_type);
+  formData.append("users", JSON.stringify(users));
   formData.append("branch", branch);
   formData.append("depositdate", depositdate);
   formData.append("collectiondate", collectiondate);

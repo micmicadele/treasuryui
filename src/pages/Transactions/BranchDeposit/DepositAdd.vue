@@ -10,47 +10,86 @@ import DepositForm from "./DepositForm.vue";
 import { depositInitialValue } from "./constants/initial-values";
 import { useUploaderFormData } from "./composables/useUploaderFormData";
 import { useNotify } from "src/hooks/useNotify";
+import { useNotificationStore } from "src/stores/notification-store/notification-store";
 
-const { danger, success } = useNotify();
+const { danger, success, pageLoading } = useNotify();
 const $q = useQuasar();
 const depositStore = useDepositStore();
-use;
+const { triggerNotificationEvent } = useNotificationStore();
 const authStore = useAuthStore();
 const current_user = authStore.getSessionStorage();
 const { dashboard_page } = redirect();
 
 const deposit = reactive({ ...depositInitialValue });
+const isSubmitting = ref(false);
 
 const storeDeposit = async () => {
-  const formData = {
-    ...deposit,
-  };
+  // Prevent multiple submissions
+  if (isSubmitting.value) {
+    return;
+  }
 
-  console.log(formData);
+  // pageLoading(true);
 
-  const newFormData = useUploaderFormData(formData);
-
-  // return;
   try {
+    // Prepare form data
+    const formData = {
+      ...deposit,
+    };
+
+    console.log("Submitting deposit:", formData);
+    return;
+    const newFormData = useUploaderFormData(formData);
+
+    // Submit to store
     const response = await depositStore.storeDeposit(newFormData);
+
     if (response.status === 200) {
-      success(
-        `${
-          response.data.message
-            ? response.data.message
-            : "Deposit added successfully"
-        }`
-      );
+      const depositData = response.data.deposit;
+
+      // Create notification for the new deposit
+      try {
+        await triggerNotificationEvent({
+          data: depositData,
+        });
+      } catch (notificationError) {
+        console.error("Failed to create notification:", notificationError);
+        // Continue even if notification fails
+      }
+
+      success(response.data.message || "Deposit added successfully");
+
+      // Redirect to dashboard
       dashboard_page();
+    } else {
+      // Handle unexpected success status codes
+      danger("Unexpected response from server");
     }
   } catch (error) {
-    danger(
-      `${
-        error.response.data.message
-          ? error.response.data.message
-          : "Failed to add deposit"
-      }`
-    );
+    console.error("Error storing deposit:", error);
+
+    // Handle different types of errors
+    if (error.response) {
+      // Server responded with error
+      const errorMessage =
+        error.response.data.message ||
+        error.response.data.error ||
+        "Failed to add deposit";
+      danger(errorMessage);
+
+      // Log validation errors if present
+      if (error.response.data.errors) {
+        console.error("Validation errors:", error.response.data.errors);
+      }
+    } else if (error.request) {
+      // Request made but no response
+      danger("No response from server. Please check your connection.");
+    } else {
+      // Something else happened
+      danger("An unexpected error occurred");
+    }
+  } finally {
+    pageLoading(true);
   }
 };
 </script>

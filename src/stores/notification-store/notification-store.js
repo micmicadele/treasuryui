@@ -4,6 +4,7 @@ import useAuthStore from "../auth-user/auth-store";
 
 export const useNotificationStore = defineStore("notification-store", () => {
   const baseUrl = "notifications";
+
   const { getSessionStorage } = useAuthStore();
   const current_user = getSessionStorage();
 
@@ -12,13 +13,12 @@ export const useNotificationStore = defineStore("notification-store", () => {
     return response.data;
   };
 
-  const newRequest = async (data) => {
-    const response = await api.post(`${baseUrl}`, data);
-    return response;
+  const triggerNotificationEvent = (formData) => {
+    return api.post(`event/notification`, formData);
   };
 
   return {
     getNotifications,
-    newRequest,
+    triggerNotificationEvent,
   };
 });
