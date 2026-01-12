@@ -29,16 +29,14 @@ const storeDeposit = async () => {
     return;
   }
 
-  // pageLoading(true);
-
   try {
     // Prepare form data
     const formData = {
       ...deposit,
     };
-
+    pageLoading(true);
     console.log("Submitting deposit:", formData);
-    return;
+
     const newFormData = useUploaderFormData(formData);
 
     // Submit to store
@@ -89,7 +87,7 @@ const storeDeposit = async () => {
       danger("An unexpected error occurred");
     }
   } finally {
-    pageLoading(true);
+    pageLoading(false);
   }
 };
 </script>

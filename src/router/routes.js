@@ -22,24 +22,6 @@ const routes = [
         },
         component: () => import("pages/IndexPage.vue"),
       },
-      // old dashboard
-      // {
-      //   path: "/dashboard",
-      //   name: "treasury-route-dashboard-page",
-
-      //   meta: {
-      //     // requiresAuth: true,
-      //     role: "treasury",
-      //     groupName: "Dashboard",
-      //     show: true,
-      //     linkLabel: "Dashboard",
-      //     icon: "dashboard",
-      //     title: "Dashboard",
-      //     NavCode: "000-01",
-      //   },
-      //   component: () => import("pages/Dashboard/DashboardPage.vue"),
-      // },
-
       {
         path: "/dashboard",
         name: "treasury-route-dashboard-page",
@@ -55,6 +37,19 @@ const routes = [
           NavCode: "000-01",
         },
         component: () => import("pages/Dashboard/AccountDashboard.vue"),
+      },
+
+      //Notification Dashboard
+      {
+        path: "/dashboard/:id",
+        name: "treasury-route-notification-dashboard",
+        meta: {
+          requiresAuth: true,
+          role: "marketing",
+          title: "Notification Dashboard",
+          NavCode: "000-00",
+        },
+        component: () => import("pages/Notification/NotificationDashboard.vue"),
       },
 
       {

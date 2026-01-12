@@ -10,6 +10,7 @@ import { useAuthStore } from "src/stores/auth-user/auth-store";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import { useDepositStore } from "src/stores/deposit-store/deposit-store";
 import FileUploader from "./components/FileUploader.vue";
+import { redirect } from "./constants/branch-deposit-routes";
 
 const props = defineProps({
   deposit: Object,
@@ -28,6 +29,8 @@ const loading = ref(false);
 const branches = ref([]);
 const banks = ref([]);
 const banksCopy = ref([]);
+const { getParams } = redirect();
+const isEdit = getParams() ? true : false;
 
 const getBranch = async () => {
   return await bankStore.getBranch();
@@ -133,6 +136,7 @@ const handleBranchOnChange = (data) => {
         icon="location_on"
         :single="false"
         :loading="loading"
+        :readonly="isEdit"
       />
 
       <!-- <SelectFilter
@@ -151,6 +155,7 @@ const handleBranchOnChange = (data) => {
         icon="account_balance"
         :single="false"
         :loading="loading"
+        :readonly="isEdit"
       />
 
       <InputForm
@@ -160,7 +165,7 @@ const handleBranchOnChange = (data) => {
         id="bankbranch"
         :required="true"
         icon="location_on"
-        :readonly="true"
+        :readonly="isEdit"
       />
 
       <InputForm
@@ -170,7 +175,7 @@ const handleBranchOnChange = (data) => {
         id="acctnumber"
         :required="true"
         icon="account_balance"
-        :readonly="true"
+        :readonly="isEdit"
       />
 
       <InputForm
@@ -186,6 +191,7 @@ const handleBranchOnChange = (data) => {
         :model="deposit"
         id="collectiondate"
         label="Collection Date"
+        :readonly="isEdit"
       />
 
       <DatePicker
@@ -193,6 +199,7 @@ const handleBranchOnChange = (data) => {
         :model="deposit"
         id="depositdate"
         label="Deposit Date"
+        :readonly="isEdit"
       />
 
       <InputForm

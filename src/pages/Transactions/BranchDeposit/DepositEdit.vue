@@ -8,8 +8,9 @@ import { onMounted, ref, reactive } from "vue";
 import DepositForm from "./DepositForm.vue";
 import { useUploaderFormData } from "./composables/useUploaderFormData";
 import { depositInitialValue } from "./constants/initial-values";
+import { useNotify } from "src/hooks/useNotify";
 
-const $q = useQuasar();
+const { success, danger } = useNotify();
 const depositStore = useDepositStore();
 const link = redirect();
 const deposit_id = link.getParams();
@@ -18,24 +19,21 @@ const deposit = reactive({ ...depositInitialValue });
 
 const updateDeposit = async () => {
   console.log(deposit);
-  return;
-  const newFormData = useUploaderFormData(deposit, deposit_id);
 
+  const newFormData = useUploaderFormData(deposit, deposit_id);
+  // return;
   try {
     const response = await depositStore.updateDeposit(newFormData);
 
     if (response.status === 200) {
-      $q.notify({
-        type: "positive",
-        message: `${response.data.message}`,
-      });
+      success(response.data.message || "Deposit updated successfully");
       link.dashboard_page();
     }
   } catch (error) {
-    $q.notify({
-      type: "negative",
-      message: `${error.response.data.message}`,
-    });
+    danger(
+      error.response?.data?.message ||
+        "An error occurred while updating the deposit."
+    );
   }
 };
 

@@ -56,7 +56,6 @@ const tableClass = computed(() =>
       <template v-if="hasFilter">
         <q-space />
         <q-input
-          outlined
           dense
           class="q-mr-sm"
           debounce="300"

@@ -107,5 +107,37 @@ export const useDepositStore = defineStore(storeName, () => {
     return 0.0;
   };
 
-  return { getDeposits, storeDeposit, getDeposit, updateDeposit, getReports };
+  const approveDeposit = async (formData) => {
+    const response = await api.post(`deposit/approve`, formData);
+    return response;
+  };
+
+  const getDepositFiles = async (id) => {
+    const response = await api.get(`deposit/files/${id}`);
+    if (response.status === 200) {
+      const data = response.data;
+      const result = data.map((file, index) => ({
+        No: ++index,
+        file_name: file.file_name,
+        docs: `${import.meta.env.VITE_STORAGE_HOST}/${file.path}`,
+        fromServer: true,
+        size: file.file_size,
+      }));
+
+      console.log(result);
+
+      return result;
+    }
+    return [];
+  };
+
+  return {
+    getDeposits,
+    storeDeposit,
+    getDeposit,
+    updateDeposit,
+    getReports,
+    approveDeposit,
+    getDepositFiles,
+  };
 });
