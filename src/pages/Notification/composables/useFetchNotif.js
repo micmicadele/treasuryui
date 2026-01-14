@@ -6,7 +6,7 @@ import useAuthStore from "src/stores/auth-user/auth-store";
 
 const { depositRequestData } = useTransfromNotifData();
 const { getNotifDashboard } = useNotificationStore();
-const { getCurrentUser } = useAuthStore();
+const { getSessionStorage } = useAuthStore();
 
 export const useFetchNotif = () => {
   const responseData = ref([]);
@@ -19,14 +19,15 @@ export const useFetchNotif = () => {
     console.log(id);
 
     const formData = {
-      approver_id: getCurrentUser.EmpId,
+      approver_id: getSessionStorage().EmpId,
       notification_type: id,
     };
 
     try {
       const response = await getNotifDashboard(formData);
+      console.log("xxxxxx");
       console.log(response);
-
+      console.log("xxxxxx");
       const handlers = {
         1: {
           columns: depositColumns,

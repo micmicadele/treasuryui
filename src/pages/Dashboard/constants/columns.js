@@ -112,6 +112,16 @@ export const columns = [
   // },
 
   {
+    name: "TotalForReleaseCheck",
+    required: true,
+    label: "Scheduled Release Checks",
+    align: "left",
+    field: "TotalForReleaseCheck",
+    format: (val) => `${val ? ParseCurrency(val) : ParseCurrency("0")}`,
+    sortable: true,
+  },
+
+  {
     name: "TotalReleasedCheck",
     required: true,
     label: "Release Checks",

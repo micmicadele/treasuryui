@@ -65,20 +65,38 @@ export const useCheckStore = defineStore(storeName, () => {
     }
   };
 
+  const getReleasedChecks = async (id, brcode) => {
+    try {
+      const response = await api.get(`check/released/${id}/${brcode}`);
+      console.log(response);
+      if (response.status === 200) {
+        const result = response.data.map((data, index) => ({
+          No: ++index,
+          newRecord: false,
+          ...data,
+        }));
+        return result;
+      }
+    } catch (error) {
+      return [];
+    }
+  };
+
   const updateCheck = async (id, status, brcode, accountcode) => {
     const response = await api.put(`check/${id}/${status}`);
 
     if (response.status === 200) {
-      // setNewRecords(status, {
-      //   checknumber: id,
-      //   checkstatus: status,
-      //   brcode: brcode,
-      //   accountcode: accountcode,
-      // });
     }
 
     console.log(response.data);
     return response;
+  };
+  const updateForReleaseChecks = async (formData) => {
+    const response = await api.post(`check/forrelease/`, formData);
+    console.log(response.data);
+    if (response.status === 200) {
+      return response;
+    }
   };
 
   const getDisbursement = async (id, brcode) => {
@@ -186,7 +204,9 @@ export const useCheckStore = defineStore(storeName, () => {
     getCheck,
     getDisbursement,
     updateCheck,
+    updateForReleaseChecks,
     getChecks,
+    getReleasedChecks,
     getTransferChecks,
     getFundReceipt,
     storeFundTransfer,

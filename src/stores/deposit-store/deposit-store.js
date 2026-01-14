@@ -1,18 +1,42 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 
 const storeName = "deposit-store";
 
 export const useDepositStore = defineStore(storeName, () => {
+  // Track new deposits from real-time notifications
+  const newDeposits = ref([]);
+
+  // Set new deposit record when notification is received
+  const setNewDeposit = (depositData) => {
+    newDeposits.value.unshift(depositData);
+    console.log("📥 New deposit added to tracker:", depositData);
+    console.log("📊 Total new deposits:", newDeposits.value.length);
+  };
+
+  // Clear new deposits tracker
+  const clearNewDeposits = () => {
+    newDeposits.value = [];
+    console.log("🗑️ New deposits tracker cleared");
+  };
+
   const getDeposits = async () => {
     try {
       const response = await api.get(`deposit`);
       if (response.status === 200) {
-        const result = response.data.map((deposit, index) => ({
-          No: ++index,
-          ...deposit,
-        }));
+        const result = response.data.map((deposit, index) => {
+          // Check if this deposit is in the newDeposits tracker
+          const isNewRecord = newDeposits.value.some(
+            (item) => item.deposit_id === deposit.deposit_id
+          );
+
+          return {
+            No: ++index,
+            ...deposit,
+            newRecord: isNewRecord, // Mark as new if found in tracker
+          };
+        });
 
         return result;
       }
@@ -139,5 +163,9 @@ export const useDepositStore = defineStore(storeName, () => {
     getReports,
     approveDeposit,
     getDepositFiles,
+    // New deposit tracking
+    newDeposits,
+    setNewDeposit,
+    clearNewDeposits,
   };
 });

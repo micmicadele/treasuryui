@@ -27,7 +27,11 @@ import { onUnmounted } from "vue";
 import { useBankChannel } from "src/composables/useBankChannel";
 const { getSessionStorage } = useAuthStore();
 const { dialog, showConfirmationDialog } = createModalInstance();
-const { intransitDialogBody, releasedCheckDialogBody } = useDialogText();
+const {
+  intransitDialogBody,
+  releasedCheckDialogBody,
+  forReleasedCheckDialogBody,
+} = useDialogText();
 
 const {
   dialog: forwardDialog,
@@ -43,7 +47,7 @@ const loading = ref(true);
 const selectedRow = reactive({ type: null, BankName: "", total: 0 });
 const { getReports } = useDepositStore();
 const { pageLoading, danger, success } = useNotify();
-const { forwardFundsTransfer, releaseCheck } = useChecksAction(
+const { forwardFundsTransfer, releaseCheck, forReleaseCheck } = useChecksAction(
   rows,
   tableRows,
   selectedRow
@@ -255,6 +259,8 @@ const setTotalByType = (row, type) => {
     return row.TotalDV;
   } else if (type == "releasedCheck") {
     return row.TotalReleasedCheck;
+  } else if (type == "forReleaseCheck") {
+    return row.TotalForReleaseCheck;
   } else if (type == "intransitFunds") {
     return row.TotalIntransitFunds;
   }
@@ -281,9 +287,14 @@ const fetchData = async (row, type) => {
       fetch: () => getDisbursement(row.AcctNum, row.brcode),
       title: "Disbursements",
     },
-    releasedCheck: {
+    forReleaseCheck: {
       columns: releasedCheckColumns,
       fetch: () => getChecks(row.AcctNum, row.brcode),
+      title: "Released Checks",
+    },
+    releasedCheck: {
+      columns: releasedCheckColumns,
+      fetch: () => getReleasedChecks(row.AcctNum, row.brcode),
       title: "Released Checks",
     },
     intransitFunds: {
@@ -382,6 +393,9 @@ const handleShowForwardDialog = async (row) => {
   } else if (selectedRow.type === "intransitFunds") {
     ({ body, title } = intransitDialogBody(row));
     action = () => forwardFundsTransfer(row);
+  } else if (selectedRow.type === "forReleaseCheck") {
+    ({ body, title } = forReleasedCheckDialogBody(row));
+    action = () => forReleaseCheck(row);
   }
 
   showForwardConfirmationDialog({
@@ -430,6 +444,12 @@ const handleShowForwardDialog = async (row) => {
             @click="() => handleShowForwardDialog(row)"
             tooltip="Release Check?"
           />
+          <BaseIconButton
+            v-if="selectedRow.type == 'forReleaseCheck'"
+            icon="arrow_outward"
+            @click="() => handleShowForwardDialog(row)"
+            tooltip="Release Check?"
+          />
         </template>
       </BaseTable>
     </ContainerDialog>
@@ -471,6 +491,12 @@ const handleShowForwardDialog = async (row) => {
         <BaseChip
           :label="row.TotalIntransitFunds"
           :action="() => handleShowDialog(row, 'intransitFunds')"
+        />
+      </template>
+      <template #TotalForReleaseCheck="{ row }">
+        <BaseChip
+          :label="row.TotalForReleaseCheck"
+          :action="() => handleShowDialog(row, 'forReleaseCheck')"
         />
       </template>
       <template #TotalReleasedCheck="{ row }">

@@ -116,6 +116,11 @@ const tableClass = computed(() =>
         <slot name="intransitFunds" :row="props.row" />
       </q-td>
     </template>
+    <template v-slot:body-cell-TotalForReleaseCheck="props">
+      <q-td style="cursor: pointer">
+        <slot name="TotalForReleaseCheck" :row="props.row" />
+      </q-td>
+    </template>
 
     <template v-slot:body-cell-TotalReleasedCheck="props">
       <q-td style="cursor: pointer">

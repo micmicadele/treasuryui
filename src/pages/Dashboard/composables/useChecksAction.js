@@ -9,8 +9,13 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
   const checkStore = useCheckStore();
   const { getSessionStorage } = useAuthStore();
   const currentUser = getSessionStorage();
-  const { updateCheck, getCheckReceiver, setNewRecords, clearNewRecords } =
-    checkStore;
+  const {
+    updateCheck,
+    getCheckReceiver,
+    setNewRecords,
+    clearNewRecords,
+    updateForReleaseChecks,
+  } = checkStore;
 
   // Store changes as key-value pairs for easy updates
   const changes = ref({});
@@ -296,11 +301,31 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
     } catch (error) {
       console.error("Error forwarding funds transfer:", error);
     }
+
     // Implementation moved to AccountDashboard.vue
   };
+  const forReleaseCheck = async (row) => {
+    try {
+      console.log(row);
+      const checkData = {
+        checknumber: row.checknumber,
+        brcode: row.brcode,
+      };
+      const response = await updateForReleaseChecks(checkData);
 
-  return {  
+      if (response.status === 200) {
+        success(
+          response.data.message || "Check marked for release successfully."
+        );
+      }
+    } catch (error) {
+      danger("Error marking check for release");
+    }
+  };
+
+  return {
     forwardFundsTransfer,
     releaseCheck,
+    forReleaseCheck,
   };
 };
