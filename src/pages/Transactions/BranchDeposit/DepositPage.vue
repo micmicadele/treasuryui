@@ -7,7 +7,6 @@ import { columns } from "./constants/columns";
 import { redirect } from "./constants/branch-deposit-routes";
 import { useDepositStore } from "src/stores/deposit-store/deposit-store";
 import { storeToRefs } from "pinia";
-import { useNotificationChannel } from "src/composables/useNotifChannel";
 
 const rows = ref([]);
 const $q = useQuasar();
@@ -20,32 +19,25 @@ const link = redirect();
 const { newDeposits } = storeToRefs(depositStore);
 const { setNewDeposit } = depositStore;
 
-// Setup notification channel
-const {
-  channelResponse,
-  setupNotifChannel,
-  cleanupNotifChannel,
-} = useNotificationChannel();
-
 // Handle notification updates for deposits
 const handleNotificationUpdate = (event, response) => {
   console.log("📬 Notification received in DepositPage:", event);
-  
+
   if (response?.data?.data) {
     const incomingData = response.data.data;
-    
+
     // Check if this is a deposit-related notification
-    if (incomingData.type === 'deposit' || incomingData.deposit_id) {
+    if (incomingData.type === "deposit" || incomingData.deposit_id) {
       console.log("💰 New deposit notification:", incomingData);
-      
+
       // Add to newDeposits tracker
       setNewDeposit(incomingData);
-      
+
       // Add to the table rows if not already present
       const exists = rows.value.find(
         (row) => row.deposit_id === incomingData.deposit_id
       );
-      
+
       if (!exists) {
         rows.value.unshift({
           No: rows.value.length + 1,
@@ -56,26 +48,6 @@ const handleNotificationUpdate = (event, response) => {
     }
   }
 };
-
-// Watch for channel response changes
-watch(
-  channelResponse,
-  (newResponse) => {
-    if (newResponse?.data?.data) {
-      const incomingData = newResponse.data.data;
-      
-      // Process deposit notifications
-      if (incomingData.type === 'deposit' || incomingData.deposit_id) {
-        console.log("📊 Processing deposit update from channel");
-        setNewDeposit(incomingData);
-        
-        // Optionally refresh the list or add to rows
-        // rows.value = await getDeposits();
-      }
-    }
-  },
-  { deep: true }
-);
 
 const getDeposits = async () => {
   const response = await depositStore.getDeposits();
@@ -88,15 +60,10 @@ const editDeposit = (id) => link.edit_page(id);
 onMounted(async () => {
   rows.value = await getDeposits();
   loading.value = false;
-  
-  // Setup notification channel with callback
-  setupNotifChannel(handleNotificationUpdate);
 });
 
 // Cleanup on unmount
-onUnmounted(() => {
-  cleanupNotifChannel();
-});
+onUnmounted(() => {});
 </script>
 
 <template>
@@ -149,7 +116,10 @@ onUnmounted(() => {
                 align="center"
                 @click="editDeposit(props.row.uid)"
               >
-                <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+                <q-tooltip
+                  content-class="bg-grey-9 text-white"
+                  :offset="[5, 5]"
+                >
                   Edit
                 </q-tooltip>
               </q-btn>

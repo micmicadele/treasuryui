@@ -14,6 +14,8 @@ import FormDialog from "src/components/Dialog/FormDialog.vue";
 import { useDepositStore } from "src/stores/deposit-store/deposit-store";
 
 import { filesColumns } from "./constants/columns";
+import { useNotificationUpdate } from "../Dashboard/composables/useNotificationUpdate";
+import useAuthStore from "src/stores/auth-user/auth-store";
 
 const router = useRouter();
 const loading = ref(false);
@@ -33,6 +35,9 @@ const {
 const { dialog: imageDialog, showConfirmationDialog: showImageDialog } =
   createModalInstance();
 const { danger } = useNotify();
+const { getSessionStorage } = useAuthStore();
+
+const current_user = getSessionStorage();
 
 watch(
   () => router.currentRoute.value.params.id,
@@ -77,7 +82,7 @@ const handleShowFilesDialog = async (data) => {
   }
 
   if (files.value.length === 0) {
-    danger("No files available for this deposit.");
+    danger("No files attached.");
     return;
   }
 
@@ -95,6 +100,12 @@ const requestAction = async (data, confirm) => {
     console.log(notif_type.value);
     await approveDepositRequest(data.uid, confirm);
   }
+
+  await useNotificationUpdate({
+    user_id: [current_user.EmpId],
+    notification_type: NOTIFICATION_TYPES.DEPOSIT_REQUEST,
+    operation: "remove",
+  });
 };
 
 const handleViewImage = (img) => {

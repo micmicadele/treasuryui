@@ -3,6 +3,7 @@ import useAuthStore from "src/stores/auth-user/auth-store";
 
 const { getSessionStorage } = useAuthStore(); // Ensure the auth store is initialized
 
+const currentUser = getSessionStorage();
 export const depositInitialValue = {
   brcode: "",
   acctcode: "",
@@ -13,7 +14,7 @@ export const depositInitialValue = {
   collectiondate: "",
   depositdate: "",
   remarks: "",
-  uploaded_by: getSessionStorage().EmpId,
+  uploaded_by: currentUser.EmpId,
   branch: "",
   files: [],
   removed_files: [],

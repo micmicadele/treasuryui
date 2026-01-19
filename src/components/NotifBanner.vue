@@ -1,22 +1,48 @@
 <script setup>
+import { useNotificationChannel } from "src/composables/useNotificationChannel";
 import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { useNotificationStore } from "src/stores/notification-store/notification-store";
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 const rows = ref([]);
 const router = useRouter();
 const notifStore = useNotificationStore();
 const { getSessionStorage } = useAuthStore();
-// const { subscribe } = useSubscriptionStore();
 const { popUpNotification } = useNotify();
 const counter = ref(0);
 const currentUser = getSessionStorage();
 
+const { lastReceivedData, setupNotificationChannel } = useNotificationChannel();
+
+// Notification update handler function
+const handleNotificationUpdate = (event, response) => {
+  console.log("📬 Notification Update Received:", event);
+  console.log("📬 Event data:", event.data);
+
+  // The watcher will handle calling handleNotif, so we don't need to call it here
+};
+
+// Watch for new data received from notification channel
+watch(lastReceivedData, (newData) => {
+  console.log("🔍 Watch triggered - newData:", newData);
+
+  if (newData?.data) {
+    console.log("📬 New notification data:", newData.data);
+    console.log("📬 Full structure:", JSON.stringify(newData.data, null, 2));
+    handleNotif(newData.data);
+  } else {
+    console.warn("⚠️ No data in newData:", newData);
+  }
+});
+
 onMounted(async () => {
   rows.value = await getNotifications();
   counter.value = rows.value.length;
+
+  // Setup notification channel subscription with callback
+  setupNotificationChannel(handleNotificationUpdate);
 });
 
 const countByType = (objList) => {
@@ -56,7 +82,7 @@ const getNotifications = async () => {
 
 const notifiUser = (users) => {
   if (users.length > 0) {
-    const exist = users.find((id) => id == currentUser.UserId);
+    const exist = users.find((id) => id == currentUser.EmpId);
     console.log(exist);
     return exist !== undefined;
   }
@@ -64,46 +90,64 @@ const notifiUser = (users) => {
 };
 
 const handleNotif = (event) => {
-  console.log(event.notification);
-  console.log(rows.value);
-  const notifEvent = event.notification;
-  const notifType = notifEvent.notification_type;
+  console.log(event);
 
-  const exist = rows.value.find(
-    (row) => row.notification_label == notifEvent.label
-  );
+  console.log("🎯 handleNotif called with:", event);
+  console.log("🎯 Full event structure:", JSON.stringify(event, null, 2));
 
-  if (notifEvent.operation == "add") {
-    const users = notifEvent.users;
-    const result = notifiUser(users);
+  if (!event) {
+    console.error("❌ Invalid event - event is null/undefined");
+    return;
+  }
 
-    if (result) {
-      // switch (notifType) {
-      //   case 1:
-      //     popUpNotification(notifEvent.label, notifType);
-      //     break;
-      //   case 2:
-      //     popUpNotification(notifEvent.label, notifType);
-      //     break;
-      // }
+  // Check if current user should receive this notification
+  if (!event.user_id || !Array.isArray(event.user_id)) {
+    console.error(
+      "❌ Invalid event structure - missing or invalid user_id array"
+    );
+    return;
+  }
 
-      if (exist) {
-        exist.count = exist.count + 1;
-      } else {
-        rows.value.push({
-          count: 1,
-          notification_label: notifEvent.label,
-          status: notifEvent.notification_type, //the status here is the type of the notification not the status of notification
-        });
-        counter.value = counter.value + 1;
-      }
-      console.log(rows.value);
+  console.log();
+
+  const receiveNotif = event.user_id.find((id) => id == currentUser.EmpId);
+
+  if (!receiveNotif) {
+    console.log("User not authorized to receive this notification.");
+    return;
+  }
+
+  // Get notification details from event directly
+  const notifType = event.notification_type;
+  const notifLabel = event.label;
+  const operation = event.operation;
+
+  const exist = rows.value.find((row) => row.notification_label == notifLabel);
+  console.log(exist);
+
+  if (operation == "add") {
+    if (exist) {
+      exist.count = exist.count + 1;
+    } else {
+      rows.value.push({
+        count: 1,
+        notification_label: notifLabel,
+        status: notifType,
+      });
+      counter.value = counter.value + 1;
     }
-  } else if (notifEvent.operation == "remove") {
+    console.log("Updated rows:", rows.value);
+  } else if (operation == "remove") {
     if (exist) {
       exist.count = exist.count - 1;
-    } else {
-      counter.value = 0;
+      if (exist.count <= 0) {
+        // Remove the notification if count reaches 0
+        const index = rows.value.indexOf(exist);
+        if (index > -1) {
+          rows.value.splice(index, 1);
+          counter.value = Math.max(0, counter.value - 1);
+        }
+      }
     }
   }
 

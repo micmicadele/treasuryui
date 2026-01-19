@@ -10,12 +10,14 @@ import DepositForm from "./DepositForm.vue";
 import { depositInitialValue } from "./constants/initial-values";
 import { useUploaderFormData } from "./composables/useUploaderFormData";
 import { useNotify } from "src/hooks/useNotify";
-import { useNotificationStore } from "src/stores/notification-store/notification-store";
+import {
+  useNotificationUpdate,
+  NOTIFICATION_TYPES,
+} from "src/pages/Dashboard/composables/useNotificationUpdate";
 
 const { danger, success, pageLoading } = useNotify();
 const $q = useQuasar();
 const depositStore = useDepositStore();
-const { triggerNotificationEvent } = useNotificationStore();
 const authStore = useAuthStore();
 const current_user = authStore.getSessionStorage();
 const { dashboard_page } = redirect();
@@ -30,11 +32,13 @@ const storeDeposit = async () => {
   }
 
   try {
+    pageLoading(true);
+
     // Prepare form data
     const formData = {
       ...deposit,
     };
-    pageLoading(true);
+
     console.log("Submitting deposit:", formData);
 
     const newFormData = useUploaderFormData(formData);
@@ -45,13 +49,14 @@ const storeDeposit = async () => {
     if (response.status === 200) {
       const depositData = response.data.deposit;
 
-      // Create notification for the new deposit
+      // Send notification for the new deposit
       try {
-        await triggerNotificationEvent({
-          data: depositData,
+        await useNotificationUpdate({
+          user_id: deposit.users,
+          notification_type: NOTIFICATION_TYPES.DEPOSIT_REQUEST,
         });
       } catch (notificationError) {
-        console.error("Failed to create notification:", notificationError);
+        console.error("Failed to send notification:", notificationError);
         // Continue even if notification fails
       }
 
