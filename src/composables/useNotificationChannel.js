@@ -66,9 +66,9 @@ export const useNotificationChannel = () => {
           };
 
           console.log("✅ Data received successfully");
-          success(
-            `Notification data updated (#${updateCount.value}) at ${timestamp}`
-          );
+          // success(
+          //   `Notification data updated (#${updateCount.value}) at ${timestamp}`
+          // );
 
           // Call the provided callback function with enhanced data
           if (

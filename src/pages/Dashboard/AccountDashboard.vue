@@ -42,9 +42,11 @@ const currentUser = getSessionStorage();
 const rows = ref([]);
 const tableRows = ref([]);
 const tableColumns = ref([]);
-const branch = reactive({ brcode: currentUser.brcode });
+const branch = reactive({
+  brcode: currentUser.brcode.trim(),
+});
 const loading = ref(true);
-const selectedRow = reactive({ type: null, BankName: "", total: 0 });
+const selectedRow = ref(null);
 const { getReports } = useDepositStore();
 const { pageLoading, danger, success } = useNotify();
 const { forwardFundsTransfer, releaseCheck, forReleaseCheck } = useChecksAction(
@@ -60,6 +62,7 @@ const {
   getChecks,
   getTransferChecks,
   setNewRecords,
+  getReleasedChecks,
   clearNewRecords,
 } = checkStore;
 
@@ -70,12 +73,10 @@ const {
   lastReceivedData,
   connectionStatus,
   updateCount,
-  isConnected,
+
   channelResponse,
   setupBankChannel,
   cleanupBankChannel,
-  getBankChannel,
-  getChannelResponse,
 } = useBankChannel();
 
 // Bank update handler function
@@ -127,10 +128,10 @@ watch(
   channelResponse,
   (newResponse, oldResponse) => {
     if (newResponse) {
-      console.group("👁️ Channel Response Watcher Triggered");
-      console.log("🆕 New Response:", newResponse);
-      console.log("🔙 Previous Response:", oldResponse);
-      console.log("📊 Response Data:", newResponse.data);
+      // console.group("👁️ Channel Response Watcher Triggered");
+      // console.log("🆕 New Response:", newResponse);
+      // console.log("🔙 Previous Response:", oldResponse);
+      // console.log("📊 Response Data:", newResponse.data);
 
       // You can access the response data here and update your components
       // Example: Update bank data based on the response
@@ -166,6 +167,8 @@ watch(
               alert_dv: selectedRow.alert_dv + incomingData.alert_dv,
               alert_received:
                 selectedRow.alert_received + incomingData.alert_received,
+              alert_released:
+                selectedRow.alert_released + incomingData.alert_released,
             };
           }
           console.log(rows.value[index]);
@@ -179,6 +182,9 @@ watch(
 );
 
 onMounted(async () => {
+  // branch.BrCode = currentUser.brcode.trim();
+  // branch.brcode = currentUser.brcode.trim();
+
   pageLoading(true, "Loading Account Dashboard...");
   rows.value = await getReports(currentUser.brcode);
   loading.value = false;
@@ -191,32 +197,6 @@ onMounted(async () => {
 // Cleanup on unmount
 onUnmounted(() => {
   cleanupBankChannel();
-});
-
-// Watch for new data received from bank channel
-watch(lastReceivedData, (newData, oldData) => {
-  console.log("🔍 LIVE DATA RECEIVED FROM CHANNEL:");
-  console.log("📦 Full newData:", newData);
-
-  if (newData) {
-    console.group("👁️ Live Channel Data Watcher Triggered");
-    console.log("🆕 New Data:", newData);
-    console.log("🔙 Previous Data:", oldData);
-    console.log("📈 Total Updates Received:", updateCount.value);
-    console.log("🏷️ Event Type:", newData.eventType);
-    console.log("📊 Live Data Payload:", newData.data);
-    console.log("⏰ Timestamp:", newData.timestamp);
-    console.groupEnd();
-
-    // Log the live data for your use
-    console.log("🎯 LIVE BANK DATA TO USE:");
-    console.log(newData.data);
-
-    // You can add additional logic here when new data is received
-    // For example, update specific UI elements or trigger other actions
-  } else {
-    console.log("⚠️ No live data received (newData is null/undefined)");
-  }
 });
 
 // Watch connection status changes
@@ -268,6 +248,7 @@ const setTotalByType = (row, type) => {
   return 0;
 };
 
+// Fetch data based on type
 const fetchData = async (row, type) => {
   const formData = {
     accountnumber: row.AcctNum,
@@ -290,7 +271,7 @@ const fetchData = async (row, type) => {
     forReleaseCheck: {
       columns: releasedCheckColumns,
       fetch: () => getChecks(row.AcctNum, row.brcode),
-      title: "Released Checks",
+      title: "Scheduled for Release Checks",
     },
     releasedCheck: {
       columns: releasedCheckColumns,
@@ -325,6 +306,7 @@ const fetchData = async (row, type) => {
   }
 };
 
+// Show dialog handler
 const handleShowDialog = async (row, type) => {
   console.log(`Show Dialog for type "${type}"`, row);
 
@@ -387,13 +369,13 @@ const handleShowForwardDialog = async (row) => {
   let body = "";
   let action = null;
 
-  if (selectedRow.type === "releasedCheck") {
+  if (selectedRow.value.type === "releasedCheck") {
     ({ body, title } = releasedCheckDialogBody(row));
     action = () => releaseCheck(row);
-  } else if (selectedRow.type === "intransitFunds") {
+  } else if (selectedRow.value.type === "intransitFunds") {
     ({ body, title } = intransitDialogBody(row));
     action = () => forwardFundsTransfer(row);
-  } else if (selectedRow.type === "forReleaseCheck") {
+  } else if (selectedRow.value.type === "forReleaseCheck") {
     ({ body, title } = forReleasedCheckDialogBody(row));
     action = () => forReleaseCheck(row);
   }
@@ -503,7 +485,9 @@ const handleShowForwardDialog = async (row) => {
         <BaseChip
           :label="row.TotalReleasedCheck"
           :action="() => handleShowDialog(row, 'releasedCheck')"
-        />
+          :counter="row.alert_released"
+        >
+        </BaseChip>
       </template>
     </BaseTable>
   </PageContainer>

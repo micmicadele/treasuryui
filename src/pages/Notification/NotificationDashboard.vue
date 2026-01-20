@@ -14,7 +14,10 @@ import FormDialog from "src/components/Dialog/FormDialog.vue";
 import { useDepositStore } from "src/stores/deposit-store/deposit-store";
 
 import { filesColumns } from "./constants/columns";
-import { useNotificationUpdate } from "../Dashboard/composables/useNotificationUpdate";
+import {
+  useNotificationUpdate,
+  NOTIFICATION_TYPES,
+} from "../Dashboard/composables/useNotificationUpdate";
 import useAuthStore from "src/stores/auth-user/auth-store";
 
 const router = useRouter();

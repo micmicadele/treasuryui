@@ -7,6 +7,7 @@ const storeName = "check-store";
 export const useCheckStore = defineStore(storeName, () => {
   const newFundReceipts = ref([]);
   const newDisbursements = ref([]);
+  const newReleasedChecks = ref([]);
 
   const setNewRecords = (status, data) => {
     switch (status) {
@@ -15,6 +16,9 @@ export const useCheckStore = defineStore(storeName, () => {
         break;
       case 2:
         newDisbursements.value.unshift(data);
+        break;
+      case 1:
+        newReleasedChecks.value.unshift(data);
         break;
       default:
         break;
@@ -31,6 +35,10 @@ export const useCheckStore = defineStore(storeName, () => {
 
       case "disbursement":
         newDisbursements.value = [];
+        break;
+
+      case "releasedChecks":
+        newReleasedChecks.value = [];
         break;
       default:
         break;
@@ -92,7 +100,7 @@ export const useCheckStore = defineStore(storeName, () => {
     return response;
   };
   const updateForReleaseChecks = async (formData) => {
-    const response = await api.post(`check/forrelease/`, formData);
+    const response = await api.post(`check/forrelease`, formData);
     console.log(response.data);
     if (response.status === 200) {
       return response;
@@ -213,7 +221,7 @@ export const useCheckStore = defineStore(storeName, () => {
     updateFunds,
     getCheckReceiver,
     newFundReceipts,
-
+    newReleasedChecks,
     newDisbursements,
     setNewRecords,
     clearNewRecords,
