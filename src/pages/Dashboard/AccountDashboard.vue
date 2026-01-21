@@ -46,7 +46,7 @@ const branch = reactive({
   brcode: currentUser.brcode.trim(),
 });
 const loading = ref(true);
-const selectedRow = ref(null);
+const selectedRow = reactive({ type: null, BankName: "", total: 0 });
 const { getReports } = useDepositStore();
 const { pageLoading, danger, success } = useNotify();
 const { forwardFundsTransfer, releaseCheck, forReleaseCheck } = useChecksAction(
@@ -66,7 +66,8 @@ const {
   clearNewRecords,
 } = checkStore;
 
-const { newFundReceipts, newDisbursements } = storeToRefs(checkStore);
+const { newFundReceipts, newDisbursements, newReleasedChecks } =
+  storeToRefs(checkStore);
 
 // Bank channel composable for real-time updates
 const {
@@ -345,6 +346,17 @@ const handleShowDialog = async (row, type) => {
 
       console.log(row);
     };
+  } else if (type === "releasedCheck") {
+    cancelAction = () => {
+      row.alert_released = 0;
+
+      const resetRC = newReleasedChecks.value.filter(
+        (checks) => checks.AcctCode != row.AcctCode
+      );
+      newReleasedChecks.value = resetRC;
+
+      console.log(row);
+    };
   }
 
   console.log(cancelAction);
@@ -369,13 +381,13 @@ const handleShowForwardDialog = async (row) => {
   let body = "";
   let action = null;
 
-  if (selectedRow.value.type === "releasedCheck") {
+  if (selectedRow.type === "releasedCheck") {
     ({ body, title } = releasedCheckDialogBody(row));
     action = () => releaseCheck(row);
-  } else if (selectedRow.value.type === "intransitFunds") {
+  } else if (selectedRow.type === "intransitFunds") {
     ({ body, title } = intransitDialogBody(row));
     action = () => forwardFundsTransfer(row);
-  } else if (selectedRow.value.type === "forReleaseCheck") {
+  } else if (selectedRow.type === "forReleaseCheck") {
     ({ body, title } = forReleasedCheckDialogBody(row));
     action = () => forReleaseCheck(row);
   }

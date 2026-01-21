@@ -77,10 +77,16 @@ export const useCheckStore = defineStore(storeName, () => {
     try {
       const response = await api.get(`check/released/${id}/${brcode}`);
       console.log(response);
+
+      const isNewRecord = newReleasedChecks.value.some(
+        (item) =>
+          item.checknumber == check.checknumber && item.brcode == check.brcode
+      );
+
       if (response.status === 200) {
         const result = response.data.map((data, index) => ({
           No: ++index,
-          newRecord: false,
+          newRecord: isNewRecord,
           ...data,
         }));
         return result;
