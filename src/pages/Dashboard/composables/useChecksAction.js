@@ -316,6 +316,7 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
     // console.log(row);
 
     try {
+      const checkStatus = 1;
       console.log(row);
       const checkData = {
         checknumber: row.checknumber,
@@ -352,16 +353,9 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
           "TotalForReleaseCheck"
         );
 
-        const checkStatus = 1;
-
-        const checkData = {
-          checknumber: row.checknumber,
-          brcode: row.brcode,
-          checkStatus: checkStatus,
-        };
-        // const alertCount = getAlertCount(checkStatus, row.brcode, row.checknumber);
-
-        // bankRows.value[selectedBankIndex].alert_released += alertCount;
+        if (!bankRows.value[selectedBankIndex].alert_released) {
+          bankRows.value[selectedBankIndex].alert_released = 0;
+        }
 
         const alertCount = getAlertCount(
           checkStatus,
@@ -369,15 +363,20 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
           row.checknumber
         );
 
-        if (!bankRows.value[selectedBankIndex].alert_released) {
-          bankRows.value[selectedBankIndex].alert_released = 0;
-        }
+        bankRows.value[selectedBankIndex].alert_released += alertCount;
 
-        bankRows.value[selectedBankIndex].alert_released += 1;
+        // const alertCount = getAlertCount(
+        //   checkStatus,
+        //   row.brcode,
+        //   row.checknumber
+        // );
+
+        // bankRows.value[selectedBankIndex].alert_released += 1;
 
         // Prepare data for broadcasting
         await bankUpdateApi({
           ...selectedRow,
+          checkStatus,
           alert_released: 1,
           checkData: { ...checkData, AcctCode: selectedRow.AcctCode },
           updated_by: currentUser.EmpId,
@@ -388,6 +387,8 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
         );
       }
     } catch (error) {
+      console.log(error);
+
       danger("Error marking check for release");
     }
   };
