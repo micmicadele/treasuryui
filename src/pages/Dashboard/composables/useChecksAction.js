@@ -1,19 +1,28 @@
 import { storeToRefs } from "pinia";
 import { bankUpdateApi } from "src/api/bankEventsApi";
 import { useNotify } from "src/hooks/useNotify";
+import useAuthStore from "src/stores/auth-user/auth-store";
 import { useCheckStore } from "src/stores/check-store/check-store";
 import { ref } from "vue";
 
 export const useChecksAction = (bankRows, tableRows, selectedRow) => {
   const checkStore = useCheckStore();
-  const { updateCheck, getCheckReceiver, setNewRecords, clearNewRecords } =
-    checkStore;
+  const { getSessionStorage } = useAuthStore();
+  const currentUser = getSessionStorage();
+  const {
+    updateCheck,
+    getCheckReceiver,
+    setNewRecords,
+    clearNewRecords,
+    updateForReleaseChecks,
+  } = checkStore;
 
   // Store changes as key-value pairs for easy updates
   const changes = ref({});
   const currentAccountInfo = ref({});
 
-  const { newDisbursements, newFundReceipts } = storeToRefs(checkStore);
+  const { newDisbursements, newFundReceipts, newReleasedChecks } =
+    storeToRefs(checkStore);
 
   const { success, danger } = useNotify();
 
@@ -24,8 +33,12 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
       alertCount = newFundReceipts.value.filter(
         (item) => item.brcode === brcode && item.checknumber === checknumber
       ).length;
-    } else if (status === 2) {
+    } else if (status == 2) {
       alertCount = newDisbursements.value.filter(
+        (item) => item.brcode === brcode && item.checknumber === checknumber
+      ).length;
+    } else if (status == 1) {
+      alertCount = newReleasedChecks.value.filter(
         (item) => item.brcode === brcode && item.checknumber === checknumber
       ).length;
     }
@@ -79,7 +92,14 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
       );
 
       if (response.status === 200) {
-        newDisbursements.value;
+        const checkData = {
+          checknumber: row.checknumber,
+          checkstatus: checkStatus,
+          brcode: row.brcode,
+        };
+        // setNewRecords(checkStatus, {
+        //   checkData,
+        // });
 
         //remove check from table
         const selectedTableIndex = getIndexByCheckNumber(
@@ -97,15 +117,18 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
           "AcctNum"
         );
 
-        // Initialize changes for this transaction
-        initializeChanges(row.acctcode, row.brcode, row.BankName);
+        // // Initialize changes for this transaction
+        // initializeChanges(row.acctcode, row.brcode, row.BankName);
 
         //set the notification alert for counts of record
-        bankRows.value[selectedBankIndex].alert_dv = getAlertCount(
+
+        const alertCount = getAlertCount(
           checkStatus,
           row.brcode,
           row.checknumber
         );
+
+        bankRows.value[selectedBankIndex].alert_dv += alertCount;
 
         const newReleaseCheckTotal =
           parseFloat(selectedRow.total) - parseFloat(row.checkamount);
@@ -155,7 +178,12 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
         }
 
         // Prepare data for broadcasting
-        await bankUpdateApi(selectedRow);
+        await bankUpdateApi({
+          ...selectedRow,
+          alert_dv: 1,
+          checkData: { ...checkData, AcctCode: selectedRow.AcctCode },
+          updated_by: currentUser.EmpId,
+        });
       }
     } catch (error) {
       console.error("Error releasing check:", error);
@@ -180,6 +208,12 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
       );
 
       if (response.status === 200) {
+        const checkData = {
+          checknumber: row.checknumber,
+          checkstatus: checkStatus,
+          brcode: row.brcode,
+        };
+
         // Get the check amount before removing the row
         const selectedTableIndex = getIndexByCheckNumber(
           row.checknumber,
@@ -187,7 +221,7 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
           "checknumber"
         );
         removeSelectedRow(selectedTableIndex, tableRows, "checknumber");
-        restructureRowData(tableRows);
+        // restructureRowData(tableRows);
 
         const selectedBankIndex = getIndexByCheckNumber(
           row.acctcode,
@@ -196,11 +230,12 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
         );
 
         //set the notification alert for counts of record
-        bankRows.value[selectedBankIndex].alert_received = getAlertCount(
+        const alertCount = getAlertCount(
           checkStatus,
           row.brcode,
           row.checknumber
         );
+        bankRows.value[selectedBankIndex].alert_received += alertCount;
 
         const checkAmount = row.checkamount;
 
@@ -260,17 +295,106 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
         selectedRow.total = newIntransitTotal;
 
         // Prepare data for broadcasting
-        await bankUpdateApi(selectedRow);
+        await bankUpdateApi({
+          ...selectedRow,
+          alert_received: 1,
+          checkData: { ...checkData, AcctCode: selectedRow.AcctCode },
+          updated_by: currentUser.EmpId,
+        });
         success("Funds Transfer Forwarded Successfully");
       }
     } catch (error) {
       console.error("Error forwarding funds transfer:", error);
     }
+
     // Implementation moved to AccountDashboard.vue
+  };
+
+  //review this if needed
+  const forReleaseCheck = async (row) => {
+    // console.log(selectedRow);
+    // console.log(row);
+
+    try {
+      console.log(row);
+      const checkData = {
+        checknumber: row.checknumber,
+        brcode: row.brcode,
+        checkStatus: checkStatus,
+      };
+      const response = await updateForReleaseChecks(checkData);
+
+      if (response.status === 200) {
+        const selectedBankIndex = getIndexByCheckNumber(
+          row.accountnumber,
+          bankRows,
+          "AcctNum"
+        );
+        console.log(selectedBankIndex);
+
+        const newTotalReleasedCheck =
+          parseFloat(bankRows.value[selectedBankIndex].TotalReleasedCheck) +
+          parseFloat(row.checkamount);
+
+        updateBnkRowTotals(
+          selectedBankIndex,
+          newTotalReleasedCheck,
+          "TotalReleasedCheck"
+        );
+
+        const newForReleaseTotal =
+          parseFloat(selectedRow.TotalForReleaseCheck) -
+          parseFloat(row.checkamount);
+
+        updateBnkRowTotals(
+          selectedBankIndex,
+          newForReleaseTotal,
+          "TotalForReleaseCheck"
+        );
+
+        const checkStatus = 1;
+
+        const checkData = {
+          checknumber: row.checknumber,
+          brcode: row.brcode,
+          checkStatus: checkStatus,
+        };
+        // const alertCount = getAlertCount(checkStatus, row.brcode, row.checknumber);
+
+        // bankRows.value[selectedBankIndex].alert_released += alertCount;
+
+        const alertCount = getAlertCount(
+          checkStatus,
+          row.brcode,
+          row.checknumber
+        );
+
+        if (!bankRows.value[selectedBankIndex].alert_released) {
+          bankRows.value[selectedBankIndex].alert_released = 0;
+        }
+
+        bankRows.value[selectedBankIndex].alert_released += 1;
+
+        // Prepare data for broadcasting
+        await bankUpdateApi({
+          ...selectedRow,
+          alert_released: 1,
+          checkData: { ...checkData, AcctCode: selectedRow.AcctCode },
+          updated_by: currentUser.EmpId,
+        });
+
+        success(
+          response.data.message || "Check marked for release successfully."
+        );
+      }
+    } catch (error) {
+      danger("Error marking check for release");
+    }
   };
 
   return {
     forwardFundsTransfer,
     releaseCheck,
+    forReleaseCheck,
   };
 };

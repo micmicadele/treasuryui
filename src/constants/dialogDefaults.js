@@ -11,4 +11,5 @@ export const dialogInitialValue = {
   loading: false,
   confirmLabel: "Yes",
   closeLabel: "Close",
+  showConfirm: true,
 };

@@ -17,6 +17,18 @@ export function useDialogText() {
   });
 
   const releasedCheckDialogBody = (row) => ({
+    title:
+      "<div class='text-h6'>Release Check to Disbursement Confirmation</div>",
+    body: `
+      DV Number: <b>${row.dvnumber ?? "-"}</b><br/>
+      Check Number: <b>${row.checknumber ?? "-"}</b><br/>
+      Check Date: <b>${row.checkdate ?? "-"}</b><br/>
+      Amount: <b>${formatCurrency(row.checkamount)}</b><br/>
+      Particulars: <b>${row.particulars ?? "-"}</b><br/>
+    `,
+  });
+
+  const forReleasedCheckDialogBody = (row) => ({
     title: "<div class='text-h6'>Release Check Confirmation</div>",
     body: `
       DV Number: <b>${row.dvnumber ?? "-"}</b><br/>
@@ -29,6 +41,7 @@ export function useDialogText() {
 
   return {
     intransitDialogBody,
+    forReleasedCheckDialogBody,
     releasedCheckDialogBody,
   };
 }
