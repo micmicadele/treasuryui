@@ -1,18 +1,42 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
-import { onMounted, ref } from "vue";
+import { onMounted, ref, watch } from "vue";
 
 const storeName = "deposit-store";
 
 export const useDepositStore = defineStore(storeName, () => {
+  // Track new deposits from real-time notifications
+  const newDeposits = ref([]);
+
+  // Set new deposit record when notification is received
+  const setNewDeposit = (depositData) => {
+    newDeposits.value.unshift(depositData);
+    console.log("📥 New deposit added to tracker:", depositData);
+    console.log("📊 Total new deposits:", newDeposits.value.length);
+  };
+
+  // Clear new deposits tracker
+  const clearNewDeposits = () => {
+    newDeposits.value = [];
+    console.log("🗑️ New deposits tracker cleared");
+  };
+
   const getDeposits = async () => {
     try {
       const response = await api.get(`deposit`);
       if (response.status === 200) {
-        const result = response.data.map((deposit, index) => ({
-          No: ++index,
-          ...deposit,
-        }));
+        const result = response.data.map((deposit, index) => {
+          // Check if this deposit is in the newDeposits tracker
+          const isNewRecord = newDeposits.value.some(
+            (item) => item.deposit_id === deposit.deposit_id
+          );
+
+          return {
+            No: ++index,
+            ...deposit,
+            newRecord: isNewRecord, // Mark as new if found in tracker
+          };
+        });
 
         return result;
       }
@@ -24,18 +48,39 @@ export const useDepositStore = defineStore(storeName, () => {
   const getDeposit = async (id) => {
     const response = await api.get(`deposit/${id}`);
     if (response.status === 200) {
-      return response.data;
+      const data = response.data;
+      const result = data.files.map((file) => ({
+        name: file.file_name,
+        docs: `${import.meta.env.VITE_STORAGE_HOST}/${file.path}`,
+        fromServer: true,
+        size: file.file_size,
+        path: file.path,
+        id: file.file_id,
+        status: "existing",
+      }));
+      data.files = result;
+      console.log(data);
+
+      return data;
     }
     return [];
   };
 
   const storeDeposit = async (formData) => {
-    const response = await api.post(`deposit`, formData);
+    const response = await api.post(`deposit`, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
     return response;
   };
 
-  const updateDeposit = async (formData, id) => {
-    const response = await api.put(`deposit/${id}`, formData);
+  const updateDeposit = async (formData) => {
+    const response = await api.post(`deposit/update`, formData, {
+      headers: {
+        "Content-Type": "multipart/form-data",
+      },
+    });
     return response;
   };
 
@@ -86,5 +131,44 @@ export const useDepositStore = defineStore(storeName, () => {
     return 0.0;
   };
 
-  return { getDeposits, storeDeposit, getDeposit, updateDeposit, getReports };
+  const approveDeposit = async (formData) => {
+    const response = await api.post(`deposit/approve`, formData);
+    return response;
+  };
+
+  const getDepositFiles = async (id) => {
+    try {
+      const response = await api.get(`deposit/files/${id}`);
+      if (response.status === 200) {
+        const data = response.data;
+        const result = data.map((file, index) => ({
+          No: ++index,
+          file_name: file.file_name,
+          docs: `${import.meta.env.VITE_STORAGE_HOST}/${file.path}`,
+          fromServer: true,
+          size: file.file_size,
+        }));
+
+        console.log(result);
+
+        return result;
+      }
+    } catch (error) {
+      return [];
+    }
+  };
+
+  return {
+    getDeposits,
+    storeDeposit,
+    getDeposit,
+    updateDeposit,
+    getReports,
+    approveDeposit,
+    getDepositFiles,
+    // New deposit tracking
+    newDeposits,
+    setNewDeposit,
+    clearNewDeposits,
+  };
 });

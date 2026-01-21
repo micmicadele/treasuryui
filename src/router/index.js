@@ -49,6 +49,7 @@ export default route(() => {
       !currentUser
     ) {
       const empId = to.params.id;
+      console.log(empId);
 
       const userFetched = await getOrFetchUser(authStore, empId);
 

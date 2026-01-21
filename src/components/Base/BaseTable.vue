@@ -56,7 +56,6 @@ const tableClass = computed(() =>
       <template v-if="hasFilter">
         <q-space />
         <q-input
-          outlined
           dense
           class="q-mr-sm"
           debounce="300"
@@ -115,6 +114,11 @@ const tableClass = computed(() =>
     <template v-slot:body-cell-intransitFunds="props">
       <q-td style="cursor: pointer">
         <slot name="intransitFunds" :row="props.row" />
+      </q-td>
+    </template>
+    <template v-slot:body-cell-TotalForReleaseCheck="props">
+      <q-td style="cursor: pointer">
+        <slot name="TotalForReleaseCheck" :row="props.row" />
       </q-td>
     </template>
 

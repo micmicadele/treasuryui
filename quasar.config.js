@@ -59,9 +59,9 @@ module.exports = configure(function (/* ctx */) {
       // vueDevtools,
       // vueOptionsAPI: false,
 
-      // rebuildCache: true, // rebuilds Vite/linter/etc cache on startup
+      // rebuildCache: true, // rebuilds Vite/ESBuild cache on startup
 
-      // publicPath: "/",
+      publicPath: "/", // Use relative paths instead of absolute
       // analyze: true,
       // env: {},
       // rawDefine: {}
@@ -70,7 +70,9 @@ module.exports = configure(function (/* ctx */) {
       // polyfillModulePreload: true,
       // distDir
 
-      // extendViteConf (viteConf) {},
+      extendViteConf(viteConf) {
+        viteConf.base = "./";
+      },
       // viteVuePluginOptions: {},
 
       vitePlugins: [

@@ -33,7 +33,9 @@ const dialog = computed(() => ({
           v-close-popup
           @click="dialog.cancel"
         />
+
         <q-btn
+          v-if="dialog.showConfirm"
           dense
           flat
           :label="dialog.confirmLabel ?? 'Confirm'"

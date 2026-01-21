@@ -95,6 +95,8 @@ export const useAuthStore = defineStore(storeName, () => {
     return [];
   };
 
+  const getCurrentUser = getSessionStorage();
+
   return {
     getUser,
     getUserMenu,
@@ -104,6 +106,7 @@ export const useAuthStore = defineStore(storeName, () => {
     saveMenu,
     getBranchAccess,
     getUAC,
+    getCurrentUser,
   };
 });
 

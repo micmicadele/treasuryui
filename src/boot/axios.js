@@ -8,9 +8,13 @@ import axios from "axios";
 // "export default () => {}" function below (which runs individually
 // for each client)
 // const api = axios.create({ baseURL: "http://127.0.0.1:8000/api" });
+
 const api = axios.create({
+  baseURL: import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api",
   // baseURL: "http://172.28.1.16:8181/treasury-api/api",
-  baseURL: "http://127.0.0.1:8000/api",
+  // baseURL: "http://172.28.1.16:8181/finance-test-rest-api/api",
+
+  // baseURL: "http://127.0.0.1:8000/api",
 });
 
 export default boot(({ app }) => {
@@ -21,6 +25,7 @@ export default boot(({ app }) => {
   //       so you won't necessarily have to import axios in each vue file
 
   app.config.globalProperties.$api = api;
+
   // ^ ^ ^ this will allow you to use this.$api (for Vue Options API form)
   //       so you can easily perform requests against your app's API
 });
