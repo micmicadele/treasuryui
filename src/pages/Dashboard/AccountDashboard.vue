@@ -129,13 +129,6 @@ watch(
   channelResponse,
   (newResponse, oldResponse) => {
     if (newResponse) {
-      // console.group("👁️ Channel Response Watcher Triggered");
-      // console.log("🆕 New Response:", newResponse);
-      // console.log("🔙 Previous Response:", oldResponse);
-      // console.log("📊 Response Data:", newResponse.data);
-
-      // You can access the response data here and update your components
-      // Example: Update bank data based on the response
       if (newResponse.data) {
         console.log("💼 Processing bank data from channel response...");
 
@@ -200,16 +193,16 @@ onUnmounted(() => {
   cleanupBankChannel();
 });
 
-// Watch connection status changes
-watch(connectionStatus, (newStatus, oldStatus) => {
-  console.log(`🔌 Connection Status Changed: ${oldStatus} → ${newStatus}`);
+// // Watch connection status changes
+// watch(connectionStatus, (newStatus, oldStatus) => {
+//   console.log(`🔌 Connection Status Changed: ${oldStatus} → ${newStatus}`);
 
-  if (newStatus === "connected") {
-    console.log("🟢 Real-time updates are active");
-  } else if (newStatus === "error") {
-    console.log("🔴 Real-time updates failed");
-  }
-});
+//   if (newStatus === "connected") {
+//     console.log("🟢 Real-time updates are active");
+//   } else if (newStatus === "error") {
+//     console.log("🔴 Real-time updates failed");
+//   }
+// });
 
 watch(
   () => branch.brcode,
@@ -276,7 +269,7 @@ const fetchData = async (row, type) => {
     },
     releasedCheck: {
       columns: releasedCheckColumns,
-      fetch: () => getReleasedChecks(row.AcctNum, row.brcode),
+      fetch: async () => await getReleasedChecks(row.AcctNum, row.brcode),
       title: "Released Checks",
     },
     intransitFunds: {
@@ -318,6 +311,7 @@ const handleShowDialog = async (row, type) => {
   });
 
   const title = await fetchData(row, type);
+
   let cancelAction = () => {};
 
   if (type === "disbursement") {
@@ -329,11 +323,6 @@ const handleShowDialog = async (row, type) => {
         (checks) => checks.AcctCode != row.AcctCode
       );
       newDisbursements.value = resetDV;
-
-      // const selectedIndex = newDisbursements.findIndex(
-      //   (item) =>
-      //     item.checknumber == row.checknumber && item.brcode == row.brcode
-      // );
     };
   } else if (type === "fundReceipt") {
     cancelAction = () => {

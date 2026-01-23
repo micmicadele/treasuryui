@@ -77,21 +77,27 @@ export const useCheckStore = defineStore(storeName, () => {
     try {
       const response = await api.get(`check/released/${id}/${brcode}`);
       console.log(response);
-
-      const isNewRecord = newReleasedChecks.value.some(
-        (item) =>
-          item.checknumber == check.checknumber && item.brcode == check.brcode
-      );
+      console.log(newReleasedChecks.value);
 
       if (response.status === 200) {
-        const result = response.data.map((data, index) => ({
-          No: ++index,
-          newRecord: isNewRecord,
-          ...data,
-        }));
+        const result = response.data.map((check, index) => {
+          // Check if there's a matching record in newReleasedChecks
+          const isNewRecord = newReleasedChecks.value.some(
+            (item) =>
+              item.checknumber == check.checknumber &&
+              item.brcode == check.brcode
+          );
+
+          return {
+            No: ++index,
+            newRecord: isNewRecord,
+            ...check,
+          };
+        });
         return result;
       }
     } catch (error) {
+      console.log(error);
       return [];
     }
   };

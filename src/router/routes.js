@@ -47,7 +47,7 @@ const routes = [
           requiresAuth: true,
           role: "marketing",
           title: "Notification Dashboard",
-          NavCode: "000-00",
+          NavCode: "000-01",
         },
         component: () => import("pages/Notification/NotificationDashboard.vue"),
       },
