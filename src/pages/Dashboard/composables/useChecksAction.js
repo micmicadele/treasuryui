@@ -321,7 +321,8 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
       const checkData = {
         checknumber: row.checknumber,
         brcode: row.brcode,
-        checkStatus: checkStatus,
+        checkstatus: checkStatus,
+        scheduled_by: currentUser.EmpId,
       };
       const response = await updateForReleaseChecks(checkData);
 
@@ -357,11 +358,7 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
           bankRows.value[selectedBankIndex].alert_released = 0;
         }
 
-        const alertCount = getAlertCount(
-          checkStatus,
-          row.brcode,
-          row.checknumber
-        );
+        const alertCount = getAlertCount(row.brcode, row.checknumber);
 
         bankRows.value[selectedBankIndex].alert_released += alertCount;
 
@@ -376,7 +373,7 @@ export const useChecksAction = (bankRows, tableRows, selectedRow) => {
         // Prepare data for broadcasting
         await bankUpdateApi({
           ...selectedRow,
-          checkStatus,
+          checkstatus: checkStatus,
           alert_released: 1,
           checkData: { ...checkData, AcctCode: selectedRow.AcctCode },
           updated_by: currentUser.EmpId,
