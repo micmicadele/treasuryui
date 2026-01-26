@@ -9,6 +9,40 @@ export const useCheckStore = defineStore(storeName, () => {
   const newDisbursements = ref([]);
   const newReleasedChecks = ref([]);
 
+  const usePrint = async (data) => {
+    const blob = new Blob([data], { type: "application/pdf" });
+    const url = window.URL.createObjectURL(blob);
+    return window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
+  };
+
+  const printColumn = async (formdata) => {
+    try {
+      const { data } = await api.post("check/print", formdata, {
+        responseType: "blob",
+        headers: {
+          Accept: "application/pdf",
+        },
+      });
+      return usePrint(data);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
+  const printBankAccount = async (formdata) => {
+    try {
+      const { data } = await api.post("check/print/all", formdata, {
+        responseType: "blob",
+        headers: {
+          Accept: "application/pdf",
+        },
+      });
+      return usePrint(data);
+    } catch (e) {
+      console.error(e);
+    }
+  };
+
   const setNewRecords = (status, data) => {
     switch (status) {
       case 5:
@@ -231,6 +265,8 @@ export const useCheckStore = defineStore(storeName, () => {
     newDisbursements,
     setNewRecords,
     clearNewRecords,
+    printColumn,
+    printBankAccount,
   };
 });
 

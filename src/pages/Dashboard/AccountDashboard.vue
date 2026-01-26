@@ -64,6 +64,8 @@ const {
   setNewRecords,
   getReleasedChecks,
   clearNewRecords,
+  printColumn,
+  printBankAccount,
 } = checkStore;
 
 const { newFundReceipts, newDisbursements, newReleasedChecks } =
@@ -307,6 +309,32 @@ const fetchData = async (row, type) => {
   }
 };
 
+const handlePrintColumn = async (type) => {
+  pageLoading(true, "Loading Print Layout...");
+  row.type = type;
+  const formdata = {
+    head: JSON.stringify(selectedRow),
+    body: JSON.stringify(tableRows.value),
+    column: JSON.stringify(tableColumns.value),
+  };
+
+  await printColumn(formdata);
+  pageLoading(false);
+};
+
+const handlePrintBankAccount = async () => {
+  pageLoading(true, "Loading Print Layout...");
+  const formdata = {
+    header: JSON.stringify({
+      title: "Bank Account Report",
+      brcode: branch.brcode,
+    }),
+    body: JSON.stringify(rows.value),
+  };
+  await printBankAccount(formdata);
+  pageLoading(false);
+};
+
 // Show dialog handler
 const handleShowDialog = async (row, type) => {
   console.log(`Show Dialog for type "${type}"`, row);
@@ -359,17 +387,15 @@ const handleShowDialog = async (row, type) => {
     };
   }
 
-  console.log(cancelAction);
-
   dialog.data = row;
   showConfirmationDialog({
     showConfirm: true,
-    confirmAction: () => {
-      console.log("Confirmed action for:", type);
+    confirmAction: async () => {
+      await handlePrintColumn(row);
     },
     title,
     closeLabel: "Close",
-    confirmLabel: "Save",
+    confirmLabel: "Print",
     cancelAction: () => cancelAction(),
   });
 };
@@ -456,7 +482,12 @@ const handleShowForwardDialog = async (row) => {
       :stickyHeader="true"
     >
       <template #top>
-        <SelectBranch :branch="branch" design="col-xs-12 col-md-5 q-px-sm" />
+        <SelectBranch :branch="branch" design="col-xs-12 col-md-4 q-px-sm" />
+        <BaseIconButton
+          icon="print"
+          @click="async () => await handlePrintBankAccount()"
+          tooltip="Print All Data"
+        />
       </template>
 
       <template #intransitFundsReceived="{ row }">
