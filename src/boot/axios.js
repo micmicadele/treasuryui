@@ -9,8 +9,7 @@ import axios from "axios";
 // for each client)
 // const api = axios.create({ baseURL: "http://127.0.0.1:8000/api" });
 const api = axios.create({
-   baseURL: "http://172.28.1.34:8011/api",
-  //baseURL: "http://127.0.0.1:8000/api",
+   baseURL: import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api",
 });
 
 export default boot(({ app }) => {
