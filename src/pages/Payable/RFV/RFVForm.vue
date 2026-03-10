@@ -701,7 +701,7 @@ onMounted(async () => {
           class="col-xs-6 col-md-3 q-pa-sm"
           label="Check Number"
           outlined
-          readonly
+          :readonly="details.chkbookname != '005'"
           v-model="details.chknumber"
         />
         <q-input
