@@ -504,7 +504,7 @@ watch(
 // );
 
 watch(
-  () => [details.value.bankname, details.value.brcode],
+  () => [details.value.bankname, details.value.chkbookname],
   async ([bankName, brCode]) => {
     if (!bankName || !brCode) {
       details.value.chknumber = "";
