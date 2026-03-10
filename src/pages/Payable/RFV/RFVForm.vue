@@ -449,11 +449,22 @@ watch(
   () => details.value.brcode,
   async (newVal) => {
     if (newVal) {
+      details.value.chkbookname = details.value.brcode;
       await getBankDetails(newVal);
     }
   }
 );
 
+watch(
+  () => details.value.chkbookname,
+  async (newVal) => {
+    if (newVal) {
+      details.value.chknumber = "";
+      details.value.bankname = "";
+      await getBankDetails(newVal);
+    }
+  }
+);
 watch(
   async () => details.value.brcode,
   async (newVal) => {
@@ -650,7 +661,7 @@ onMounted(async () => {
       </div>
 
       <div class="row">
-        <!-- <q-select
+        <q-select
           class="col-xs-4 col-md-3 q-pa-sm"
           label="Choose Check Book"
           outlined
@@ -660,7 +671,7 @@ onMounted(async () => {
           @filter="
             (val, update, abort) => filterFn(val, update, abort, 'branches')
           "
-          options-value="label"
+          options-value="value"
           options-label="label"
           emit-value
           map-options
@@ -668,9 +679,9 @@ onMounted(async () => {
           fill-input
           :options="initValues.branches.main"
           v-model="details.chkbookname"
-        /> -->
+        />
         <q-select
-          class="col-xs-4 col-md-4 q-pa-sm"
+          class="col-xs-4 col-md-3 q-pa-sm"
           label="Bank Information"
           outlined
           :clearable="true"
@@ -687,14 +698,14 @@ onMounted(async () => {
           v-model="details.bankname"
         />
         <q-input
-          class="col-xs-6 col-sm-4 q-pa-sm"
+          class="col-xs-6 col-md-3 q-pa-sm"
           label="Check Number"
           outlined
           readonly
           v-model="details.chknumber"
         />
         <q-input
-          class="col-xs-4 col-md-4 q-pa-sm"
+          class="col-xs-4 col-md-3 q-pa-sm"
           type="date"
           label="Check Date"
           outlined
