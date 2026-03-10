@@ -605,6 +605,7 @@ onMounted(() => {
           :options="Employee"
           option-label="wname"
           option-value="wname"
+          emit-value
           v-model="preparedby"
           @filter="filterEmpFn"
           :hint="preparedbypos"
@@ -632,6 +633,7 @@ onMounted(() => {
           use-input
           hide-selected
           fill-input
+          emit-value
           @update:model-value="
             (val) => {
               if (!val) {
@@ -654,6 +656,7 @@ onMounted(() => {
           @filter="filterEmpFn"
           outlined
           use-input
+          emit-value
           hide-selected
           fill-input
           @update:model-value="
