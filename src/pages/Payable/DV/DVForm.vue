@@ -110,6 +110,7 @@ const extractData = async () => {
       success("Reference details successfully extracted!");
     }
   } catch (e) {
+    console.log(e);
     danger(e?.response?.data?.message || "Error fetching reference details!");
   } finally {
     utility.loading = false;
