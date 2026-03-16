@@ -237,13 +237,12 @@ const postAndPrintRRF = async (brcode, id) => {
           html: true,
         }
       );
-
-      await pcvStore.printing(print_type, {
-        ...formData,
-        dvnumber: post.data.dvnumber,
-        rrfnumber: post.data.rrfnumber,
-      });
     }
+    await pcvStore.printing(print_type, {
+      ...formData,
+      dvnumber: post.data.dvnumber,
+      rrfnumber: post.data.rrfnumber,
+    });
   }
 
   utility.dump = await pcvStore.getCurrentDayPCV();
