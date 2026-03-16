@@ -37,6 +37,8 @@ const fetchDetails = async () => {
     Object.assign(rfvDetails, response);
     const current_user = await authStore.getSessionStorage();
     rfvDetails.userid = current_user.EmpId;
+
+    rfvDetails.tableData = rfvDetails.Accounts;
   } catch (err) {
     console.error("Failed to fetch RFV details:", err);
   } finally {

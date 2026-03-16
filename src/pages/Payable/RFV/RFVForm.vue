@@ -42,25 +42,25 @@ const acctDetails = ref([]);
 const filteredAcctDetails = ref([]);
 
 const totals = computed(() => {
-  const debitSum = details.value.tableData.reduce(
+  const debitSum = details.value.Accounts?.reduce(
     (acc, r) => acc + (Number(r.debit) || 0),
     0
   );
-  const creditSum = details.value.tableData.reduce(
+  const creditSum = details.value.Accounts?.reduce(
     (acc, r) => acc + (Number(r.credit) || 0),
     0
   );
-  const grossSum = details.value.tableData.reduce(
+  const grossSum = details.value.Accounts?.reduce(
     (acc, r) => acc + (Number(r.gross) || 0),
     0
   );
 
-  const rfvAmount = (debitSum || creditSum).toFixed(2);
+  const rfvAmount = ((debitSum || creditSum) ?? 0).toFixed(2);
 
   return {
-    debit: debitSum.toFixed(2),
-    credit: creditSum.toFixed(2),
-    gross: grossSum.toFixed(2),
+    debit: (debitSum ?? 0).toFixed(2),
+    credit: (creditSum ?? 0).toFixed(2),
+    gross: (grossSum ?? 0).toFixed(2),
     total: rfvAmount,
   };
 });
