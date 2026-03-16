@@ -89,7 +89,9 @@ const newAccount = reactive({
   particulars: "",
 });
 
-const taxOption = ["WC158", "WI160", "WC140", "WI140"];
+// const taxOption = ["WC158", "WI160", "WC140", "WI140"];
+let taxOption = [];
+
 const particularOptions = [
   "CAPITAL GOODS",
   "GOODS OTHER THAN CAPITAL GOODS",
@@ -389,6 +391,18 @@ watch(
       details.value.tin = selected.TIN;
     } else {
       details.value.tin = "";
+    }
+  }
+);
+
+watch(
+  () => newAccount.paidto,
+  (newVal) => {
+    const selected = payToList.value.find((p) => p.RegName === newVal);
+    if (selected) {
+      taxOption = selected.atc_codes;
+    } else {
+      taxOption = [];
     }
   }
 );

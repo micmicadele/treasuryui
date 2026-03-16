@@ -79,7 +79,11 @@ const prepareForm = async () => {
 
     Object.keys(data).forEach((key) => {
       if (details.hasOwnProperty(key)) {
-        details[key] = data[key];
+        if (data[key] == "1970-01-01") {
+          details[key] = "";
+        } else {
+          details[key] = data[key];
+        }
       }
     });
   } catch (e) {
