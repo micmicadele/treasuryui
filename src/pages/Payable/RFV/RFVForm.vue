@@ -54,6 +54,7 @@ const totals = computed(() => {
     (acc, r) => acc + (Number(r.gross) || 0),
     0
   );
+
   const rfvAmount = (debitSum || creditSum).toFixed(2);
 
   return {
@@ -68,8 +69,19 @@ watch(totals, (val) => {
   details.value.totaldebit = val.debit;
   details.value.totalcredit = val.credit;
   details.value.totalgross = val.gross;
-  details.value.rfvamount = val.total;
   details.value.total = val.total;
+
+  const with_rfv_entry = details.value.Accounts.find(
+    (p) => p.acctname === "REVOLVING FUND"
+  );
+
+  if (with_rfv_entry) {
+    details.value.rfvamount = (
+      with_rfv_entry.debit || with_rfv_entry.credit
+    ).toFixed(2);
+  } else {
+    details.value.rfvamount = val.total;
+  }
 });
 
 const formatDecimal = (val) => {
@@ -180,6 +192,9 @@ const addDetails = () => {
 
   details.value.tableData.push(accountEntry);
   details.value.Accounts.push(accountEntry);
+
+  if (newAccount.accountname == "REVOLVING FUND") {
+  }
 
   Object.keys(newAccount).forEach((key) => (newAccount[key] = ""));
 };
