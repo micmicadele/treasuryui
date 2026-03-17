@@ -28,7 +28,6 @@ const props = defineProps({
 });
 
 const reportStore = useReportStore();
-const signatories = [ref];
 const { details } = toRefs(props);
 const $q = useQuasar();
 const loading = ref(false);
@@ -957,13 +956,33 @@ onMounted(async () => {
     <!-- Signatories Section -->
     <p class="col-12 q-ml-md q-pt-md text-bold">Signatories</p>
     <div class="row q-col-gutter-md q-px-md">
-      <q-input
+      <q-select
         class="col-12 col-md-3"
         label="Prepared By"
-        :hint="details.preparedbypos"
         outlined
         v-model="details.preparedby"
-        readonly
+        :options="Employee"
+        :hint="details.preparedbypos"
+        option-label="wname"
+        option-value="wname"
+        popup-content-class="text-h6"
+        use-input
+        hide-selected
+        fill-input
+        input-debounce="200"
+        @filter="filterEmpFn"
+        emit-value
+        map-options
+        @update:model-value="
+          (val) => {
+            if (!val) {
+              details.preparedbypos = '';
+            } else {
+              const emp = Employee.find((e) => e.wname === val);
+              details.preparedbypos = emp?.Positn ?? '';
+            }
+          }
+        "
       />
 
       <q-select

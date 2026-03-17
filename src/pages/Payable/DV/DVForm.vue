@@ -951,9 +951,7 @@ onMounted(() => {
       <q-select
         dense
         outlined
-        clearable
         fill-input
-        readonly
         hide-selected
         class="col-xs-12 col-md-4 q-pa-md"
         v-model="formData.preparedby"

@@ -254,7 +254,6 @@ const confirmAction = (params, action) => {
 };
 
 const saveDetails = async () => {
-  utility.loading = true;
   if (dialog.value.data.accounts.length == 0) {
     danger("No account entries to save.");
     return;
@@ -274,16 +273,17 @@ const saveDetails = async () => {
     return;
   }
 
+  utility.loading = true;
   try {
     await dialog.value.action();
   } catch (e) {
     danger("An error occurred while saving the details.");
-    return;
   }
 
   //
   utility.loading = false;
   dialog.value.show = false;
+  return;
 };
 
 const clearForm = () => {

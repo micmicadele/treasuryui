@@ -119,7 +119,12 @@ const saveForm = async () => {
         );
       }
     } catch (e) {
-      warning("Something went wrong while printing the report.");
+      warning(
+        `${
+          e?.response?.data?.message ||
+          "Something went wrong while printing the report."
+        } `
+      );
     } finally {
       loading.value = false;
     }

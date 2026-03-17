@@ -708,7 +708,6 @@ onMounted(async () => {
         :optionProps="optionPrep"
         icon="person_pin"
         :required="false"
-        readonly
         :hint="data.prepared_pos"
       />
 
