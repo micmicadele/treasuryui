@@ -35,6 +35,11 @@ const fetchDetails = async () => {
 
     Object.keys(rfvDetails).forEach((key) => delete rfvDetails[key]);
     Object.assign(rfvDetails, response);
+
+    rfvDetails.rfvamount = rfvDetails.rfvamount
+      ? rfvDetails.rfvamount.toFixed(2)
+      : 0;
+
     const current_user = await authStore.getSessionStorage();
     rfvDetails.userid = current_user.EmpId;
 
