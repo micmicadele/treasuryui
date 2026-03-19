@@ -79,7 +79,7 @@ watch(totals, (val) => {
       with_rfv_entry.debit || with_rfv_entry.credit
     ).toFixed(2);
   } else {
-    details.value.rfvamount = val.total;
+    details.value.rfvamount = val.total ? val.total.toFixed(2) : 0;
   }
 });
 
