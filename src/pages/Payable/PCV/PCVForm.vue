@@ -517,7 +517,6 @@ onMounted(async () => {
         label="Name"
         v-model="data.payto"
         @blur="handlePayToOnBlur"
-        readonly
       />
 
       <q-input
@@ -525,7 +524,6 @@ onMounted(async () => {
         class="col-xs-12 col-md-4 q-pa-sm"
         label="Tin"
         v-model="data.paytin"
-        readonly
       />
 
       <q-btn
