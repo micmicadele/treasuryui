@@ -37,7 +37,7 @@ const fetchDetails = async () => {
     Object.assign(rfvDetails, response);
 
     rfvDetails.rfvamount = rfvDetails.rfvamount
-      ? rfvDetails.rfvamount.toFixed(2)
+      ? Number(rfvDetails.rfvamount).toFixed(2)
       : 0;
 
     const current_user = await authStore.getSessionStorage();

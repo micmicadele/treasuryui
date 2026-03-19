@@ -78,9 +78,9 @@ watch(totals, (val) => {
     details.value.rfvamount = (
       with_rfv_entry.debit || with_rfv_entry.credit
     ).toFixed(2);
-  } else {
-    details.value.rfvamount = val.total ? val.total.toFixed(2) : 0;
+    return;
   }
+  details.value.rfvamount = val.total ? val.total.toFixed(2) : 0;
 });
 
 const formatDecimal = (val) => {
