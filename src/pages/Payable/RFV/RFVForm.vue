@@ -741,7 +741,7 @@ onMounted(async () => {
         />
         <q-select
           :hint="details.payto ? `TIN #: ${details.tin}` : ''"
-          class="col-xs-4 col-md-3 q-pa-sm"
+          class="col-xs-4 col-md-4 q-pa-sm"
           label="Pay To"
           outlined
           clearable
@@ -759,24 +759,29 @@ onMounted(async () => {
           v-model="details.payto"
         />
         <q-input
-          class="col-xs-4 col-md-3 q-pa-sm"
+          class="col-xs-4 col-md-4 q-pa-sm"
           label="CV Number"
           placeholder="###-######"
           outlined
           v-model="details.cvnumber"
         />
+
         <q-input
-          class="col-xs-4 col-sm-3 q-pa-sm"
-          label="Description"
-          outlined
-          v-model="details.particular"
-        />
-        <q-input
-          class="col-xs-4 col-sm-3 q-pa-sm"
+          class="col-xs-4 col-sm-4 q-pa-sm"
           label="Total"
           outlined
           readonly
           :model-value="details.rfvamount"
+        />
+      </div>
+
+      <div class="row">
+        <q-input
+          class="col-12 q-pa-sm"
+          label="Description"
+          outlined
+          type="textarea"
+          v-model="details.particular"
         />
       </div>
     </q-form>
