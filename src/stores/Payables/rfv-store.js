@@ -220,8 +220,12 @@ export const useReportStore = defineStore(storeName, () => {
           headers: { Accept: "application/pdf" },
         });
 
-        const url = URL.createObjectURL(new Blob([pdfResponse.data]));
-        window.open(url, "_blank", "width=1250,height=500");
+        const blob = new Blob([pdfResponse.data], {
+          type: "application/pdf",
+        });
+        const url = window.URL.createObjectURL(blob);
+
+        window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
       }
 
       return data;
