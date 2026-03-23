@@ -79,7 +79,11 @@ const prepareForm = async () => {
 
     Object.keys(data).forEach((key) => {
       if (details.hasOwnProperty(key)) {
-        if (data[key] == "1970-01-01") {
+        if (
+          data[key] == "1970-01-01" ||
+          data[key] == "1900-01-01" ||
+          data[key] == "Jan  1 1900 12:00:00:AM"
+        ) {
           details[key] = "";
         } else {
           details[key] = data[key];
@@ -128,11 +132,11 @@ const saveForm = async () => {
   } catch (e) {
     danger(`${e?.response?.data?.message || "Something went wrong"}`);
   } finally {
+    // wait a bit to ensure popups show before reload
+    setTimeout(() => window.location.reload(), 2500);
     loading.value = false;
   }
-
-  // wait a bit to ensure popups show before reload
-  setTimeout(() => window.location.reload(), 1500);
+  return;
 };
 
 onMounted(async () => {
