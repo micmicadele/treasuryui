@@ -101,7 +101,6 @@ const handleRFVRequest = async (actionType) => {
     };
 
     const response = await reportStore.handleRFV(formData);
-    console.log(response.data.message);
     if (response.status === 200) {
       $q.notify({
         type: "positive",

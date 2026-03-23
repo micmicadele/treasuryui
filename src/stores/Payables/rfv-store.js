@@ -200,47 +200,28 @@ export const useReportStore = defineStore(storeName, () => {
       console.log(error);
     }
   };
+
   const handleRFV = async (formData) => {
     try {
       const { data } = await api.post(`/treasury/handleRFV`, formData);
+
       if (Array.isArray(data) && data.length > 0) {
-        try {
-          const { data } = await api.post(`/treasury/handleRFV`, formData);
+        const rrf = data[0];
 
-          if (Array.isArray(data) && data.length > 0) {
-            // since all RFVs now share the same RRF number, just take the first one
-            const rrf = data[0];
+        const rrfData = {
+          branch_code: formData.brcode,
+          type: formData.type,
+          rrf_number: rrf.rrfNum,
+          ...(formData.type === "VIEW" && { refno: rrf.refno }),
+        };
 
-            let rrfData = {
-              branch_code: formData.brcode,
-              type: formData.type,
-              rrf_number: rrf.rrfNum,
-            };
+        const pdfResponse = await api.post(`/treasury/printrrf`, rrfData, {
+          responseType: "blob",
+          headers: { Accept: "application/pdf" },
+        });
 
-            if (formData.type === "VIEW") {
-              rrfData.refno = rrf.refno;
-            }
-
-            const pdfResponse = await api.post(`/treasury/printrrf`, rrfData, {
-              responseType: "blob",
-              headers: { Accept: "application/pdf" },
-            });
-
-            const blob = new Blob([pdfResponse.data], {
-              type: "application/pdf",
-            });
-            const url = window.URL.createObjectURL(blob);
-            window.open(
-              url,
-              "_blank",
-              "width=1250,height=500,top=100,left=150"
-            );
-          }
-
-          return data;
-        } catch (error) {
-          handleApiError(error, formData.type, formData.type);
-        }
+        const url = URL.createObjectURL(new Blob([pdfResponse.data]));
+        window.open(url, "_blank", "width=1250,height=500");
       }
 
       return data;
