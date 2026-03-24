@@ -80,7 +80,9 @@ watch(totals, (val) => {
     ).toFixed(2);
     return;
   }
-  details.value.rfvamount = val.total ? val.total.toFixed(2) : 0;
+  details.value.rfvamount = Number(
+    String(val?.total || 0).replace(/,/g, "")
+  ).toFixed(2);
 });
 
 const formatDecimal = (val) => {
