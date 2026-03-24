@@ -47,7 +47,7 @@ const validateFields = () => {
     0
   );
 
-  if (totalDebit != totalCredit) {
+  if (totalDebit.toFixed(2) != totalCredit.toFixed(2)) {
     notify.showDialog(
       "<span class='text-h5 text-bold'>Entries Error</span>",
       `<span class="text-h6">The total Debit and Credit amounts must be equal. Please review your entries.</span>`,
