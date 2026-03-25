@@ -254,6 +254,21 @@ export const useReportStore = defineStore(storeName, () => {
       handleApiError(error, formData.type, formData.type);
     }
   };
+
+  const printRRF = async (formData) => {
+    const pdfResponse = await api.post(`/treasury/printrrf`, formData, {
+      responseType: "blob",
+      headers: { Accept: "application/pdf" },
+    });
+
+    const blob = new Blob([pdfResponse.data], {
+      type: "application/pdf",
+    });
+    const url = window.URL.createObjectURL(blob);
+
+    window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
+  };
+
   const cancelCheck = async (formData) => {
     try {
       const response = await api.post(`/treasury/cancelCheck`, formData);
@@ -334,5 +349,6 @@ export const useReportStore = defineStore(storeName, () => {
     releaseCheck,
     newCheck,
     getCheckOptions,
+    printRRF,
   };
 });

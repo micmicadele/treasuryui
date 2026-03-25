@@ -210,6 +210,16 @@ const confirmAction = async (action, row) => {
         await reportStore.print2307(row.rfvnum, row.brcode);
         loadingForm.value = false;
         break;
+      case "print-rrf":
+        loadingForm.value = true; // start loading
+        console.log(row);
+        await reportStore.printRRF({
+          rrf_number: row.rrf_number,
+          branch_code: row.branch_code,
+          type: "VIEW",
+        });
+        loadingForm.value = false;
+        break;
       case "replenish":
         loadingForm.value = true;
     }
@@ -486,18 +496,35 @@ onMounted(async () => {
               Editing disabled — already posted
             </q-tooltip>
           </q-btn>
+          <q-btn-dropdown class="q-ml-xs" flat dense color="dark" icon="print">
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                @click="confirmAction('print', props.row)"
+              >
+                <q-item-section avatar>
+                  <q-avatar icon="print" color="primary" text-color="white" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>Print RFV</q-item-label>
+                </q-item-section>
+              </q-item>
 
-          <q-btn
-            color="black"
-            icon="print"
-            dense
-            flat
-            @click="confirmAction('print', props.row)"
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Print RFV
-            </q-tooltip>
-          </q-btn>
+              <q-item
+                clickable
+                v-close-popup
+                @click="confirmAction('print-rrf', props.row)"
+              >
+                <q-item-section avatar>
+                  <q-avatar icon="print" color="primary" text-color="white" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>Print RRF</q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-btn-dropdown>
         </q-td>
       </template>
     </q-table>
