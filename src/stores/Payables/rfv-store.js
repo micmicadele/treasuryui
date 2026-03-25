@@ -103,7 +103,28 @@ export const useReportStore = defineStore(storeName, () => {
 
       const blob = new Blob([data], { type: "application/pdf" });
       const url = window.URL.createObjectURL(blob);
-      window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
+      window.open(url, "_blank_rfv", "width=1250,height=500,top=100,left=150");
+    } catch (error) {
+      console.error("Print error:", error);
+    }
+  };
+
+  const print2307 = async (rfvNum, brCode) => {
+    try {
+      const { data } = await api.post(
+        `/treasury/2307-print`,
+        { rfvnum: rfvNum, brcode: brCode },
+        {
+          responseType: "blob",
+          headers: {
+            Accept: "application/pdf",
+          },
+        }
+      );
+
+      const blob = new Blob([data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, "_blank_2307", "width=1250,height=500,top=100,left=150");
     } catch (error) {
       console.error("Print error:", error);
     }
@@ -290,6 +311,7 @@ export const useReportStore = defineStore(storeName, () => {
   };
   return {
     searchRFV,
+    print2307,
     getAccountDetials,
     getBranches,
     newRfv,

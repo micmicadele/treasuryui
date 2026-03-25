@@ -207,6 +207,7 @@ const confirmAction = async (action, row) => {
         loadingForm.value = true; // start loading
 
         await reportStore.printRfv(row.rfvnum, row.brcode);
+        await reportStore.print2307(row.rfvnum, row.brcode);
         loadingForm.value = false;
         break;
       case "replenish":
