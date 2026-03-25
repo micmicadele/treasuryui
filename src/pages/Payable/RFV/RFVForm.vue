@@ -28,7 +28,6 @@ const props = defineProps({
 });
 
 const reportStore = useReportStore();
-const signatories = [ref];
 const { details } = toRefs(props);
 const $q = useQuasar();
 const loading = ref(false);
@@ -42,24 +41,25 @@ const acctDetails = ref([]);
 const filteredAcctDetails = ref([]);
 
 const totals = computed(() => {
-  const debitSum = details.value.tableData.reduce(
+  const debitSum = details.value.Accounts?.reduce(
     (acc, r) => acc + (Number(r.debit) || 0),
     0
   );
-  const creditSum = details.value.tableData.reduce(
+  const creditSum = details.value.Accounts?.reduce(
     (acc, r) => acc + (Number(r.credit) || 0),
     0
   );
-  const grossSum = details.value.tableData.reduce(
+  const grossSum = details.value.Accounts?.reduce(
     (acc, r) => acc + (Number(r.gross) || 0),
     0
   );
-  const rfvAmount = (debitSum || creditSum).toFixed(2);
+
+  const rfvAmount = ((debitSum || creditSum) ?? 0).toFixed(2);
 
   return {
-    debit: debitSum.toFixed(2),
-    credit: creditSum.toFixed(2),
-    gross: grossSum.toFixed(2),
+    debit: (debitSum ?? 0).toFixed(2),
+    credit: (creditSum ?? 0).toFixed(2),
+    gross: (grossSum ?? 0).toFixed(2),
     total: rfvAmount,
   };
 });
@@ -68,8 +68,21 @@ watch(totals, (val) => {
   details.value.totaldebit = val.debit;
   details.value.totalcredit = val.credit;
   details.value.totalgross = val.gross;
-  details.value.rfvamount = val.total;
   details.value.total = val.total;
+
+  const with_rfv_entry = details.value.Accounts.find(
+    (p) => p.acctname === "REVOLVING FUND"
+  );
+
+  if (with_rfv_entry) {
+    details.value.rfvamount = (
+      with_rfv_entry.debit || with_rfv_entry.credit
+    ).toFixed(2);
+    return;
+  }
+  details.value.rfvamount = Number(
+    String(val?.total || 0).replace(/,/g, "")
+  ).toFixed(2);
 });
 
 const formatDecimal = (val) => {
@@ -89,7 +102,9 @@ const newAccount = reactive({
   particulars: "",
 });
 
-const taxOption = ["WC158", "WI160", "WC140", "WI140"];
+// const taxOption = ["WC158", "WI160", "WC140", "WI140"];
+let taxOption = [];
+
 const particularOptions = [
   "CAPITAL GOODS",
   "GOODS OTHER THAN CAPITAL GOODS",
@@ -178,6 +193,9 @@ const addDetails = () => {
 
   details.value.tableData.push(accountEntry);
   details.value.Accounts.push(accountEntry);
+
+  if (newAccount.accountname == "REVOLVING FUND") {
+  }
 
   Object.keys(newAccount).forEach((key) => (newAccount[key] = ""));
 };
@@ -394,6 +412,18 @@ watch(
 );
 
 watch(
+  () => newAccount.paidto,
+  (newVal) => {
+    const selected = payToList.value.find((p) => p.RegName === newVal);
+    if (selected) {
+      taxOption = selected.atc_codes;
+    } else {
+      taxOption = [];
+    }
+  }
+);
+
+watch(
   () => newAccount.accountcode,
   (newVal) => {
     const selected = acctDetails.value.find(
@@ -449,11 +479,22 @@ watch(
   () => details.value.brcode,
   async (newVal) => {
     if (newVal) {
+      details.value.chkbookname = details.value.brcode;
       await getBankDetails(newVal);
     }
   }
 );
 
+watch(
+  () => details.value.chkbookname,
+  async (newVal) => {
+    if (newVal) {
+      details.value.chknumber = "";
+      details.value.bankname = "";
+      await getBankDetails(newVal);
+    }
+  }
+);
 watch(
   async () => details.value.brcode,
   async (newVal) => {
@@ -493,7 +534,7 @@ watch(
 // );
 
 watch(
-  () => [details.value.bankname, details.value.brcode],
+  () => [details.value.bankname, details.value.chkbookname],
   async ([bankName, brCode]) => {
     if (!bankName || !brCode) {
       details.value.chknumber = "";
@@ -650,7 +691,7 @@ onMounted(async () => {
       </div>
 
       <div class="row">
-        <!-- <q-select
+        <q-select
           class="col-xs-4 col-md-3 q-pa-sm"
           label="Choose Check Book"
           outlined
@@ -660,7 +701,7 @@ onMounted(async () => {
           @filter="
             (val, update, abort) => filterFn(val, update, abort, 'branches')
           "
-          options-value="label"
+          options-value="value"
           options-label="label"
           emit-value
           map-options
@@ -668,9 +709,9 @@ onMounted(async () => {
           fill-input
           :options="initValues.branches.main"
           v-model="details.chkbookname"
-        /> -->
+        />
         <q-select
-          class="col-xs-4 col-md-4 q-pa-sm"
+          class="col-xs-4 col-md-3 q-pa-sm"
           label="Bank Information"
           outlined
           :clearable="true"
@@ -687,14 +728,14 @@ onMounted(async () => {
           v-model="details.bankname"
         />
         <q-input
-          class="col-xs-6 col-sm-4 q-pa-sm"
+          class="col-xs-6 col-md-3 q-pa-sm"
           label="Check Number"
           outlined
-          readonly
+          :readonly="details.chkbookname != '005'"
           v-model="details.chknumber"
         />
         <q-input
-          class="col-xs-4 col-md-4 q-pa-sm"
+          class="col-xs-4 col-md-3 q-pa-sm"
           type="date"
           label="Check Date"
           outlined
@@ -702,7 +743,7 @@ onMounted(async () => {
         />
         <q-select
           :hint="details.payto ? `TIN #: ${details.tin}` : ''"
-          class="col-xs-4 col-md-3 q-pa-sm"
+          class="col-xs-4 col-md-4 q-pa-sm"
           label="Pay To"
           outlined
           clearable
@@ -720,24 +761,29 @@ onMounted(async () => {
           v-model="details.payto"
         />
         <q-input
-          class="col-xs-4 col-md-3 q-pa-sm"
+          class="col-xs-4 col-md-4 q-pa-sm"
           label="CV Number"
           placeholder="###-######"
           outlined
           v-model="details.cvnumber"
         />
+
         <q-input
-          class="col-xs-4 col-sm-3 q-pa-sm"
-          label="Description"
-          outlined
-          v-model="details.particular"
-        />
-        <q-input
-          class="col-xs-4 col-sm-3 q-pa-sm"
+          class="col-xs-4 col-sm-4 q-pa-sm"
           label="Total"
           outlined
           readonly
           :model-value="details.rfvamount"
+        />
+      </div>
+
+      <div class="row">
+        <q-input
+          class="col-12 q-pa-sm"
+          label="Description"
+          outlined
+          type="textarea"
+          v-model="details.particular"
         />
       </div>
     </q-form>
@@ -917,13 +963,33 @@ onMounted(async () => {
     <!-- Signatories Section -->
     <p class="col-12 q-ml-md q-pt-md text-bold">Signatories</p>
     <div class="row q-col-gutter-md q-px-md">
-      <q-input
+      <q-select
         class="col-12 col-md-3"
         label="Prepared By"
-        :hint="details.preparedbypos"
         outlined
         v-model="details.preparedby"
-        readonly
+        :options="Employee"
+        :hint="details.preparedbypos"
+        option-label="wname"
+        option-value="wname"
+        popup-content-class="text-h6"
+        use-input
+        hide-selected
+        fill-input
+        input-debounce="200"
+        @filter="filterEmpFn"
+        emit-value
+        map-options
+        @update:model-value="
+          (val) => {
+            if (!val) {
+              details.preparedbypos = '';
+            } else {
+              const emp = Employee.find((e) => e.wname === val);
+              details.preparedbypos = emp?.Positn ?? '';
+            }
+          }
+        "
       />
 
       <q-select

@@ -110,6 +110,7 @@ const extractData = async () => {
       success("Reference details successfully extracted!");
     }
   } catch (e) {
+    console.log(e);
     danger(e?.response?.data?.message || "Error fetching reference details!");
   } finally {
     utility.loading = false;
@@ -950,9 +951,7 @@ onMounted(() => {
       <q-select
         dense
         outlined
-        clearable
         fill-input
-        readonly
         hide-selected
         class="col-xs-12 col-md-4 q-pa-md"
         v-model="formData.preparedby"

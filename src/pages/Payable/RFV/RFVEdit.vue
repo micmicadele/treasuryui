@@ -35,8 +35,15 @@ const fetchDetails = async () => {
 
     Object.keys(rfvDetails).forEach((key) => delete rfvDetails[key]);
     Object.assign(rfvDetails, response);
+
+    rfvDetails.rfvamount = rfvDetails.rfvamount
+      ? Number(rfvDetails.rfvamount).toFixed(2)
+      : 0;
+
     const current_user = await authStore.getSessionStorage();
     rfvDetails.userid = current_user.EmpId;
+
+    rfvDetails.tableData = rfvDetails.Accounts;
   } catch (err) {
     console.error("Failed to fetch RFV details:", err);
   } finally {

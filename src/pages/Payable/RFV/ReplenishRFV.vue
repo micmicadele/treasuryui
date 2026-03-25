@@ -101,7 +101,6 @@ const handleRFVRequest = async (actionType) => {
     };
 
     const response = await reportStore.handleRFV(formData);
-    console.log(response.data.message);
     if (response.status === 200) {
       $q.notify({
         type: "positive",
@@ -605,15 +604,17 @@ onMounted(() => {
           :options="Employee"
           option-label="wname"
           option-value="wname"
+          emit-value
           v-model="preparedby"
           @filter="filterEmpFn"
           :hint="preparedbypos"
           @update:model-value="
             (val) => {
-              if (val === '' || val === null || val === undefined) {
+              if (!val) {
                 preparedbypos = '';
               } else {
-                preparedbypos = val.Positn ?? '';
+                const emp = Employee.find((e) => e.wname === val);
+                preparedbypos = emp?.Positn ?? '';
               }
             }
           "
@@ -631,12 +632,14 @@ onMounted(() => {
           use-input
           hide-selected
           fill-input
+          emit-value
           @update:model-value="
             (val) => {
-              if (val === '' || val === null || val === undefined) {
+              if (!val) {
                 checkedbypos = '';
               } else {
-                checkedbypos = val.Positn ?? '';
+                const emp = Employee.find((e) => e.wname === val);
+                checkedbypos = emp?.Positn ?? '';
               }
             }
           "
@@ -652,14 +655,16 @@ onMounted(() => {
           @filter="filterEmpFn"
           outlined
           use-input
+          emit-value
           hide-selected
           fill-input
           @update:model-value="
             (val) => {
-              if (val === '' || val === null || val === undefined) {
+              if (!val) {
                 notedbypos = '';
               } else {
-                notedbypos = val.Positn ?? '';
+                const emp = Employee.find((e) => e.wname === val);
+                notedbypos = emp?.Positn ?? '';
               }
             }
           "

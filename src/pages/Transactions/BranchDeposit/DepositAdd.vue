@@ -37,7 +37,10 @@ const storeDeposit = async () => {
     // Prepare form data
     const formData = {
       ...deposit,
+      uploaded_by: current_user.EmpId,
     };
+
+    console.log(current_user);
 
     console.log("Submitting deposit:", formData);
 

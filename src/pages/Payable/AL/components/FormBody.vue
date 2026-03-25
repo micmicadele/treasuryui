@@ -122,7 +122,7 @@ const changeCOA = () => {
 
 watchEffect(async () => {
   if (formdata.value.brcode) {
-    coa.main = await getCOA(formdata.value.brcode);
+    coa.main = coa.dump = await getCOA(formdata.value.brcode);
   }
 });
 </script>

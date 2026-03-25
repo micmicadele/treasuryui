@@ -10,7 +10,7 @@ import { onMounted } from "vue";
 import { redirect } from "./constants/route-names";
 
 const { formdata, taxes } = useInitialData();
-const { getInitialData, saveForm } = useALStore();
+const { getInitialData, saveForm, printAL } = useALStore();
 const { fetchBranchAccess, getSessionStorage } = useAuthStore();
 const { getBranchDetails } = useLibraryStore();
 const { pageLoading, showNotify } = useNotify();
@@ -24,6 +24,8 @@ const handleSave = async () => {
     const { message, status } = response;
 
     if (status != 201) return showNotify("negative", message);
+    formdata.jvnum = response.jvnum;
+    await printAL(formdata);
     showNotify("positive", message);
     return dashboard_page(formdata.brcode);
   } catch (e) {

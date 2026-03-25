@@ -204,7 +204,12 @@ const handleAddEntry = () => {
     return;
   }
 
-  if (data.value.pcvbody.some((item) => item.acct_code == temp_val.acctcode)) {
+  if (
+    data.value.pcvbody.some(
+      (item) =>
+        item.acct_code == temp_val.acctcode && item.paid_to == temp_val.paidto
+    )
+  ) {
     notify.showNotify("warning", "Account already exist!");
     return;
   }
@@ -290,10 +295,12 @@ const handleAutoTax = async (val) => {
   }
 };
 
-const handleDeleteEntry = (acct_code) => {
+const handleDeleteEntry = (acct_code, paid_to) => {
   const index = data.value.pcvbody.findIndex(
-    (item) => item.acct_code == acct_code
+    (item) => item.acct_code == acct_code && item.paid_to == paid_to
   );
+
+  console.log(index, acct_code, paid_to);
   if (index > -1) {
     data.value.pcvbody.splice(index, 1);
   }
@@ -510,7 +517,6 @@ onMounted(async () => {
         label="Name"
         v-model="data.payto"
         @blur="handlePayToOnBlur"
-        readonly
       />
 
       <q-input
@@ -518,7 +524,6 @@ onMounted(async () => {
         class="col-xs-12 col-md-4 q-pa-sm"
         label="Tin"
         v-model="data.paytin"
-        readonly
       />
 
       <q-btn
@@ -668,7 +673,7 @@ onMounted(async () => {
             icon="remove_circle"
             dense
             flat
-            @click="handleDeleteEntry(props.row.acct_code)"
+            @click="handleDeleteEntry(props.row.acct_code, props.row.paid_to)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Remove Account
@@ -701,7 +706,6 @@ onMounted(async () => {
         :optionProps="optionPrep"
         icon="person_pin"
         :required="false"
-        readonly
         :hint="data.prepared_pos"
       />
 

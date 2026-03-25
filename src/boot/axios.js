@@ -11,10 +11,6 @@ import axios from "axios";
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000/api",
-  // baseURL: "http://172.28.1.16:8181/treasury-api/api",
-  // baseURL: "http://172.28.1.16:8181/finance-test-rest-api/api",
-
-  // baseURL: "http://127.0.0.1:8000/api",
 });
 
 export default boot(({ app }) => {

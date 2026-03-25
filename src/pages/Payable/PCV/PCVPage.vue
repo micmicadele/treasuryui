@@ -228,15 +228,16 @@ const postAndPrintRRF = async (brcode, id) => {
   const post = await pcvStore.posting(post_type, formData);
 
   if (post.status == 200) {
-    notify.showDialog(
-      "<span class='text-h5 text-bold'>Success</span>",
-      `<span class="text-h6">PLEASE EDIT & PRINT DV # ${post.data.dvnumber}.</span>`,
-      {
-        persistent: true,
-        html: true,
-      }
-    );
-
+    if (auth_user.brcode == "001") {
+      notify.showDialog(
+        "<span class='text-h5 text-bold'>Success</span>",
+        `<span class="text-h6">PLEASE EDIT & PRINT DV # ${post.data.dvnumber}.</span>`,
+        {
+          persistent: true,
+          html: true,
+        }
+      );
+    }
     await pcvStore.printing(print_type, {
       ...formData,
       dvnumber: post.data.dvnumber,
