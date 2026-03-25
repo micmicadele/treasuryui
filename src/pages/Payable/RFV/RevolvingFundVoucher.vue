@@ -214,8 +214,8 @@ const confirmAction = async (action, row) => {
         loadingForm.value = true; // start loading
         console.log(row);
         await reportStore.printRRF({
-          rrf_number: row.rrf_number,
-          branch_code: row.branch_code,
+          rrf_number: row.rrfnum,
+          branch_code: row.brcode,
           type: "VIEW",
         });
         loadingForm.value = false;
@@ -513,6 +513,7 @@ onMounted(async () => {
 
               <q-item
                 clickable
+                v-if="props.row.rrfnum"
                 v-close-popup
                 @click="confirmAction('print-rrf', props.row)"
               >
