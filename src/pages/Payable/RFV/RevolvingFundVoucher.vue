@@ -24,7 +24,9 @@ const rrfNumber = ref("");
 const reportStore = useReportStore();
 const branches = ref([]);
 const checkDetails = ref([]);
-const today = moment().format("YYYY-MM-DD");
+const today = moment().format("YYYY-MM-01");
+const endofMonthDate = moment().format("YYYY-MM-DD");
+
 const dumpBr = ref([]);
 const brCodeError = ref(false);
 const loading = ref(true);
@@ -32,7 +34,7 @@ const rows = ref([]);
 const filter = ref("");
 const isHOAccount = ref(false);
 const loadingForm = ref(false);
-const dateTo = ref(today);
+const dateTo = ref(endofMonthDate);
 const dateFrom = ref(today);
 const vatable = ref(false);
 let initialRows = [];
@@ -63,11 +65,6 @@ const selectCheckDialog = reactive({
 
 const getBranches = async () => {
   const current_user = await authStore.getSessionStorage();
-
-  ///Edit and Print only for HO
-  // if (current_user.brcode == "001") {
-  //   isHOAccount.value = true;
-  // }
 
   empid.value = current_user.EmpId;
   const response = await reportStore.getBranches(current_user.EmpId);

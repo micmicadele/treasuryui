@@ -3,14 +3,11 @@ import CardContainer from "src/components/CardContainer.vue";
 import { onMounted, ref, toRefs, watch, reactive, computed } from "vue";
 import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
-import LoadingComponent from "src/components/LoadingComponent.vue";
 import { useQuasar } from "quasar";
 import { useReportStore } from "src/stores/Payables/rfv-store";
 import { addColumns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
-import SignatoryFilter from "../PCV/components/SignatoryFilter.vue";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
-import { status } from "../CheckDv/constants/initial-data";
 import { formatNumber } from "src/hooks/useDataManipulation";
 import { useDVStore } from "src/stores/Payables/DV/dv-store";
 
