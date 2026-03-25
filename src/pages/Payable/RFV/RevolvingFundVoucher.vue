@@ -216,7 +216,7 @@ const confirmAction = async (action, row) => {
         await reportStore.printRRF({
           rrf_number: row.rrfnum,
           branch_code: row.brcode,
-          type: "VIEW",
+          type: "POST",
         });
         loadingForm.value = false;
         break;
