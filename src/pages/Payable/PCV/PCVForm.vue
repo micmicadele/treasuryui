@@ -207,7 +207,9 @@ const handleAddEntry = () => {
   if (
     data.value.pcvbody.some(
       (item) =>
-        item.acct_code == temp_val.acctcode && item.paid_to == temp_val.paidto
+        item.acct_code == temp_val.acctcode &&
+        item.paid_to == temp_val.paidto &&
+        temp_val.taxdesc == item.taxdesc
     )
   ) {
     notify.showNotify("warning", "Account already exist!");
@@ -219,14 +221,8 @@ const handleAddEntry = () => {
     acct_name: temp_val.acctname,
     paid_to: temp_val.paidto ?? "",
     paid_tin: temp_val.paidtin ?? "",
-    purchase_type:
-      temp_val.acctcode == WTPC || temp_val.acctcode == WTPE
-        ? temp_val.purchase_type.value
-        : "",
-    taxdesc:
-      temp_val.acctcode == WTPC || temp_val.acctcode == WTPE
-        ? temp_val.taxdesc.atc_code
-        : "",
+    purchase_type: temp_val.purchase_type.value,
+    taxdesc: temp_val.taxdesc,
     gross: temp_val.gross,
     debit: temp_val.debit,
     credit: temp_val.credit,
@@ -265,10 +261,7 @@ const handleAutoTax = async (val) => {
 
   if (temp_val.acctcode.trim() == WTPC || temp_val.acctcode.trim() == WTPE) {
     if (!isNaN(val)) {
-      const res = await pcvStore.getRate(
-        temp_val.taxdesc.atc_code,
-        temp_val.paidtin
-      );
+      const res = await pcvStore.getRate(temp_val.taxdesc, temp_val.paidtin);
 
       if (!res) {
         focus_gross_field.value = true;
@@ -369,6 +362,7 @@ const handlePaidToOnBlur = async () => {
     temp_val.paidto = paid_details[0];
     temp_val.paidtin = paid_details[1];
     const padded = paid_details[1].toString().padStart(13, "0");
+    temp_val.paidtin = padded;
     atc_codes.value = await pcvStore.getATC(padded);
     disable_atccodes.value = false;
   }
@@ -602,16 +596,24 @@ onMounted(async () => {
         :loading="ptype == 0"
         clearable
       />
-      <SelectFilter
-        design="col-xs-12 col-md-1 "
-        :optionProps="optionATC"
-        icon="receipt"
-        :single="false"
-        :required="false"
-        :readonly="optionATC.length == 0 || disable_atccodes"
-        @blur="handleTaxCodeOnBlur"
-        clearable
+
+      <q-input
+        outlined
+        list="atc_codes"
+        v-model="temp_val.taxdesc"
+        class="col-xs-12 col-md-1 text-h6"
+        label="Tax"
       />
+
+      <datalist id="atc_codes">
+        <option
+          v-for="item in atc_codes"
+          :key="item.atc_code || item"
+          :value="item.atc_code || item"
+        >
+          {{ item.atc_code || item }}
+        </option>
+      </datalist>
 
       <q-input
         outlined
