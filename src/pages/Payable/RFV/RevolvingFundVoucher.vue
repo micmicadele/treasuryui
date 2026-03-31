@@ -24,7 +24,9 @@ const rrfNumber = ref("");
 const reportStore = useReportStore();
 const branches = ref([]);
 const checkDetails = ref([]);
-const today = moment().format("YYYY-MM-DD");
+const today = moment().format("YYYY-MM-01");
+const endofMonthDate = moment().format("YYYY-MM-DD");
+
 const dumpBr = ref([]);
 const brCodeError = ref(false);
 const loading = ref(true);
@@ -32,7 +34,7 @@ const rows = ref([]);
 const filter = ref("");
 const isHOAccount = ref(false);
 const loadingForm = ref(false);
-const dateTo = ref(today);
+const dateTo = ref(endofMonthDate);
 const dateFrom = ref(today);
 const vatable = ref(false);
 let initialRows = [];
@@ -63,11 +65,6 @@ const selectCheckDialog = reactive({
 
 const getBranches = async () => {
   const current_user = await authStore.getSessionStorage();
-
-  ///Edit and Print only for HO
-  // if (current_user.brcode == "001") {
-  //   isHOAccount.value = true;
-  // }
 
   empid.value = current_user.EmpId;
   const response = await reportStore.getBranches(current_user.EmpId);
@@ -210,6 +207,17 @@ const confirmAction = async (action, row) => {
         loadingForm.value = true; // start loading
 
         await reportStore.printRfv(row.rfvnum, row.brcode);
+        await reportStore.print2307(row.rfvnum, row.brcode);
+        loadingForm.value = false;
+        break;
+      case "print-rrf":
+        loadingForm.value = true; // start loading
+        console.log(row);
+        await reportStore.printRRF({
+          rrf_number: row.rrfnum,
+          branch_code: row.brcode,
+          type: "POST",
+        });
         loadingForm.value = false;
         break;
       case "replenish":
@@ -488,18 +496,36 @@ onMounted(async () => {
               Editing disabled — already posted
             </q-tooltip>
           </q-btn>
+          <q-btn-dropdown class="q-ml-xs" flat dense color="dark" icon="print">
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                @click="confirmAction('print', props.row)"
+              >
+                <q-item-section avatar>
+                  <q-avatar icon="print" color="primary" text-color="white" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>Print RFV</q-item-label>
+                </q-item-section>
+              </q-item>
 
-          <q-btn
-            color="black"
-            icon="print"
-            dense
-            flat
-            @click="confirmAction('print', props.row)"
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Print RFV
-            </q-tooltip>
-          </q-btn>
+              <q-item
+                clickable
+                v-if="props.row.rrfnum"
+                v-close-popup
+                @click="confirmAction('print-rrf', props.row)"
+              >
+                <q-item-section avatar>
+                  <q-avatar icon="print" color="primary" text-color="white" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>Print RRF</q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-btn-dropdown>
         </q-td>
       </template>
     </q-table>

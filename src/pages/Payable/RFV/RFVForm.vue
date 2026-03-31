@@ -3,14 +3,11 @@ import CardContainer from "src/components/CardContainer.vue";
 import { onMounted, ref, toRefs, watch, reactive, computed } from "vue";
 import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
-import LoadingComponent from "src/components/LoadingComponent.vue";
 import { useQuasar } from "quasar";
 import { useReportStore } from "src/stores/Payables/rfv-store";
 import { addColumns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
-import SignatoryFilter from "../PCV/components/SignatoryFilter.vue";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
-import { status } from "../CheckDv/constants/initial-data";
 import { formatNumber } from "src/hooks/useDataManipulation";
 import { useDVStore } from "src/stores/Payables/DV/dv-store";
 
@@ -375,7 +372,7 @@ const filterPayTo = (val, update) => {
       .filter(
         (item) =>
           item.RegName.toLowerCase().includes(needle) ||
-          item.TIN1.toLowerCase().includes(needle)
+          item.TIN.toString().toLowerCase().includes(needle)
       )
       .slice(0, 20);
   });
@@ -393,7 +390,7 @@ const filterPaidTo = (val, update) => {
       .filter(
         (option) =>
           option.RegName.toLowerCase().includes(needle) ||
-          option.TIN1.toLowerCase().includes(needle)
+          option.TIN.toString().toLowerCase().includes(needle)
       )
       .slice(0, 20);
   });
@@ -845,19 +842,19 @@ onMounted(async () => {
         :options="particularOptions"
       />
 
-      <q-select
-        class="col-2 col-md-1"
-        label="Tax"
+      <q-input
         outlined
-        use-input
-        fill-input
-        hide-selected
-        clearable
-        input-debounce="0"
-        popup-content-class="text-h6"
-        :options="taxOption"
+        list="atc_codes"
         v-model="newAccount.atc_code"
+        class="col-xs-12 col-md-1 text-h6"
+        label="Tax"
       />
+
+      <datalist id="atc_codes">
+        <option v-for="item in taxOption" :key="item" :value="item">
+          {{ item }}
+        </option>
+      </datalist>
 
       <q-input
         class="col-3 col-md-1"

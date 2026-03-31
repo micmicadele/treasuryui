@@ -34,7 +34,7 @@ export const tempval = {
   paidto: null,
   paidtin: null,
   purchase_type: null,
-
+  taxdesc: null,
   vpcode: null,
   WTPC: null,
   WTPE: null,

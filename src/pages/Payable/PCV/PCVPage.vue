@@ -23,11 +23,12 @@ const auth_user = authStore.getSessionStorage();
 const $q = useQuasar();
 const pcvStore = usePCVStore();
 const link = redirect();
-const today = moment().format("YYYY-MM-DD");
+const today = moment().format("YYYY-MM-01");
+const endOfMonth = moment().format("YYYY-MM-DD");
 
 const utility = reactive({
   dateFrom: today,
-  dateTo: today,
+  dateTo: endOfMonth,
   brcode: null,
   loading: false,
   filter: "",

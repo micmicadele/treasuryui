@@ -112,11 +112,15 @@ watch(
   }
 );
 
-const manipulateEntry = async (accountCode, action) => {
+const manipulateEntry = async (params, action) => {
   //remove entry
+
+  let accountCode = params?.acctcode;
+  let atc_code = params?.atc;
+
   if (action === "remove") {
     dialog.value.data.accounts = dialog.value.data.accounts.filter(
-      (item) => item.acctcode !== accountCode
+      (item) => item.acctcode !== accountCode && item.atc_code !== atc_code
     );
     return;
   }
@@ -156,7 +160,7 @@ const manipulateEntry = async (accountCode, action) => {
 
   //add entry (check if exists first then add amounts)
   const exists = dialog.value.data.accounts.find(
-    (item) => item.acctcode === accountCode
+    (item) => item.acctcode === accountCode && item.atc_code === atc_code
   );
 
   if (exists) {
@@ -415,7 +419,12 @@ const clearForm = () => {
               color="primary"
               label="Add"
               icon="add"
-              @click="confirmAction(formData.acctcode, 'add')"
+              @click="
+                confirmAction(
+                  { acctcode: formData.acctcode, atc: formData.atc_code },
+                  'add'
+                )
+              "
             />
           </div>
           <q-table
@@ -438,7 +447,12 @@ const clearForm = () => {
                   icon="remove_circle"
                   dense
                   flat
-                  @click="confirmAction(props.row.acctcode, 'remove')"
+                  @click="
+                    confirmAction(
+                      { acctcode: formData.acctcode, atc: formData.atc_code },
+                      'remove'
+                    )
+                  "
                 >
                   <q-tooltip
                     content-class="bg-grey-9 text-white"
