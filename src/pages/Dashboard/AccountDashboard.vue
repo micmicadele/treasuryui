@@ -2,7 +2,7 @@
 import BaseTable from "src/components/Base/BaseTable.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import { useDepositStore } from "src/stores/deposit-store/deposit-store";
-import { onMounted, reactive, ref, watch } from "vue";
+import { computed, onMounted, reactive, ref, watch } from "vue";
 import {
   columns,
   disbursementColumn,
@@ -25,7 +25,10 @@ import SelectBranch from "src/components/DataBinded/SelectBranch.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { onUnmounted } from "vue";
 import { useBankChannel } from "src/composables/useBankChannel";
+import { useBankProfilingStore } from "src/stores/bank-store/bank-store";
+import SelectBanks from "src/components/DataBinded/SelectBanks.vue";
 const { getSessionStorage } = useAuthStore();
+const { getBanks } = useBankProfilingStore();
 const { dialog, showConfirmationDialog } = createModalInstance();
 const {
   intransitDialogBody,
@@ -44,7 +47,9 @@ const tableRows = ref([]);
 const tableColumns = ref([]);
 const branch = reactive({
   brcode: currentUser.brcode.trim(),
+  bankinitial: { bankid: null, bankinitial: "", bankname: "All Banks" },
 });
+
 const loading = ref(true);
 const selectedRow = reactive({ type: null, BankName: "", total: 0 });
 const { getReports } = useDepositStore();
@@ -182,7 +187,9 @@ onMounted(async () => {
   // branch.brcode = currentUser.brcode.trim();
 
   pageLoading(true, "Loading Account Dashboard...");
+
   rows.value = await getReports(currentUser.brcode);
+  console.log(rows.value);
   loading.value = false;
   pageLoading(false);
 
@@ -211,6 +218,11 @@ watch(
   async (newBrcode) => {
     loading.value = true;
     rows.value = [];
+    branch.bankinitial = {
+      bankid: null,
+      bankinitial: "",
+      bankname: "All Banks",
+    };
 
     // Reset tracking variables
     connectionStatus.value = "disconnected";
@@ -227,6 +239,75 @@ watch(
     setupBankChannel(handleBankUpdate);
   }
 );
+
+// Computed property to filter rows based on selected bank
+const filteredRows = computed(() => {
+  // If bankinitial is empty or not an object, show all rows
+  if (!branch.bankinitial || typeof branch.bankinitial !== "object") {
+    return rows.value;
+  }
+
+  const { bankid, bankinitial, bankname } = branch.bankinitial;
+
+  // If no bankid, bankinitial, or bankname is "All Banks", show all rows ("All Banks" case)
+  if (
+    (!bankid || bankid === null) &&
+    !bankinitial &&
+    (!bankname || bankname === "All Banks")
+  ) {
+    return rows.value;
+  }
+
+  console.log(
+    "Filtering with bankid:",
+    bankid,
+    "bankinitial:",
+    bankinitial,
+    "bankname:",
+    bankname
+  );
+
+  // Filter rows based on bankid, bankinitial, or bankname (case-insensitive)
+  return rows.value.filter((row) => {
+    const rowBankName = (row.BankName || "").toUpperCase();
+
+    // Match by bankid (convert to numbers for comparison)
+    if (bankid && bankid !== 0 && bankid !== "0") {
+      const selectedBankId = Number(bankid);
+      const rowBankId = Number(row.bankid);
+
+      if (!isNaN(selectedBankId) && !isNaN(rowBankId) && rowBankId !== 0) {
+        if (rowBankId === selectedBankId) {
+          console.log(
+            "✅ Matched by bankid:",
+            row.BankName,
+            "bankid:",
+            row.bankid
+          );
+          return true;
+        }
+      }
+    }
+
+    // Match by BankName containing bankinitial (case-insensitive)
+    if (bankinitial && rowBankName) {
+      if (rowBankName.includes(bankinitial.toUpperCase())) {
+        console.log("✅ Matched by bankinitial in BankName:", row.BankName);
+        return true;
+      }
+    }
+
+    // Match by BankName containing bankname (case-insensitive)
+    if (bankname && bankname !== "All Banks" && rowBankName) {
+      if (rowBankName.includes(bankname.toUpperCase())) {
+        console.log("✅ Matched by bankname in BankName:", row.BankName);
+        return true;
+      }
+    }
+
+    return false;
+  });
+});
 
 const setTotalByType = (row, type) => {
   if (type == "fundReceipt") {
@@ -465,13 +546,14 @@ const handleShowForwardDialog = async (row) => {
 
     <!--DASHBOARD TABLE-->
     <BaseTable
-      :rows="rows"
+      :rows="filteredRows"
       :columns="columns"
       :loading="loading"
       :stickyHeader="true"
     >
       <template #top>
         <SelectBranch :branch="branch" design="col-xs-12 col-md-4 q-px-sm" />
+        <SelectBanks :branch="branch" design="col-xs-12 col-md-4 q-px-sm" />
         <BaseIconButton
           icon="print"
           @click="async () => await handlePrintBankAccount()"
