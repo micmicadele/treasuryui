@@ -221,7 +221,7 @@ const handleAddEntry = () => {
     acct_name: temp_val.acctname,
     paid_to: temp_val.paidto ?? "",
     paid_tin: temp_val.paidtin ?? "",
-    purchase_type: temp_val.purchase_type.value,
+    purchase_type: temp_val.purchase_type.value ?? "",
     taxdesc: temp_val.taxdesc,
     gross: temp_val.gross,
     debit: temp_val.debit,
