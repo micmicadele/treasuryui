@@ -95,36 +95,31 @@ const saveForm = async () => {
     const res = await submitForm({ ...details }, "save-dv");
 
     // Print
-    const reports = ["2307", "dv", "dv-detail"];
+    const reports = ["dv", "dv-detail", "2307"];
 
     try {
       loading.value = true;
 
-      // Use for...of instead of forEach to properly await each async call
       for (const report of reports) {
-        if (report === "2307" && details.vatable === 0) continue;
+        if (report === "2307" && details.vatable == 0) continue;
 
-        const printRes = await printReport(
-          {
-            brcode: details.brcode,
-            dvnumber: res.data.dvnumber,
-          },
-          report
-        );
+        try {
+          const printRes = await printReport(
+            {
+              brcode: details.brcode,
+              dvnumber: res.data.dvnumber,
+            },
+            report
+          );
 
-        // Wait for popup to open before continuing
-        await printPopUp(
-          `${report}-#${res.data.dvnumber}|${details.brcode}`,
-          printRes
-        );
+          await printPopUp(
+            `${report}-#${res.data.dvnumber}|${details.brcode}`,
+            printRes
+          );
+        } catch (e) {
+          console.error(`Error processing report ${report}:`, e);
+        }
       }
-    } catch (e) {
-      warning(
-        `${
-          e?.response?.data?.message ||
-          "Something went wrong while printing the report."
-        } `
-      );
     } finally {
       loading.value = false;
     }
@@ -133,11 +128,11 @@ const saveForm = async () => {
   } catch (e) {
     danger(`${e?.response?.data?.message || "Something went wrong"}`);
   } finally {
-    loading.value = false;
+    setTimeout(() => (loading.value = false), 1500);
   }
 
   // Delay reload slightly so popups can render
-  setTimeout(() => window.location.reload(), 1500);
+  setTimeout(() => window.location.reload(), 2500);
 };
 
 onMounted(async () => {
