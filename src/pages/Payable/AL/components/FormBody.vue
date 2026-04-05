@@ -46,11 +46,16 @@ const changePaidTo = (data) => {
 };
 
 const addAccount = () => {
-  if (formdata.value.alform.some((form) => form.acctcode === item.acctcode))
+  if (
+    formdata.value.alform.some(
+      (form) => form.acctcode === item.acctcode && form.paidto == item.paidto
+    )
+  ) {
     return showNotify(
       "negative",
       "Account Code is already added to the table!"
     );
+  }
 
   formdata.value.alform.push({
     acctcode: item.acctcode ?? "",
@@ -73,7 +78,7 @@ const addAccount = () => {
 
 const deleteAccount = (row) => {
   formdata.value.alform = formdata.value.alform.filter((form) => {
-    form.acctcode !== row.acctcode;
+    form.acctcode !== row.acctcode && form.paidto !== item.paidto;
   });
 };
 
