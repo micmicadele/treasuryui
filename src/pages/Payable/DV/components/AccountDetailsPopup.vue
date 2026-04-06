@@ -257,22 +257,32 @@ const confirmAction = (params, action) => {
   }
 };
 
+// helper to safely convert to number
+const toNumber = (val) => {
+  const num = Number(val);
+  return Number.isFinite(num) ? num : 0;
+};
+
+// optional: round to avoid floating point precision issues
+const round = (num) => Number((num + Number.EPSILON).toFixed(2));
+
 const saveDetails = async () => {
   if (dialog.value.data.accounts.length == 0) {
     danger("No account entries to save.");
     return;
   }
 
-  if (
-    dialog.value.data.accounts.reduce(
-      (a, b) => parseFloat(a) + parseFloat(b.debit),
-      0
-    ) !==
-    dialog.value.data.accounts.reduce(
-      (a, b) => parseFloat(a) + parseFloat(b.credit),
-      0
-    )
-  ) {
+  const accounts = dialog?.value?.data?.accounts ?? [];
+
+  const totalDebit = accounts.reduce((sum, acc) => {
+    return sum + toNumber(acc?.debit);
+  }, 0);
+
+  const totalCredit = accounts.reduce((sum, acc) => {
+    return sum + toNumber(acc?.credit);
+  }, 0);
+
+  if (round(totalDebit) !== round(totalCredit)) {
     danger("The total debit and credit must be equal.");
     return;
   }
