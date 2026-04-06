@@ -228,7 +228,8 @@ const manipulateEntry = async (accountCode, action) => {
   //remove entry
   if (action === "remove") {
     formData.value.entries = formData.value.entries.filter(
-      (item) => item.acctcode !== accountCode
+      (item) =>
+        item.acctcode !== accountCode && item?.payee !== formData.value.payee
     );
     return;
   }
@@ -262,7 +263,8 @@ const manipulateEntry = async (accountCode, action) => {
 
   //add entry (check if exists first then add amounts)
   const exists = formData.value.entries.find(
-    (item) => item.acctcode === accountCode
+    (item) =>
+      item.acctcode === accountCode && item?.payee == formData.value.payee
   );
 
   if (exists) {
