@@ -689,7 +689,7 @@ onMounted(async () => {
 
       <div class="row">
         <q-select
-          class="col-xs-4 col-md-3 q-pa-sm"
+          class="col-xs-6 col-md-3 q-pa-sm"
           label="Choose Check Book"
           outlined
           :clearable="true"
@@ -708,7 +708,7 @@ onMounted(async () => {
           v-model="details.chkbookname"
         />
         <q-select
-          class="col-xs-4 col-md-3 q-pa-sm"
+          class="col-xs-6 col-md-3 q-pa-sm"
           label="Bank Information"
           outlined
           :clearable="true"
@@ -732,7 +732,7 @@ onMounted(async () => {
           v-model="details.chknumber"
         />
         <q-input
-          class="col-xs-4 col-md-3 q-pa-sm"
+          class="col-xs-6 col-md-3 q-pa-sm"
           type="date"
           label="Check Date"
           outlined
