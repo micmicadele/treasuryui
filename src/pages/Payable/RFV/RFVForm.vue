@@ -10,6 +10,7 @@ import { useLibraryStore } from "src/stores/library-store/library-store";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { formatNumber } from "src/hooks/useDataManipulation";
 import { useDVStore } from "src/stores/Payables/DV/dv-store";
+import LoadingComponent from "src/components/LoadingComponent.vue";
 
 const { warning } = useNotify();
 const Employee = ref([]);
@@ -119,8 +120,16 @@ const initValues = reactive({
   },
 });
 
-const getDetails = async () => {
+const withLoading = async (fn) => {
   loading.value = true;
+  try {
+    return await fn();
+  } finally {
+    loading.value = false;
+  }
+};
+
+const getDetails = async () => {
   const branches = await authStore.fetchBranchAccess();
   initValues["branches"].main = initValues["branches"].dump = branches;
   loading.value = false;
@@ -129,15 +138,13 @@ const getDetails = async () => {
   // const acctData = await reportStore.getAccountDetials();
   // acctDetails.value = acctData;
   // filteredAcctDetails.value = acctData;
-  loading.value = false;
   return;
 };
 
 // accounts
 const getAccounts = async () => {
-  loading.value = true;
-
   try {
+    console.log(details.value);
     if (details.value.brcode) {
       const res = await fetchLibrary(
         { brcode: details.value.brcode },
@@ -197,7 +204,7 @@ const addDetails = () => {
   Object.keys(newAccount).forEach((key) => (newAccount[key] = ""));
 };
 
-const fillTable = () => {
+const fillTable = async () => {
   if (!details.value.Accounts || !details.value.Accounts.length) return;
 
   details.value.tableData = details.value.Accounts.map((acct, index) => ({
@@ -249,11 +256,10 @@ const confirmAction = async (action, row) => {
         break;
       case "save":
         if (validateDetailsBeforeSave()) {
-          loading.value = true;
-          props.action(details);
-          loading.value = false;
+          await withLoading(async () => {
+            await props.action(details);
+          });
         }
-
         break;
     }
   });
@@ -349,11 +355,26 @@ const getPayTo = async () => {
   return response;
 };
 const getCheckNumber = async (BankName, brcode) => {
-  const response = await reportStore.getCheckNumber(BankName, brcode);
-  if (response.message) {
+  if (details.value.type === "Edit") {
+    const response = await reportStore.fetchRowData({
+      rfvnum: details.value.rfvnum,
+      rfvdate: details.value.rfvdate,
+      brcode: details.value.brcode,
+    });
+    ///Use the current Check Number for same bank
+    if (response.bankname === details.value.bankname) {
+      return response;
+    }
+  }
+  const response = await reportStore.getCheckNumber(
+    BankName,
+    details.value.brcode
+  );
+
+  if (response.error) {
     $q.notify({
       type: "warning",
-      message: response.message,
+      message: response.error,
     });
   }
 
@@ -537,21 +558,11 @@ watch(
       details.value.chknumber = "";
       return;
     }
-
     try {
       const res = await getCheckNumber(bankName, brCode);
-      details.value.chknumber = res.checkNum || "";
+      details.value.chknumber = res.checkNum || res.chknumber || "";
     } catch (error) {
       details.value.chknumber = "";
-    }
-  }
-);
-
-watch(
-  () => details.value.brcode,
-  (newVal) => {
-    if (newVal) {
-      getAccounts();
     }
   }
 );
@@ -606,24 +617,32 @@ const autoComputeTax = async (atc) => {
 };
 
 onMounted(async () => {
-  getDetails();
-  getPayTo();
-  fillTable();
-  getSignatories();
-  getAccounts();
-  if (props.label === "Update" && details.value.brcode) {
-    getBankDetails(details.value.brcode);
-  }
+  await withLoading(async () => {
+    await Promise.all([getDetails(), getPayTo(), getSignatories()]);
 
-  filteredAcctDetails.value = acctDetails.value || [];
-  const today = new Date();
-  if (!details.value.rfvdate) {
-    details.value.rfvdate = today.toISOString().split("T")[0];
-  } else if (!details.value.chkdate) {
-    details.value.chkdate = today.toISOString().split("T")[0];
-  } else if (details.value.idnum) {
-    details.value.tin = details.value.idnum;
-  }
+    await fillTable();
+    await getAccounts();
+
+    if (props.label === "Update" && details.value.brcode) {
+      await getBankDetails(details.value.brcode);
+    }
+
+    filteredAcctDetails.value = acctDetails.value || [];
+
+    const today = new Date().toISOString().split("T")[0];
+
+    if (!details.value.rfvdate) {
+      details.value.rfvdate = today;
+    }
+
+    if (!details.value.chkdate) {
+      details.value.chkdate = today;
+    }
+
+    if (details.value.idnum) {
+      details.value.tin = details.value.idnum;
+    }
+  });
 });
 </script>
 <template>
@@ -660,8 +679,8 @@ onMounted(async () => {
           @filter="
             (val, update, abort) => filterFn(val, update, abort, 'branches')
           "
-          options-value="value"
-          options-label="label"
+          option-value="value"
+          option-label="label"
           emit-value
           map-options
           hide-selected
@@ -698,8 +717,8 @@ onMounted(async () => {
           @filter="
             (val, update, abort) => filterFn(val, update, abort, 'branches')
           "
-          options-value="value"
-          options-label="label"
+          option-value="value"
+          option-label="label"
           emit-value
           map-options
           hide-selected
@@ -714,8 +733,8 @@ onMounted(async () => {
           :clearable="true"
           :use-input="true"
           :input-debounce="300"
-          options-value="value"
-          options-label="label"
+          option-value="value"
+          option-label="label"
           emit-value
           map-options
           popup-content-class="text-h6"
@@ -1090,4 +1109,5 @@ onMounted(async () => {
       />
     </div>
   </CardContainer>
+  <LoadingComponent :isSubmitting="loading" />
 </template>

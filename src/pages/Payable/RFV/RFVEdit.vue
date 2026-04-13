@@ -35,7 +35,7 @@ const fetchDetails = async () => {
 
     Object.keys(rfvDetails).forEach((key) => delete rfvDetails[key]);
     Object.assign(rfvDetails, response);
-
+    rfvDetails.type = "Edit";
     rfvDetails.rfvamount = rfvDetails.rfvamount
       ? Number(rfvDetails.rfvamount).toFixed(2)
       : 0;
