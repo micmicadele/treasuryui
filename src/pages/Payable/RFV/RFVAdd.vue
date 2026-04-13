@@ -68,6 +68,7 @@ const resetForm = async () => {
     payto: "",
     Accounts: [],
     tableData: [],
+    type: "New",
   });
 
   details.rfvnum = await reportStore.latestRfvNum(details.brcode);
