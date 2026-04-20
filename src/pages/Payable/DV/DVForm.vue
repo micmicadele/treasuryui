@@ -745,7 +745,7 @@ onMounted(() => {
       <!-- no -->
       <q-input
         outlined
-        :disable="formData.rrfnumber != '' || formData.certno != ''"
+        :disable="!formData.rrfnumber || !formData.certno"
         class="col-12 q-px-md"
         label="RPCF No."
         @blur="fetchReference(formData.rpcfnumber, 'rpcf')"
@@ -766,7 +766,7 @@ onMounted(() => {
 
       <q-input
         outlined
-        :disable="formData.certno != '' || formData.rpcfnumber != ''"
+        :disable="!formData.certno || !formData.rpcfnumber"
         class="col-12 q-px-md"
         label="RRF No."
         @blur="fetchReference(formData.rrfnumber, 'rrf')"
@@ -787,7 +787,7 @@ onMounted(() => {
 
       <q-input
         outlined
-        :disable="formData.rrfnumber != '' || formData.rpcfnumber != ''"
+        :disable="!formData.rrfnumber || !formData.rpcfnumber"
         class="col-12 q-px-md"
         label="Certification No."
         v-model="formData.certno"
