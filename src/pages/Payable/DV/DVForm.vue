@@ -746,7 +746,8 @@ onMounted(() => {
       <q-input
         outlined
         :disable="
-          !formData.rpcfnumber && (formData.rrfnumber || formData.certno)
+          !formData.rpcfnumber &&
+          (formData.rrfnumber?.trim() || formData.certno?.trim())
         "
         class="col-12 q-px-md"
         label="RPCF No."
@@ -769,7 +770,8 @@ onMounted(() => {
       <q-input
         outlined
         :disable="
-          !formData.rrfnumber && (formData.rpcfnumber || formData.certno)
+          !formData.rrfnumber &&
+          (formData.rpcfnumber?.trim() || formData.certno?.trim())
         "
         class="col-12 q-px-md"
         label="RRF No."
@@ -792,7 +794,8 @@ onMounted(() => {
       <q-input
         outlined
         :disable="
-          !formData.certno && (formData.rpcfnumber || formData.rrfnumber)
+          !formData.certno &&
+          (formData.rpcfnumber?.trim() || formData.rrfnumber?.trim())
         "
         class="col-12 q-px-md"
         label="Certification No."
