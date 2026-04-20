@@ -1,7 +1,7 @@
 <script setup>
 import CardContainer from "src/components/CardContainer.vue";
 import { formatNumber } from "src/hooks/useDataManipulation";
-import { onMounted, reactive, ref, toRefs, watch } from "vue";
+import { computed, onMounted, reactive, ref, toRefs, watch } from "vue";
 import { dv_account_columns } from "./constants/columns";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
@@ -42,6 +42,22 @@ const utility = reactive({
 
 const formattedDate = ref("");
 
+const hasOptionalInfoValue = (value) => {
+  if (value === null || value === undefined) {
+    return false;
+  }
+
+  const normalizedValue = String(value).trim().toLowerCase();
+
+  return normalizedValue !== "" && normalizedValue !== "null";
+};
+
+const hasOptionalInfo = computed(() => ({
+  rpcfnumber: hasOptionalInfoValue(formData.value.rpcfnumber),
+  rrfnumber: hasOptionalInfoValue(formData.value.rrfnumber),
+  certno: hasOptionalInfoValue(formData.value.certno),
+}));
+
 const dialog = reactive({
   show: false,
   type: "",
@@ -77,11 +93,11 @@ const extractData = async () => {
 
   let refNumber = "";
 
-  if (formData.value.certno != "") {
+  if (hasOptionalInfo.value.certno) {
     refNumber = formData.value.certno;
-  } else if (formData.value.rrfnumber != "") {
+  } else if (hasOptionalInfo.value.rrfnumber) {
     refNumber = formData.value.rrfnumber;
-  } else if (formData.value.rpcfnumber != "") {
+  } else if (hasOptionalInfo.value.rpcfnumber) {
     refNumber = formData.value.rpcfnumber;
   }
 
@@ -745,10 +761,7 @@ onMounted(() => {
       <!-- no -->
       <q-input
         outlined
-        :disable="
-          !formData.rpcfnumber &&
-          (formData.rrfnumber?.trim() || formData.certno?.trim())
-        "
+        :disable="hasOptionalInfo.rrfnumber || hasOptionalInfo.certno"
         class="col-12 q-px-md"
         label="RPCF No."
         @blur="fetchReference(formData.rpcfnumber, 'rpcf')"
@@ -769,10 +782,7 @@ onMounted(() => {
 
       <q-input
         outlined
-        :disable="
-          !formData.rrfnumber &&
-          (formData.rpcfnumber?.trim() || formData.certno?.trim())
-        "
+        :disable="hasOptionalInfo.certno || hasOptionalInfo.rpcfnumber"
         class="col-12 q-px-md"
         label="RRF No."
         @blur="fetchReference(formData.rrfnumber, 'rrf')"
@@ -793,10 +803,7 @@ onMounted(() => {
 
       <q-input
         outlined
-        :disable="
-          !formData.certno &&
-          (formData.rpcfnumber?.trim() || formData.rrfnumber?.trim())
-        "
+        :disable="hasOptionalInfo.rrfnumber || hasOptionalInfo.rpcfnumber"
         class="col-12 q-px-md"
         label="Certification No."
         v-model="formData.certno"
