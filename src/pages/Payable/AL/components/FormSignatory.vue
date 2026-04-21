@@ -1,29 +1,30 @@
 <script setup>
-import { reactive, toRefs } from "vue";
-import { useInitialData } from "../composable/useInitialData";
+import { onMounted, reactive, ref, toRefs } from "vue";
 import SignatoryFilter from "../../PCV/components/SignatoryFilter.vue";
+import { useLibraryStore } from "src/stores/library-store/library-store";
 
 const props = defineProps({
   formdata: Object,
   employee: Array,
 });
 
-const { employees } = useInitialData();
 const { formdata } = toRefs(props);
+const employees = ref([]);
+const { getEmployees } = useLibraryStore();
 
 const optionPreparedBy = reactive({
   label: "Prepared By",
-  option: employees.value,
+  options: employees.value,
   optionClone: employees,
   optionLabel: "wname",
-  optionValue: "wnam",
+  optionValue: "wname",
   model: formdata.value,
   key: "preparedby",
 });
 
 const optionCheckedBy = reactive({
   label: "Checked By",
-  option: employees.value,
+  options: employees.value,
   optionClone: employees,
   optionLabel: "wname",
   optionValue: "wname",
@@ -33,12 +34,16 @@ const optionCheckedBy = reactive({
 
 const optionApprovedBy = reactive({
   label: "Approved By",
-  option: employees.value,
+  options: employees.value,
   optionClone: employees,
   optionLabel: "wname",
   optionValue: "wname",
   model: formdata.value,
   key: "approvedby",
+});
+
+onMounted(async () => {
+  employees.value = await getEmployees();
 });
 </script>
 

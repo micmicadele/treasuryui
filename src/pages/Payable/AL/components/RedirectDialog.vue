@@ -20,6 +20,13 @@ const dump = ref(branch.value);
 
 const handleRedirect = async () => {
   try {
+    for (let key in select) {
+      if (key == "brcode" && select[key] == "")
+        return showNotify("negative", "Branch is required!");
+      if (key == "rfvnum" && select[key] == "")
+        return showNotify("negative", "RFV number is required!");
+    }
+
     pageLoading(true);
     const response = await checkIfValid(select);
     const { message, status } = response;
