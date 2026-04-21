@@ -37,3 +37,9 @@ export const form_requirements = [
   { key: "checkdate", label: "Check date", type: "text", message: "" },
   { key: "dvchck", label: "List of check and dv", type: "array", message: "" },
 ];
+
+export const check_printing = [
+  { key: "Amount", label: "Amount", type: "number", icon: "tag" },
+  { key: "CheckDate", label: "Date", type: "date", icon: "" },
+  { key: "Reference", label: "Reference", type: "text", icon: "tag" },
+]
