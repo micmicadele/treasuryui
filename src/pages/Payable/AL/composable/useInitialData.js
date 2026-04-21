@@ -45,12 +45,18 @@ export const useInitialData = () => {
   });
   const select = reactive({ brcode: "", rfvnum: "" });
 
+  const branch = ref([]);
+  const taxpayers = ref([]);
+  const particular = ref([]);
+  const rows = ref([]);
+
   const optionTaxPayers = reactive({
     label: "Paid To",
-    optionClone: [],
+    options: [],
+    optionClone: taxpayers,
     optionLabel: "label",
     optionValue: "value",
-    modal: item,
+    model: item,
     key: "paidto",
   });
 
@@ -59,14 +65,9 @@ export const useInitialData = () => {
     optionClone: [],
     optionLabel: "description",
     optionValue: "atc_code",
-    modal: item,
+    model: item,
     key: "particular",
   });
-
-  const branch = ref([]);
-  const taxpayers = ref([]);
-  const particular = ref([]);
-  const rows = ref([]);
 
   onMounted(async () => {
     const branches = await fetchBranchAccess(user.EmpId);
@@ -80,6 +81,8 @@ export const useInitialData = () => {
         label: payer.RegName + " | " + payer.TIN + " | " + vat,
       };
     });
+
+    optionTaxPayers.options = taxpayers.value;
   });
 
   return {

@@ -24,7 +24,7 @@ const { getPayTo } = useLibraryStore();
 const { printCheckNew } = useCheckDVStore();
 const { showNotify } = useNotify();
 
-const handleCloseModal = () => emits("close");
+const handleCloseModal = () => emits("close", "checkprint");
 const handleCheckPrint = async () => {
   for (let key in formdata) {
     if (key == "Amount" && formdata[key] == 0)
@@ -35,7 +35,7 @@ const handleCheckPrint = async () => {
   }
   await printCheckNew(formdata);
   Object.assign(formdata, initialdata);
-  emits("close");
+  emits("close", "checkprint");
 };
 
 onMounted(async () => (payto.value = await getPayTo()));

@@ -1,5 +1,6 @@
 <script setup>
 import BaseButton from "src/components/Base/BaseButton.vue";
+import BaseSelectFilter from "src/components/Base/BaseSelectFilter.vue";
 import BaseTable from "src/components/Base/BaseTable.vue";
 import CardContainer from "src/components/CardContainer.vue";
 import InputForm from "src/components/QForms/InputForm.vue";
@@ -12,10 +13,10 @@ import { table_column } from "../constants/columns";
 
 const props = defineProps({ formdata: Object });
 const { formdata } = toRefs(props);
-const { item, taxpayers } = useInitialData();
+const { item, optionTaxPayers } = useInitialData();
 
 const coa = reactive({ main: [], dump: [] });
-const taxpayerlist = reactive({ main: taxpayers, dump: taxpayers });
+// const taxpayerlist = reactive({ main: taxpayers, dump: taxpayers });
 
 const { getCOA } = useALStore();
 const { getTIN } = useForm();
@@ -112,16 +113,17 @@ const deleteAccount = (row) => {
 // }
 // };
 
-const filterTaxpayers = (val, update) => {
-  update(() => {
-    const needle = val.toLocaleLowerCase();
-    taxpayerlist.main = taxpayerlist.dump.filter(
-      (v) =>
-        v["label"].toLocaleLowerCase().indexOf(needle) > -1 ||
-        v["value"].toLocaleLowerCase().indexOf(needle) > -1
-    );
-  });
-};
+// -- BAKA MAGAMIT KO PA
+// const filterTaxpayers = (val, update) => {
+//   update(() => {
+//     const needle = val.toLocaleLowerCase();
+//     taxpayerlist.main = taxpayerlist.dump.filter(
+//       (v) =>
+//         v["label"].toLocaleLowerCase().indexOf(needle) > -1 ||
+//         v["value"].toLocaleLowerCase().indexOf(needle) > -1
+//     );
+//   });
+// };
 
 const filterAccounts = (val, update) => {
   update(() => {
@@ -177,24 +179,17 @@ watchEffect(async () => {
         design="col-xs-12 col-md-3 q-px-sm"
       />
 
-      <q-select
+      <BaseSelectFilter
         outlined
-        clearable
         hide-selected
         use-input
         input-debounce="0"
         fill-input
-        @filter="filterTaxpayers"
-        v-model="item.paidto"
-        :options="taxpayerlist.main"
-        option-label="label"
-        option-value="value"
-        class="col-xs-12 col-md-3 q-px-sm"
-        emit-value
-        map-options
-        label="Paid To"
+        :optionProps="optionTaxPayers"
+        :clearable="true"
         :null-value="null"
-        @update:model-value="changePaidTo"
+        design="col-xs-12 col-md-3 q-px-sm"
+        :action="changePaidTo"
       />
       <InputForm
         icon=""
