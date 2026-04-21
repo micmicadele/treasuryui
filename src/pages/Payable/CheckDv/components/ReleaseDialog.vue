@@ -47,9 +47,7 @@ const handlePrint = () => {
 };
 
 const emits = defineEmits(["close"]);
-const handleCloseModal = () => {
-  emits("close");
-};
+const handleCloseModal = () => emits("close", "release");
 </script>
 
 <template>

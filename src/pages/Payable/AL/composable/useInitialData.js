@@ -7,7 +7,7 @@ import moment from "moment/moment";
 export const useInitialData = () => {
   const { getSessionStorage, fetchBranchAccess } = useAuthStore();
   const { getParticulars } = useALStore();
-  const { getTaxPayers, getEmployees } = useLibraryStore();
+  const { getTaxPayers } = useLibraryStore();
   const user = getSessionStorage();
 
   const employees = ref([]);
@@ -43,7 +43,7 @@ export const useInitialData = () => {
     checkedby: "",
     approvedby: "",
   });
-  const select = reactive({ rfvnum: "", brcode: "" });
+  const select = reactive({ brcode: "", rfvnum: "" });
 
   const optionTaxPayers = reactive({
     label: "Paid To",
@@ -80,7 +80,6 @@ export const useInitialData = () => {
         label: payer.RegName + " | " + payer.TIN + " | " + vat,
       };
     });
-    employees.value = await getEmployees();
   });
 
   return {

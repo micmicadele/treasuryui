@@ -46,16 +46,30 @@ const changePaidTo = (data) => {
 };
 
 const addAccount = () => {
-  if (
-    formdata.value.alform.some(
-      (form) => form.acctcode === item.acctcode && form.paidto == item.paidto
-    )
-  ) {
+  const multiple_condition =
+    item.acctcode == "02115" ||
+    item.acctcode == "200 500-03" ||
+    item.acctcode == "200 500-04";
+
+  // -- Checking
+  if (item.acctcode == "" || item.acctname == "")
     return showNotify(
       "negative",
-      "Account Code is already added to the table!"
+      "Please provide account number and/or account name!"
     );
-  }
+  if (multiple_condition && item.paidto == "")
+    return showNotify("negative", "Please provide paid to!");
+  if (item.particulars == "")
+    return showNotify("negative", "Please put particular!");
+  if (parseFloat(item.gross) == 0)
+    return showNotify("negative", "Please put the gross!");
+  if (parseFloat(item.credit) > 0 && parseFloat(item.debit) > 0)
+    return showNotify(
+      "negative",
+      "Please specify if entry is in debit or credit!"
+    );
+  if (parseFloat(item.credit) == 0 && parseFloat(item.debit) == 0)
+    return showNotify("negative", "Please put amount on debit or credit!");
 
   formdata.value.alform.push({
     acctcode: item.acctcode ?? "",
@@ -134,7 +148,7 @@ watchEffect(async () => {
 
 <template>
   <CardContainer title="Account Details">
-    <div class="row q-gutter-md justify-center q-mb-md">
+    <div class="row q-gutter-y-md justify-center q-mb-md">
       <q-select
         outlined
         clearable
@@ -146,7 +160,7 @@ watchEffect(async () => {
         :options="coa.main"
         option-label="label"
         option-value="value"
-        class="col-xs-12 col-md-1"
+        class="col-xs-12 col-md-3 q-px-sm"
         @filter="filterAccounts"
         emit-value
         map-options
@@ -160,7 +174,7 @@ watchEffect(async () => {
         id="acctname"
         label="Account Name"
         :readonly="true"
-        design="col-xs-12 col-md-1"
+        design="col-xs-12 col-md-3 q-px-sm"
       />
 
       <q-select
@@ -175,7 +189,7 @@ watchEffect(async () => {
         :options="taxpayerlist.main"
         option-label="label"
         option-value="value"
-        class="col-xs-12 col-md-2"
+        class="col-xs-12 col-md-3 q-px-sm"
         emit-value
         map-options
         label="Paid To"
@@ -187,32 +201,32 @@ watchEffect(async () => {
         :model="item"
         id="particulars"
         label="Particulars"
-        design="col-xs-12 col-md-2"
+        design="col-xs-12 col-md-3 q-px-sm"
       />
       <InputForm
         icon=""
         :model="item"
         id="gross"
         label="Gross"
-        design="col-xs-12 col-md-1"
+        design="col-xs-12 col-md-3 q-px-sm"
       />
       <InputForm
         icon=""
         :model="item"
         id="debit"
         label="Debit"
-        design="col-xs-12 col-md-1"
+        design="col-xs-12 col-md-3 q-px-sm"
       />
       <InputForm
         icon=""
         :model="item"
         id="credit"
         label="Credit"
-        design="col-xs-12 col-md-1 "
+        design="col-xs-12 col-md-3 q-px-sm"
       />
       <BaseButton
         :flat="false"
-        design="col-xs-12 col-md-1"
+        design="col-xs-12 col-md q-mx-sm"
         label="ADD"
         @click="addAccount"
       />

@@ -41,5 +41,17 @@ export const useLibraryStore = defineStore("library-store", () => {
     return data;
   };
 
-  return { getEmployees, getBranches, getBranchDetails, getCOA, getTaxPayers };
+  const getPayTo = async () => {
+    const { data } = await api.get(`${baseUrl}/all-payto`);
+    return data;
+  };
+
+  return {
+    getEmployees,
+    getBranches,
+    getBranchDetails,
+    getCOA,
+    getPayTo,
+    getTaxPayers,
+  };
 });
