@@ -2,6 +2,7 @@
 import BaseButton from "src/components/Base/BaseButton.vue";
 import BaseTable from "src/components/Base/BaseTable.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
+import CheckPrinting from "./components/CheckPrinting.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import TableAction from "./components/TableAction.vue";
 import ReleaseDialog from "./components/ReleaseDialog.vue";
@@ -16,7 +17,8 @@ import TableHeader from "./components/TableHeader.vue";
 import TransmitDialog from "./components/TransmitDialog.vue";
 import moment from "moment/moment";
 
-const { branch, rows, select, year, tablerow, checklist } = useInitialData();
+const { branch, dialog, rows, select, year, tablerow, checklist } =
+  useInitialData();
 const releaseDialog = reactive({ show: false });
 const releaseData = ref([]);
 
@@ -25,16 +27,12 @@ const { getBranches } = useLibraryStore();
 const { pageLoading } = useNotify();
 const { add_page } = redirect();
 
-const handleClearTransit = () => {
-  checklist.value = [];
-};
+const handleClearTransit = () => (checklist.value = []);
+const handleGetTransit = async () => (checklist.value = await getTransmital());
 
-const handleGetTransit = async () => {
-  checklist.value = await getTransmital();
-};
-
-const handleCloseModal = () => {
-  releaseDialog.show = false;
+const handleCloseModal = (type) => {
+  if (type == "release") releaseDialog.show = false;
+  else if (type == "checkprint") dialog.show = false;
 };
 
 const handleForRelease = async () => {
@@ -75,14 +73,36 @@ watchEffect(async () => {
   <PageContainer>
     <BaseTable :rows="tablerow" :columns="dashboard_column">
       <template #top>
-        <BaseButton
-          push
-          :flat="false"
-          :dense="false"
-          label="New"
-          icon="add"
-          @click="add_page"
-        />
+        <q-btn-dropdown color="primary" icon="add" label="New">
+          <q-list>
+            <q-item clickable v-close-popup @click="add_page">
+              <q-item-section avatar>
+                <q-avatar
+                  icon="assignment_add"
+                  color="primary"
+                  text-color="white"
+                />
+              </q-item-section>
+              <q-item-section>
+                <q-item-label>Check Creation</q-item-label>
+              </q-item-section>
+            </q-item>
+          </q-list>
+          <q-list>
+            <q-item clickable v-close-popup @click="() => (dialog.show = true)">
+              <q-item-section avatar>
+                <q-avatar
+                  icon="adf_scanner"
+                  color="primary"
+                  text-color="white"
+                />
+              </q-item-section>
+              <q-item-section>
+                <q-item-label>Check Printing</q-item-label>
+              </q-item-section>
+            </q-item>
+          </q-list>
+        </q-btn-dropdown>
         <q-btn-group push class="q-mx-sm">
           <BaseButton
             push
@@ -128,4 +148,6 @@ watchEffect(async () => {
     :row="releaseData"
     :dialog="releaseDialog"
   />
+
+  <CheckPrinting @close="handleCloseModal" :dialog="dialog" />
 </template>

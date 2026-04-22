@@ -20,12 +20,12 @@ const handleSave = async () => {
   try {
     pageLoading(true);
     const response = await saveForm(formdata);
-    pageLoading(false);
     const { message, status } = response;
 
     if (status != 201) return showNotify("negative", message);
     formdata.jvnum = response.jvnum;
     await printAL(formdata);
+    pageLoading(false);
     showNotify("positive", message);
     return dashboard_page(formdata.brcode);
   } catch (e) {
