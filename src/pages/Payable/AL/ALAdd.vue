@@ -35,16 +35,12 @@ const handleSave = async () => {
 };
 
 const handleTax = async () => {
-  const branch = await getBranchDetails(formdata.brcode);
+  const { Company } = await getBranchDetails(formdata.brcode);
 
-  if (branch.company == "EGMPC") return;
-  if (
-    branch.company == "VENTURES" ||
-    branch.company == "CREMATORY" ||
-    branch.company == "KIA"
-  ) {
+  if (Company == "EGMPC") return;
+  if (["VENTURES", "CREMATORY", "KIA"].some((obj) => obj == Company))
     taxes.itax = "100 500-04";
-  }
+
   taxes.wtax1 = "200 400-03";
   taxes.wtax2 = "200 400-04";
 };
@@ -67,6 +63,6 @@ onMounted(async () => {
 
 <template>
   <PageContainer :redirectPage="() => dashboard_page(formdata.brcode)">
-    <ALForm :formdata="formdata" @save="handleSave" />
+    <ALForm :formdata="formdata" @save="handleSave" :taxes="taxes" />
   </PageContainer>
 </template>

@@ -11,8 +11,8 @@ import { useNotify } from "src/hooks/useNotify";
 import { computed, reactive, ref, toRefs, watchEffect } from "vue";
 import { table_column } from "../constants/columns";
 
-const props = defineProps({ formdata: Object });
-const { formdata } = toRefs(props);
+const props = defineProps({ formdata: Object, taxes: Object });
+const { formdata, taxes } = toRefs(props);
 const { item, optionTaxPayers } = useInitialData();
 
 const coa = reactive({ main: [], dump: [] });
@@ -40,17 +40,22 @@ const totals = computed(() => ({
 }));
 
 const changePaidTo = (data) => {
-  const response = getTIN(data);
+  const response = getTIN(data.value);
   item.tin = response.tin ?? "";
   item.paidto = response.accounts ?? "";
   item.vatable = response.vatable ?? 0;
 };
 
 const addAccount = () => {
+  const { itax, wtax1, wtax2 } = taxes.value;
   const multiple_condition =
     item.acctcode == "02115" ||
-    item.acctcode == "200 500-03" ||
-    item.acctcode == "200 500-04";
+    item.acctcode == wtax1 ||
+    item.acctcode == wtax2;
+
+  const second_condition =
+    (item.acctcode == "01215" || item.acctcode == itax) &&
+    parseFloat(item.debit) > 0;
 
   // -- Checking
   if (item.acctcode == "" || item.acctname == "")
@@ -60,9 +65,13 @@ const addAccount = () => {
     );
   if (multiple_condition && item.paidto == "")
     return showNotify("negative", "Please provide paid to!");
-  if (item.particulars == "")
+  if (multiple_condition && item.particulars == "")
     return showNotify("negative", "Please put particular!");
-  if (parseFloat(item.gross) == 0)
+  if (second_condition && item.particulars == "")
+    return showNotify("negative", "Please put particular!");
+  if (multiple_condition && parseFloat(item.gross) == 0)
+    return showNotify("negative", "Please put the gross!");
+  if (second_condition && parseFloat(item.gross) == 0)
     return showNotify("negative", "Please put the gross!");
   if (parseFloat(item.credit) > 0 && parseFloat(item.debit) > 0)
     return showNotify(
