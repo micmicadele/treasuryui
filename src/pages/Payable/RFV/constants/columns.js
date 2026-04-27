@@ -145,6 +145,42 @@ export const addColumns = [
       val != null && !isNaN(val) ? Number(val).toFixed(2) : "0.00",
   },
 ];
+
+export const variousPayeeColumns = [
+  {
+    name: "payee",
+    required: true,
+    label: "Payee",
+    align: "left",
+    field: "payee",
+    sortable: false,
+  },
+  {
+    name: "tin",
+    required: true,
+    label: "TIN",
+    align: "left",
+    field: "tin",
+    sortable: false,
+  },
+  {
+    name: "amount",
+    required: true,
+    label: "Amount",
+    align: "right",
+    field: "amount",
+    sortable: false,
+    format: (val) =>
+      val != null && !isNaN(val) ? Number(val).toFixed(2) : "0.00",
+  },
+  {
+    name: "action",
+    required: true,
+    label: "Action",
+    align: "center",
+    field: "action",
+  },
+];
 export const replenishCol = [
   {
     name: "rfvnum",

@@ -43,6 +43,7 @@ const details = reactive({
   totalcredit: 0,
   description: "",
   Accounts: [],
+  payees: [],
   chkbookcode: "",
   tableData: [],
 });
@@ -66,6 +67,7 @@ const resetForm = async () => {
     totalcredit: 0,
     description: "",
     payto: "",
+    payees: [],
     Accounts: [],
     tableData: [],
     type: "New",
