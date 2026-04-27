@@ -11,8 +11,9 @@ import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { formatNumber } from "src/hooks/useDataManipulation";
 import { useDVStore } from "src/stores/Payables/DV/dv-store";
 import LoadingComponent from "src/components/LoadingComponent.vue";
+import VariousPayeePopup from "./components/VariousPayeePopup.vue";
 
-const { warning } = useNotify();
+const { warning, danger } = useNotify();
 const Employee = ref([]);
 const allEmployees = ref([]);
 const { getEmployees } = useLibraryStore();
@@ -26,6 +27,7 @@ const props = defineProps({
 });
 
 const reportStore = useReportStore();
+const { updateVat } = reportStore;
 const { details } = toRefs(props);
 const $q = useQuasar();
 const loading = ref(false);
@@ -37,6 +39,15 @@ const filteredPayTo = ref([]);
 const filteredPaidTo = ref([]);
 const acctDetails = ref([]);
 const filteredAcctDetails = ref([]);
+const VARIOUS_PAYEE = "VARIOUS";
+const VARIOUS_TIN = "xxx";
+const dialog = reactive({
+  show: false,
+  type: "",
+  brcode: details.value.brcode,
+  rfvnum: details.value.rfvnum,
+  data: { payees: details.value.payees || [] },
+});
 
 const totals = computed(() => {
   const debitSum = details.value.Accounts?.reduce(
@@ -61,6 +72,23 @@ const totals = computed(() => {
     total: rfvAmount,
   };
 });
+
+const isVariousPayee = (value) =>
+  String(value || "")
+    .trim()
+    .toUpperCase() === VARIOUS_PAYEE;
+
+const openVariousPayeePopup = () => {
+  dialog.show = true;
+  dialog.type = "payee";
+};
+
+const toggleVariousPaidTo = () => {
+  newAccount.paidto = isVariousPayee(newAccount.paidto) ? "" : VARIOUS_PAYEE;
+};
+
+const samePayeeEntries = (left = [], right = []) =>
+  JSON.stringify(left || []) === JSON.stringify(right || []);
 
 watch(totals, (val) => {
   details.value.totaldebit = val.debit;
@@ -225,6 +253,8 @@ const fillTable = async () => {
 
     if (selected) {
       details.value.tin = selected.TIN || selected.TIN1 || "";
+    } else if (isVariousPayee(details.value.payto)) {
+      details.value.tin = VARIOUS_TIN;
     }
   }
 };
@@ -422,11 +452,54 @@ watch(
   (newVal) => {
     const selected = payToList.value.find((p) => p.RegName === newVal);
     if (selected) {
-      details.value.tin = selected.TIN;
+      details.value.tin = selected.TIN || selected.TIN1 || "";
+    } else if (isVariousPayee(newVal)) {
+      details.value.tin = VARIOUS_TIN;
     } else {
       details.value.tin = "";
     }
   }
+);
+
+watch(
+  () => dialog.data.payees,
+  (newVal) => {
+    const normalized = Array.isArray(newVal) ? [...newVal] : [];
+
+    if (!samePayeeEntries(details.value.payees, normalized)) {
+      details.value.payees = normalized;
+    }
+
+    if (normalized.length > 0) {
+      details.value.payto = VARIOUS_PAYEE;
+      details.value.tin = VARIOUS_TIN;
+    } else if (isVariousPayee(details.value.payto)) {
+      details.value.payto = "";
+      details.value.tin = "";
+    }
+  },
+  { deep: true, immediate: true }
+);
+
+watch(
+  () => details.value.payees,
+  (newVal) => {
+    const normalized = Array.isArray(newVal) ? [...newVal] : [];
+
+    if (!samePayeeEntries(dialog.data.payees, normalized)) {
+      dialog.data.payees = normalized;
+    }
+  },
+  { deep: true, immediate: true }
+);
+
+watch(
+  () => [details.value.brcode, details.value.rfvnum],
+  ([brcode, rfvnum]) => {
+    dialog.brcode = brcode;
+    dialog.rfvnum = rfvnum;
+  },
+  { immediate: true }
 );
 
 watch(
@@ -639,7 +712,7 @@ onMounted(async () => {
       details.value.chkdate = today;
     }
 
-    if (details.value.idnum) {
+    if (details.value.idnum && !isVariousPayee(details.value.payto)) {
       details.value.tin = details.value.idnum;
     }
   });
@@ -662,7 +735,7 @@ onMounted(async () => {
           @update:model-value="
             (val) => {
               details.vatable = val ? 1 : 0;
-              updateVat(props.row.rfvnum, props.row.vatable);
+              updateVat(details.rfvnum, details.vatable);
             }
           "
         />
@@ -775,7 +848,31 @@ onMounted(async () => {
           :options="filteredPayTo"
           @filter="filterPayTo"
           v-model="details.payto"
-        />
+        >
+          <template v-slot:append>
+            <q-btn
+              flat
+              dense
+              :icon="
+                dialog.show == true || dialog.data.payees?.length > 0
+                  ? 'check_box'
+                  : 'check_box_outline_blank'
+              "
+              size="16px"
+              color="blue"
+              @click.stop="openVariousPayeePopup"
+            >
+              VARIOUS
+              <q-tooltip
+                anchor="top middle"
+                self="bottom middle"
+                class="bg-white text-black text-caption shadow-2"
+              >
+                Encode various payees
+              </q-tooltip>
+            </q-btn>
+          </template>
+        </q-select>
         <q-input
           class="col-xs-4 col-md-4 q-pa-sm"
           label="CV Number"
@@ -1109,5 +1206,10 @@ onMounted(async () => {
       />
     </div>
   </CardContainer>
+  <VariousPayeePopup
+    v-if="dialog.type == 'payee'"
+    :dialog="dialog"
+    :payees="payToList"
+  />
   <LoadingComponent :isSubmitting="loading" />
 </template>

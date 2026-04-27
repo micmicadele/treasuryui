@@ -39,6 +39,9 @@ const fetchDetails = async () => {
     rfvDetails.rfvamount = rfvDetails.rfvamount
       ? Number(rfvDetails.rfvamount).toFixed(2)
       : 0;
+    rfvDetails.payees = Array.isArray(rfvDetails.payees)
+      ? rfvDetails.payees
+      : [];
 
     const current_user = await authStore.getSessionStorage();
     rfvDetails.userid = current_user.EmpId;
