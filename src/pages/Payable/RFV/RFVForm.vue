@@ -396,10 +396,7 @@ const getCheckNumber = async (BankName, brcode) => {
       return response;
     }
   }
-  const response = await reportStore.getCheckNumber(
-    BankName,
-    details.value.brcode
-  );
+  const response = await reportStore.getCheckNumber(BankName, brcode);
 
   if (response.error) {
     $q.notify({
