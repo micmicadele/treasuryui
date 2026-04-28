@@ -1,5 +1,6 @@
 <script setup>
 import BaseButton from "src/components/Base/BaseButton.vue";
+import BaseSelectFilter from "src/components/Base/BaseSelectFilter.vue";
 import BaseTable from "src/components/Base/BaseTable.vue";
 import CardContainer from "src/components/CardContainer.vue";
 import InputForm from "src/components/QForms/InputForm.vue";
@@ -10,12 +11,12 @@ import { useNotify } from "src/hooks/useNotify";
 import { computed, reactive, ref, toRefs, watchEffect } from "vue";
 import { table_column } from "../constants/columns";
 
-const props = defineProps({ formdata: Object });
-const { formdata } = toRefs(props);
-const { item, taxpayers } = useInitialData();
+const props = defineProps({ formdata: Object, taxes: Object });
+const { formdata, taxes } = toRefs(props);
+const { item, optionTaxPayers } = useInitialData();
 
 const coa = reactive({ main: [], dump: [] });
-const taxpayerlist = reactive({ main: taxpayers, dump: taxpayers });
+// const taxpayerlist = reactive({ main: taxpayers, dump: taxpayers });
 
 const { getCOA } = useALStore();
 const { getTIN } = useForm();
@@ -39,17 +40,22 @@ const totals = computed(() => ({
 }));
 
 const changePaidTo = (data) => {
-  const response = getTIN(data);
+  const response = getTIN(data.value);
   item.tin = response.tin ?? "";
   item.paidto = response.accounts ?? "";
   item.vatable = response.vatable ?? 0;
 };
 
 const addAccount = () => {
+  const { itax, wtax1, wtax2 } = taxes.value;
   const multiple_condition =
     item.acctcode == "02115" ||
-    item.acctcode == "200 500-03" ||
-    item.acctcode == "200 500-04";
+    item.acctcode == wtax1 ||
+    item.acctcode == wtax2;
+
+  const second_condition =
+    (item.acctcode == "01215" || item.acctcode == itax) &&
+    parseFloat(item.debit) > 0;
 
   // -- Checking
   if (item.acctcode == "" || item.acctname == "")
@@ -59,9 +65,13 @@ const addAccount = () => {
     );
   if (multiple_condition && item.paidto == "")
     return showNotify("negative", "Please provide paid to!");
-  if (item.particulars == "")
+  if (multiple_condition && item.particulars == "")
     return showNotify("negative", "Please put particular!");
-  if (parseFloat(item.gross) == 0)
+  if (second_condition && item.particulars == "")
+    return showNotify("negative", "Please put particular!");
+  if (multiple_condition && parseFloat(item.gross) == 0)
+    return showNotify("negative", "Please put the gross!");
+  if (second_condition && parseFloat(item.gross) == 0)
     return showNotify("negative", "Please put the gross!");
   if (parseFloat(item.credit) > 0 && parseFloat(item.debit) > 0)
     return showNotify(
@@ -112,16 +122,17 @@ const deleteAccount = (row) => {
 // }
 // };
 
-const filterTaxpayers = (val, update) => {
-  update(() => {
-    const needle = val.toLocaleLowerCase();
-    taxpayerlist.main = taxpayerlist.dump.filter(
-      (v) =>
-        v["label"].toLocaleLowerCase().indexOf(needle) > -1 ||
-        v["value"].toLocaleLowerCase().indexOf(needle) > -1
-    );
-  });
-};
+// -- BAKA MAGAMIT KO PA
+// const filterTaxpayers = (val, update) => {
+//   update(() => {
+//     const needle = val.toLocaleLowerCase();
+//     taxpayerlist.main = taxpayerlist.dump.filter(
+//       (v) =>
+//         v["label"].toLocaleLowerCase().indexOf(needle) > -1 ||
+//         v["value"].toLocaleLowerCase().indexOf(needle) > -1
+//     );
+//   });
+// };
 
 const filterAccounts = (val, update) => {
   update(() => {
@@ -177,24 +188,17 @@ watchEffect(async () => {
         design="col-xs-12 col-md-3 q-px-sm"
       />
 
-      <q-select
+      <BaseSelectFilter
         outlined
-        clearable
         hide-selected
         use-input
         input-debounce="0"
         fill-input
-        @filter="filterTaxpayers"
-        v-model="item.paidto"
-        :options="taxpayerlist.main"
-        option-label="label"
-        option-value="value"
-        class="col-xs-12 col-md-3 q-px-sm"
-        emit-value
-        map-options
-        label="Paid To"
+        :optionProps="optionTaxPayers"
+        :clearable="true"
         :null-value="null"
-        @update:model-value="changePaidTo"
+        design="col-xs-12 col-md-3 q-px-sm"
+        :action="changePaidTo"
       />
       <InputForm
         icon=""

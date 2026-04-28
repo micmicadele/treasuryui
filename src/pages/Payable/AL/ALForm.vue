@@ -5,8 +5,8 @@ import FormHeader from "./components/FormHeader.vue";
 import FormBody from "./components/FormBody.vue";
 import FormSignatory from "./components/FormSignatory.vue";
 import BaseButton from "src/components/Base/BaseButton.vue";
-const props = defineProps({ formdata: Object });
-const { formdata } = toRefs(props);
+const props = defineProps({ formdata: Object, taxes: Object });
+const { formdata, taxes } = toRefs(props);
 
 const emits = defineEmits(["save"]);
 const handleSave = async () => {
@@ -16,7 +16,7 @@ const handleSave = async () => {
 
 <template>
   <FormHeader :formdata="formdata" />
-  <FormBody :formdata="formdata" />
+  <FormBody :formdata="formdata" :taxes="taxes" />
   <CardContainer title="Signatory Details">
     <FormSignatory :formdata="formdata" />
 
