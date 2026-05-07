@@ -216,8 +216,7 @@ const handleAddEntry = () => {
     return;
   }
 
-  console.log(temp_val.acctcode);
-  if (temp_val.acctcode == "100 100") {
+  if (temp_val.acctcode.trim() == "100 100") {
     console.log(temp_val.debit + temp_val.credit);
     data.value.pcvamount = temp_val.debit + temp_val.credit;
   }
