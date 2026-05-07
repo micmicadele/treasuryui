@@ -555,6 +555,7 @@ onMounted(async () => {
         class="col-xs-12 col-md-6 q-px-sm q-pt-lg"
         label="Amount"
         type="number"
+        readonly
         v-model="data.pcvamount"
         placeholder="0"
       />
