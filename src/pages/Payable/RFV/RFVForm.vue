@@ -101,8 +101,8 @@ watch(totals, (val) => {
   );
 
   if (with_rfv_entry) {
-    details.value.rfvamount = (
-      with_rfv_entry.debit || with_rfv_entry.credit
+    details.value.rfvamount = Number(
+      with_rfv_entry.debit || with_rfv_entry.credit || 0
     ).toFixed(2);
     return;
   }
