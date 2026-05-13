@@ -300,6 +300,16 @@ const manipulateEntry = async (accountCode, action) => {
     });
   }
 
+  const hasTaxAccount = formData.value.entries.some((item) => {
+    const acctname = item?.acctname?.toUpperCase() || "";
+
+    return (
+      acctname.includes("INPUT TAX") || acctname.includes("WITHHOLDING TAX")
+    );
+  });
+
+  formData.value.vatable = hasTaxAccount ? 1 : 0;
+
   return;
 };
 
