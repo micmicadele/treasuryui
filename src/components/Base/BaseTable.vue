@@ -136,6 +136,11 @@ const tableClass = computed(() =>
     <template v-slot:bottom-row>
       <slot name="bottom" />
     </template>
+    <template v-slot:body-cell-particulars="props">
+      <q-td>
+        <slot name="body-cell-particulars" v-bind="props" />
+      </q-td>
+    </template>
   </q-table>
 </template>
 
