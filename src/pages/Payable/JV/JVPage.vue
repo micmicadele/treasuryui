@@ -61,7 +61,7 @@ const handleAction = () => {
     }
 
     jv_add_page({
-      jvnum: "",
+      jvnum: dialog.jvNo || "",
       brcode: br_details.value,
     });
 

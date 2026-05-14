@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from "vue";
+import { useRoute } from "vue-router";
 
 import JVForm from "./JVForm.vue";
 import PageContainer from "src/components/PageContainer.vue";
@@ -13,6 +14,7 @@ const { getSessionStorage } = useAuthStore();
 const user = getSessionStorage();
 
 const { jv_dashboard_page } = redirect();
+const route = useRoute();
 
 const jvFormRef = ref(null);
 
@@ -23,7 +25,11 @@ const handleSubmit = () => {
 
 <template>
   <PageContainer :redirectPage="jv_dashboard_page">
-    <JVForm ref="jvFormRef" />
+    <JVForm
+      ref="jvFormRef"
+      :brcode="route.query.brcode || ''"
+      :jvnum="route.params.jvnum || route.query.jvnum || ''"
+    />
     <!-- <div align="right" class="q-py-md q-px-md q-pb-md">
       <q-btn label="Submit" color="primary" @click="handleSubmit" />
     </div> -->

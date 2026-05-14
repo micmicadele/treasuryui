@@ -46,10 +46,21 @@ watch(
 watch(
   () => dialog.value.jvNo,
   (val) => {
-    if (formdata?.value) {
+    if (formdata?.value && formdata.value.jvNo !== val) {
       formdata.value.jvNo = val;
     }
-  }
+  },
+  { immediate: true }
+);
+
+watch(
+  () => formdata?.value?.jvNo,
+  (val) => {
+    if (val !== undefined && dialog.value.jvNo !== val) {
+      dialog.value.jvNo = val;
+    }
+  },
+  { immediate: true }
 );
 </script>
 

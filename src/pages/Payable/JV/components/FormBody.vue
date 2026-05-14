@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, onMounted, computed } from "vue";
+import { ref, reactive, onMounted, computed, toRefs } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
 import { useNotify } from "src/hooks/useNotify";
 import { useLibraryStore } from "src/stores/library-store/library-store";
@@ -7,7 +7,14 @@ import { useLibraryStore } from "src/stores/library-store/library-store";
 const notify = useNotify();
 const libStore = useLibraryStore();
 
-const rows = ref([]);
+const props = defineProps({
+  formData: {
+    type: Object,
+    required: true,
+  },
+});
+
+const { formData } = toRefs(props);
 const acctcodes = ref([]);
 const temp_acctcodes = ref([]);
 
@@ -51,6 +58,13 @@ const columns = [
   },
 ];
 
+const rows = computed({
+  get: () => formData.value.entries,
+  set: (value) => {
+    formData.value.entries = value;
+  },
+});
+
 const getAccountCodes = async () => {
   temp_acctcodes.value = await libStore.getCOA();
   acctcodes.value = temp_acctcodes.value;
@@ -93,21 +107,25 @@ const handleAddEntry = () => {
     return;
   }
 
-  rows.value.push({
-    accountCode: temp_val.acctcode,
-    accountName: temp_val.acctname,
-    debit: temp_val.debit,
-    credit: temp_val.credit,
-  });
+  rows.value = [
+    ...rows.value,
+    {
+      id: `manual-${Date.now()}`,
+      accountCode: temp_val.acctcode,
+      accountName: temp_val.acctname,
+      debit: temp_val.debit,
+      credit: temp_val.credit,
+    },
+  ];
 
   clearForm();
 };
 
-const handleDeleteEntry = (acctcode) => {
-  const index = rows.value.findIndex((item) => item.accountCode === acctcode);
+const handleDeleteEntry = (row) => {
+  const index = rows.value.findIndex((item) => item.id === row.id);
 
   if (index > -1) {
-    rows.value.splice(index, 1);
+    rows.value = rows.value.filter((item) => item.id !== row.id);
   }
 };
 
@@ -216,7 +234,7 @@ onMounted(async () => {
       :dense="$q.screen.lt.md"
       :rows="rows"
       :columns="columns"
-      row-key="accountCode"
+      row-key="id"
       class="q-mt-md q-mb-xl"
       flat
       bordered
@@ -232,7 +250,7 @@ onMounted(async () => {
             icon="remove_circle"
             dense
             flat
-            @click="handleDeleteEntry(props.row.accountCode)"
+            @click="handleDeleteEntry(props.row)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Remove Account
@@ -246,11 +264,19 @@ onMounted(async () => {
           <q-td colspan="2" class="text-bold text-right"> TOTAL: </q-td>
 
           <q-td class="text-right text-bold">
-            {{ parseFloat(totals.debit).toFixed(2) }}
+            {{
+              Number(totals.debit).toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+              })
+            }}
           </q-td>
 
           <q-td class="text-right text-bold">
-            {{ parseFloat(totals.credit).toFixed(2) }}
+            {{
+              Number(totals.credit).toLocaleString(undefined, {
+                minimumFractionDigits: 2,
+              })
+            }}
           </q-td>
 
           <q-td />
