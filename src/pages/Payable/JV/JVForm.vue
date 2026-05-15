@@ -1,15 +1,26 @@
 <script setup>
-import { reactive, ref } from "vue";
+import { reactive, ref, watch } from "vue";
 
 import FormBody from "./components/FormBody.vue";
 import FormHeaderJV from "./components/FormHeaderJV.vue";
 import SignatoriesJV from "./components/SignatoriesJV.vue";
 import CardContainer from "src/components/CardContainer.vue";
+import SelectDialog from "./components/SelectDialog.vue";
+import { onMounted } from "vue";
+import useAuthStore from "src/stores/auth-user/auth-store";
+
+const authStore = useAuthStore();
+const options = ref([]);
+const today = new Date().toISOString().split("T")[0];
+
+const getBranches = async () => {
+  options.value = await authStore.fetchBranchAccess();
+};
 
 const formData = reactive({
   jvNo: "",
   bookEntryDate: "",
-  datePrepared: "",
+  datePrepared: today,
   particulars: "",
   referenceNumber: "",
   referenceDocument: "",
@@ -20,58 +31,50 @@ const formData = reactive({
   bank: "",
   checkNo: "",
   previousJV: "",
-  entries: [],
-  preparedby: "",
-  checkedby: "",
-  auditedby: "",
-  recommendapp: "",
-  approvedby: "",
+  branchCode: "",
 });
 
-// const dialog = reactive({
-//   show: true,
-//   title: "Select JV",
-//   jvNo: "",
-//   branch_selection: false,
-//   selected: null,
-//   uid: "",
-//   action: () => {},
-// });
+watch(
+  () => formData.jvNo,
+  (val) => {
+    if (!val) return;
 
-// const options = ref([]);
+    const splitJV = val.split("-");
 
-// const saveSignatories = async () => {
-//   console.log("Saving signatories...");
+    if (splitJV.length === 3) {
+      const year = splitJV[0];
+      const month = splitJV[1];
 
-//   console.log({
-//     preparedby: formData.preparedby,
-//     checkedby: formData.checkedby,
-//     auditedby: formData.auditedby,
-//     recommendapp: formData.recommendapp,
-//     approvedby: formData.approvedby,
-//   });
-// };
+      formData.bookEntryDate = `${month}/28/${year}`;
+    }
+  }
+);
 
-const submitJV = () => {
-  console.log("Submit function from JVForm.vue");
+const dialog = reactive({
+  show: true,
+  title: "Select JV",
+  jvNo: "",
+  selected: null,
+});
 
-  console.log(formData);
+const handleJVSelection = (payload) => {
+  formData.jvNo = payload.jvNo;
+  formData.branch = payload.branchName;
+  formData.branchCode = payload.branchCode;
 };
 
-defineExpose({
-  submitJV,
+onMounted(async () => {
+  await getBranches();
+  dialog.show = true;
 });
 </script>
 
 <template>
-  <FormHeaderJV :formdata="formdata" />
+  <SelectDialog
+    :dialog="dialog"
+    :options="options"
+    @submit-jv="handleJVSelection"
+  />
+  <FormHeaderJV :formdata="formData" />
   <FormBody :formData="formData" />
-  <CardContainer>
-    <SignatoriesJV :formdata="formdata" />
-    <div class="row justify-end q-gutter-sm q-mt-md">
-      <q-btn unelevated color="grey-7" icon="refresh" label="Reset" />
-
-      <q-btn unelevated color="primary" icon="save" label="Save" />
-    </div>
-  </CardContainer>
 </template>

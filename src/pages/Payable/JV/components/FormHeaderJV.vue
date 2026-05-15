@@ -6,21 +6,6 @@ const props = defineProps({
   formdata: {
     type: Object,
     required: true,
-    default: () => ({
-      jvNo: "",
-      bookEntryDate: "",
-      datePrepared: "",
-      particulars: "",
-      referenceNumber: "",
-      referenceDocument: "",
-      supplier: "",
-      dvNumber: "",
-      branch: "",
-      amount: "0",
-      bank: "",
-      checkNo: "",
-      previousJV: "",
-    }),
   },
 });
 
@@ -43,10 +28,11 @@ const { formdata } = toRefs(props);
       </q-input>
 
       <q-input
-        outlinedS
+        outlined
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="Book Entry Date"
         v-model="formdata.bookEntryDate"
+        readonly
       >
         <template v-slot:prepend>
           <q-icon name="event" />
@@ -55,7 +41,7 @@ const { formdata } = toRefs(props);
         <template v-slot:append>
           <q-icon name="calendar_month" class="cursor-pointer">
             <q-popup-proxy cover transition-show="scale">
-              <q-date v-model="formdata.bookEntryDate" mask="YYYY-MM-DD" />
+              <q-date v-model="formdata.bookEntryDate" mask="MM-DD-YYYY" />
             </q-popup-proxy>
           </q-icon>
         </template>
@@ -66,6 +52,7 @@ const { formdata } = toRefs(props);
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="Date Prepared"
         v-model="formdata.datePrepared"
+        readonly
       >
         <template v-slot:prepend>
           <q-icon name="edit_calendar" />
@@ -203,7 +190,7 @@ const { formdata } = toRefs(props);
         </template>
       </q-input>
 
-      <div align="left" class="row q-col-gutter-sm q-mt-md">
+      <div align="left">
         <q-btn-group push class="q-mx-sm">
           <q-btn
             push

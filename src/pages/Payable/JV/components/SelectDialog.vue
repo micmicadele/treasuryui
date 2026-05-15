@@ -1,6 +1,10 @@
 <script setup>
 import { toRefs, reactive, ref, watch } from "vue";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
+import { useNotify } from "src/hooks/useNotify";
+
+const emit = defineEmits(["submit-jv"]);
+const { danger } = useNotify();
 
 const props = defineProps({
   dialog: {
@@ -15,14 +19,14 @@ const props = defineProps({
       action: null,
     }),
   },
+
   options: {
     type: Array,
     default: () => [],
   },
-  formdata: Object,
 });
 
-const { dialog, options, formdata } = toRefs(props);
+const { dialog, options } = toRefs(props);
 
 const selectOptions = reactive({
   label: "Branch",
@@ -43,14 +47,29 @@ watch(
   { immediate: true }
 );
 
-watch(
-  () => dialog.value.jvNo,
-  (val) => {
-    if (formdata?.value) {
-      formdata.value.jvNo = val;
-    }
+const handleOkayButton = () => {
+  const selectedBranch = options.value.find(
+    (item) => item.value === dialog.value.selected
+  );
+
+  if (!selectedBranch) {
+    danger("Please select branch.");
+    return;
   }
-);
+
+  if (!dialog.value.jvNo) {
+    danger("Please enter JV No.");
+    return;
+  }
+
+  emit("submit-jv", {
+    jvNo: dialog.value.jvNo,
+    branchCode: selectedBranch.value,
+    branchName: selectedBranch.label,
+  });
+
+  dialog.value.show = false;
+};
 </script>
 
 <template>
@@ -77,14 +96,21 @@ watch(
         </div>
 
         <div class="row q-mt-sm">
-          <q-input outlined class="col-12" label="JV No." v-model="dialog.jvNo">
+          <q-input
+            outlined
+            class="col-12"
+            label="JV No."
+            v-model="dialog.jvNo"
+            required
+          >
             <template v-slot:prepend>
               <q-icon name="numbers" />
             </template>
           </q-input>
         </div>
 
-        <div v-if="!dialog.branch_selection" class="row q-mt-sm">
+        <!-- <--for branchselection only-->
+        <!-- <div v-if="!dialog.branch_selection" class="row q-mt-sm">
           <q-input
             outlined
             class="col-12"
@@ -93,7 +119,7 @@ watch(
             v-model="dialog.uid"
             bg-color="green-1"
           />
-        </div>
+        </div> -->
 
         <q-card-actions align="right" class="q-pt-md">
           <q-btn
@@ -110,7 +136,7 @@ watch(
             flat
             label="Okay"
             color="primary"
-            @click="dialog.action"
+            @click="handleOkayButton"
           />
         </q-card-actions>
       </div>
