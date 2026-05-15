@@ -3,6 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import { buildTransferExpensePayload } from "../helpers/transfer-expense";
 
 const props = defineProps({
   modelValue: {
@@ -17,6 +18,10 @@ const props = defineProps({
     type: String,
     default: "",
   },
+  jvNo: {
+    type: String,
+    default: "",
+  },
 });
 
 const emit = defineEmits(["apply", "loading", "update:modelValue"]);
@@ -28,6 +33,7 @@ const jvStore = useJVStore();
 const loading = ref(false);
 const loadingPanel = ref(false);
 const previewRows = ref([]);
+const extractedRows = ref([]);
 const previewTotals = ref({
   debit: 0,
   credit: 0,
@@ -62,6 +68,18 @@ const mapPreviewRows = (rows) =>
     tags: row.tags || {},
   }));
 
+const formatPreviewRows = (rows) =>
+  (rows || []).map((row) => ({
+    ...row,
+    formattedDebit: Number(row.debit || 0) === 0 ? "" : money(row.debit),
+    formattedCredit: Number(row.credit || 0) === 0 ? "" : money(row.credit),
+  }));
+
+const computePreviewTotals = (rows) => ({
+  debit: rows.reduce((sum, row) => sum + Number(row.debit || 0), 0),
+  credit: rows.reduce((sum, row) => sum + Number(row.credit || 0), 0),
+});
+
 const summary = computed(() => ({
   total_debit: previewTotals.value.debit,
   total_credit: previewTotals.value.credit,
@@ -89,6 +107,7 @@ const money = (value) =>
 
 const resetPreview = () => {
   previewRows.value = [];
+  extractedRows.value = [];
   previewTotals.value = {
     debit: 0,
     credit: 0,
@@ -125,11 +144,16 @@ const extractTransferExpense = async () => {
       bookdate: props.bookdate,
     });
 
-    previewRows.value = mapPreviewRows(extracted.data);
-    previewTotals.value = {
-      debit: Number(extracted.summary?.total_debit || 0),
-      credit: Number(extracted.summary?.total_credit || 0),
-    };
+    extractedRows.value = mapPreviewRows(extracted.data);
+
+    const finalTransfer = buildTransferExpensePayload({
+      expenses: extractedRows.value,
+      branch: props.brcode,
+      jvNo: props.jvNo,
+    });
+
+    previewRows.value = formatPreviewRows(finalTransfer.entries);
+    previewTotals.value = computePreviewTotals(finalTransfer.entries);
     showPreview.value = true;
 
     notify.showNotify(
@@ -172,14 +196,14 @@ const confirmExtractTransferExpense = () => {
 };
 
 const applyToJv = () => {
-  if (!previewRows.value.length) {
+  if (!extractedRows.value.length) {
     notify.showNotify("warning", "No transfer expense entries to apply.");
     return;
   }
 
   // Apply is the only point where the parent JV state is updated. This keeps
   // the extraction preview non-mutating and reviewable.
-  emit("apply", previewRows.value);
+  emit("apply", extractedRows.value);
   resetPreview();
   notify.showNotify("positive", "Transfer expense entries applied to JV.");
   isOpen.value = false;
@@ -287,4 +311,5 @@ watch(
   min-height: 180px;
   position: relative;
 }
+
 </style>

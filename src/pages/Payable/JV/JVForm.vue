@@ -8,6 +8,10 @@ import RrfExtractDialog from "./components/RrfExtractDialog.vue";
 import TransferExpenseDialog from "./components/TransferExpenseDialog.vue";
 import SignatoriesJV from "./components/SignatoriesJV.vue";
 import CardContainer from "src/components/CardContainer.vue";
+import {
+  buildTransferExpensePayload,
+  isHoTransferBranch,
+} from "./helpers/transfer-expense";
 
 const props = defineProps({
   brcode: {
@@ -35,6 +39,9 @@ const formData = reactive({
   checkNo: "",
   previousJV: "",
   entries: [],
+  transferTakeup: "",
+  shareArray: [],
+  transferExpenseDetails: [],
   preparedby: "",
   checkedby: "",
   auditedby: "",
@@ -77,7 +84,15 @@ const submitJV = () => {
   console.log(formData);
 };
 
+const clearTransferExpenseState = () => {
+  formData.transferTakeup = "";
+  formData.shareArray = [];
+  formData.transferExpenseDetails = [];
+};
+
 const applyRrfEntries = (entries) => {
+  clearTransferExpenseState();
+
   formData.entries = entries.map((entry, index) => ({
     ...entry,
     id: entry.id || `rrf-${index}`,
@@ -85,17 +100,73 @@ const applyRrfEntries = (entries) => {
 };
 
 const applyReverseJvEntries = (entries) => {
+  clearTransferExpenseState();
+
   formData.entries = entries.map((entry, index) => ({
     ...entry,
     id: entry.id || `reverse-${index}`,
   }));
 };
 
+const transferExpenseParticulars = () => {
+  const monthNames = [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ];
+  const [month, day, year] = String(formData.bookEntryDate || "").split("/");
+  const parsedBookDate =
+    month && day && year
+      ? new Date(Number(year), Number(month) - 1, Number(day))
+      : new Date(formData.bookEntryDate);
+
+  if (Number.isNaN(parsedBookDate.getTime())) return "";
+
+  if (isHoTransferBranch(formData.branch)) {
+    return (
+      "To transfer sharing of expenses for the month of " +
+      monthNames[parsedBookDate.getMonth()] +
+      " " +
+      parsedBookDate.getFullYear()
+    );
+  }
+
+  return (
+    "To transfer Head Office expense to Main for the month of " +
+    monthNames[parsedBookDate.getMonth()] +
+    " " +
+    parsedBookDate.getFullYear()
+  );
+};
+
 const applyTransferExpenseEntries = (entries) => {
-  formData.entries = entries.map((entry, index) => ({
-    ...entry,
-    id: entry.id || `transfer-${index}`,
-  }));
+  clearTransferExpenseState();
+
+  const transferExpense = buildTransferExpensePayload({
+    expenses: entries,
+    branch: formData.branch,
+    jvNo: formData.jvNo,
+  });
+
+  formData.entries = transferExpense.entries;
+  formData.shareArray = transferExpense.shareArray;
+  formData.transferExpenseDetails = transferExpense.details;
+  formData.transferTakeup = "transfer";
+
+  const particulars = transferExpenseParticulars();
+
+  if (particulars) {
+    formData.particulars = particulars;
+  }
 };
 
 defineExpose({
@@ -139,6 +210,7 @@ defineExpose({
     v-model="showTransferExpenseDialog"
     :brcode="formData.branch"
     :bookdate="formData.bookEntryDate"
+    :jv-no="formData.jvNo"
     @apply="applyTransferExpenseEntries"
     @loading="transferExpenseLoading = $event"
   />
