@@ -216,6 +216,11 @@ const handleAddEntry = () => {
     return;
   }
 
+  if (temp_val.acctcode.trim() == "100 100-01-01") {
+    console.log(temp_val.debit + temp_val.credit);
+    data.value.pcvamount = temp_val.debit + temp_val.credit;
+  }
+
   data.value.pcvbody.push({
     acct_code: temp_val.acctcode,
     acct_name: temp_val.acctname,
