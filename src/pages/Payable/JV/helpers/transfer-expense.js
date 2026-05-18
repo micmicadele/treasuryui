@@ -17,10 +17,10 @@ export const transferShareBranches = [
 
 export const moneyValue = (value) => Number(Number(value || 0).toFixed(2));
 
-export const legacyTransferRecno = (number) => `abc-${number}`;
+export const transferRecno = (number) => `transfer-detail-${number}`;
 
 const visibleTransferEntry = (recno, accountCode, accountName) => ({
-  id: legacyTransferRecno(recno),
+  id: transferRecno(recno),
   accountCode,
   accountName,
   debit: "",
@@ -150,7 +150,7 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
     );
 
     details.push({
-      id: legacyTransferRecno(index + 1),
+      id: transferRecno(index + 1),
       accountCode: expense.accountCode,
       accountName: expense.accountName,
       taxpayer: "",

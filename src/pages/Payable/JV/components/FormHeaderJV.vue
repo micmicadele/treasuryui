@@ -2,7 +2,13 @@
 import { onMounted, ref, toRefs, watch } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
 
-const emit = defineEmits(["extract-rrf", "reverse-jv", "transfer-expense"]);
+const emit = defineEmits([
+  "extract-rrf",
+  "reverse-jv",
+  "transfer-expense",
+  "take-up-sharing",
+  "take-up-expense",
+]);
 
 const props = defineProps({
   formdata: {
@@ -25,6 +31,14 @@ const props = defineProps({
     }),
   },
   transferExpenseLoading: {
+    type: Boolean,
+    default: false,
+  },
+  takeUpSharingLoading: {
+    type: Boolean,
+    default: false,
+  },
+  takeUpExpenseLoading: {
     type: Boolean,
     default: false,
   },
@@ -293,6 +307,9 @@ watch(
               color="accent"
               unelevated
               icon="groups"
+              :loading="takeUpSharingLoading"
+              :disable="takeUpSharingLoading"
+              @click="emit('take-up-sharing')"
             />
           </div>
 
@@ -303,6 +320,9 @@ watch(
               color="deep-orange"
               unelevated
               icon="currency_exchange"
+              :loading="takeUpExpenseLoading"
+              :disable="takeUpExpenseLoading"
+              @click="emit('take-up-expense')"
             />
           </div>
         </div>

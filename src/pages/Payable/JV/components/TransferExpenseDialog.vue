@@ -3,6 +3,11 @@ import { computed, ref, watch } from "vue";
 import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import {
+  jvEntryTotals,
+  money,
+  normalizeJvEntries,
+} from "../helpers/jv-entry";
 import { buildTransferExpensePayload } from "../helpers/transfer-expense";
 
 const props = defineProps({
@@ -52,33 +57,7 @@ const isOpen = computed({
   },
 });
 
-const mapPreviewRows = (rows) =>
-  (rows || []).map((row) => ({
-    id: row.id,
-    accountCode: row.account?.code || "",
-    accountName: row.account?.name || "",
-    debit: Number(row.amounts?.debit || 0),
-    credit: Number(row.amounts?.credit || 0),
-    formattedDebit:
-      Number(row.amounts?.debit || 0) === 0 ? "" : row.amounts?.formatted_debit,
-    formattedCredit:
-      Number(row.amounts?.credit || 0) === 0
-        ? ""
-        : row.amounts?.formatted_credit,
-    tags: row.tags || {},
-  }));
-
-const formatPreviewRows = (rows) =>
-  (rows || []).map((row) => ({
-    ...row,
-    formattedDebit: Number(row.debit || 0) === 0 ? "" : money(row.debit),
-    formattedCredit: Number(row.credit || 0) === 0 ? "" : money(row.credit),
-  }));
-
-const computePreviewTotals = (rows) => ({
-  debit: rows.reduce((sum, row) => sum + Number(row.debit || 0), 0),
-  credit: rows.reduce((sum, row) => sum + Number(row.credit || 0), 0),
-});
+const mapPreviewRows = (rows) => normalizeJvEntries(rows || [], "transfer");
 
 const summary = computed(() => ({
   total_debit: previewTotals.value.debit,
@@ -101,9 +80,6 @@ const columns = [
   { name: "debit", label: "Debit", field: "formattedDebit", align: "right" },
   { name: "credit", label: "Credit", field: "formattedCredit", align: "right" },
 ];
-
-const money = (value) =>
-  Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
 
 const resetPreview = () => {
   previewRows.value = [];
@@ -152,8 +128,11 @@ const extractTransferExpense = async () => {
       jvNo: props.jvNo,
     });
 
-    previewRows.value = formatPreviewRows(finalTransfer.entries);
-    previewTotals.value = computePreviewTotals(finalTransfer.entries);
+    previewRows.value = normalizeJvEntries(
+      finalTransfer.entries,
+      "transfer-preview"
+    );
+    previewTotals.value = jvEntryTotals(previewRows.value);
     showPreview.value = true;
 
     notify.showNotify(

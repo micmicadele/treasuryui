@@ -44,6 +44,16 @@ export const useJVStore = defineStore("jvStore", () => {
     return data;
   };
 
+  const takeUpSharing = async (formdata) => {
+    const { data } = await api.post(`${baseURL}/take-up-sharing`, formdata);
+    return data;
+  };
+
+  const takeUpExpense = async (formdata) => {
+    const { data } = await api.post(`${baseURL}/take-up-expense`, formdata);
+    return data;
+  };
+
   const getBranches = async (id) => {
     try {
       const response = await api.get(`/user/branch-access/${id}`);
@@ -58,6 +68,8 @@ export const useJVStore = defineStore("jvStore", () => {
     extractRrf,
     reverseJv,
     transferExpense,
+    takeUpSharing,
+    takeUpExpense,
     getBranches,
   };
 });

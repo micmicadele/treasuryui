@@ -2,6 +2,7 @@
 import { computed, reactive, ref, watch } from "vue";
 import { useNotify } from "src/hooks/useNotify";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import { money, normalizeJvEntries } from "../helpers/jv-entry";
 
 const props = defineProps({
   modelValue: {
@@ -32,15 +33,7 @@ const loading = ref(false);
 const extracted = ref(null);
 
 const previewRows = computed(() => {
-  return (extracted.value?.data || []).map((row) => ({
-    id: row.id,
-    accountCode: row.account?.code || "",
-    accountName: row.account?.name || "",
-    debit: Number(row.amounts?.debit || 0),
-    credit: Number(row.amounts?.credit || 0),
-    formattedDebit: row.amounts?.formatted_debit || "",
-    formattedCredit: row.amounts?.formatted_credit || "",
-  }));
+  return normalizeJvEntries(extracted.value?.data || [], "rrf");
 });
 
 const summary = computed(
@@ -72,9 +65,6 @@ const columns = [
   { name: "debit", label: "Debit", field: "formattedDebit", align: "right" },
   { name: "credit", label: "Credit", field: "formattedCredit", align: "right" },
 ];
-
-const money = (value) =>
-  Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
 
 const resetPreview = () => {
   extracted.value = null;

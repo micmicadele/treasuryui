@@ -5,6 +5,8 @@ import FormBody from "./components/FormBody.vue";
 import FormHeaderJV from "./components/FormHeaderJV.vue";
 import ReverseJvDialog from "./components/ReverseJvDialog.vue";
 import RrfExtractDialog from "./components/RrfExtractDialog.vue";
+import TakeUpExpenseDialog from "./components/TakeUpExpenseDialog.vue";
+import TakeUpSharingDialog from "./components/TakeUpSharingDialog.vue";
 import TransferExpenseDialog from "./components/TransferExpenseDialog.vue";
 import SignatoriesJV from "./components/SignatoriesJV.vue";
 import CardContainer from "src/components/CardContainer.vue";
@@ -12,6 +14,7 @@ import {
   buildTransferExpensePayload,
   isHoTransferBranch,
 } from "./helpers/transfer-expense";
+import { normalizeJvEntries } from "./helpers/jv-entry";
 
 const props = defineProps({
   brcode: {
@@ -41,7 +44,9 @@ const formData = reactive({
   entries: [],
   transferTakeup: "",
   shareArray: [],
+  entryDetails: [],
   transferExpenseDetails: [],
+  takeUpSharingDetails: [],
   preparedby: "",
   checkedby: "",
   auditedby: "",
@@ -52,7 +57,11 @@ const formData = reactive({
 const showRrfExtractDialog = ref(false);
 const showReverseJvDialog = ref(false);
 const showTransferExpenseDialog = ref(false);
+const showTakeUpSharingDialog = ref(false);
+const showTakeUpExpenseDialog = ref(false);
 const transferExpenseLoading = ref(false);
+const takeUpSharingLoading = ref(false);
+const takeUpExpenseLoading = ref(false);
 
 // const dialog = reactive({
 //   show: true,
@@ -87,25 +96,21 @@ const submitJV = () => {
 const clearTransferExpenseState = () => {
   formData.transferTakeup = "";
   formData.shareArray = [];
+  formData.entryDetails = [];
   formData.transferExpenseDetails = [];
+  formData.takeUpSharingDetails = [];
 };
 
 const applyRrfEntries = (entries) => {
   clearTransferExpenseState();
 
-  formData.entries = entries.map((entry, index) => ({
-    ...entry,
-    id: entry.id || `rrf-${index}`,
-  }));
+  formData.entries = normalizeJvEntries(entries, "rrf");
 };
 
 const applyReverseJvEntries = (entries) => {
   clearTransferExpenseState();
 
-  formData.entries = entries.map((entry, index) => ({
-    ...entry,
-    id: entry.id || `reverse-${index}`,
-  }));
+  formData.entries = normalizeJvEntries(entries, "reverse");
 };
 
 const transferExpenseParticulars = () => {
@@ -157,8 +162,9 @@ const applyTransferExpenseEntries = (entries) => {
     jvNo: formData.jvNo,
   });
 
-  formData.entries = transferExpense.entries;
+  formData.entries = normalizeJvEntries(transferExpense.entries, "transfer");
   formData.shareArray = transferExpense.shareArray;
+  formData.entryDetails = transferExpense.details;
   formData.transferExpenseDetails = transferExpense.details;
   formData.transferTakeup = "transfer";
 
@@ -166,6 +172,34 @@ const applyTransferExpenseEntries = (entries) => {
 
   if (particulars) {
     formData.particulars = particulars;
+  }
+};
+
+const applyTakeUpSharingEntries = (payload) => {
+  clearTransferExpenseState();
+
+  formData.entries = normalizeJvEntries(payload.entries, "take-up-sharing");
+  formData.shareArray = payload.shareArray || [];
+  formData.entryDetails = payload.details || [];
+  formData.takeUpSharingDetails = payload.details || [];
+  formData.transferTakeup = payload.transferTakeup || "takeup";
+
+  if (payload.particulars) {
+    formData.particulars = payload.particulars;
+  }
+};
+
+const applyTakeUpExpenseEntries = (payload) => {
+  clearTransferExpenseState();
+
+  formData.entries = normalizeJvEntries(payload.entries, "take-up-expense");
+  formData.shareArray = payload.shareArray || [];
+  formData.entryDetails = payload.details || [];
+  formData.takeUpSharingDetails = payload.details || [];
+  formData.transferTakeup = payload.transferTakeup || "takeupexpense";
+
+  if (payload.particulars) {
+    formData.particulars = payload.particulars;
   }
 };
 
@@ -178,9 +212,13 @@ defineExpose({
   <FormHeaderJV
     :formdata="formData"
     :transfer-expense-loading="transferExpenseLoading"
+    :take-up-sharing-loading="takeUpSharingLoading"
+    :take-up-expense-loading="takeUpExpenseLoading"
     @extract-rrf="showRrfExtractDialog = true"
     @reverse-jv="showReverseJvDialog = true"
     @transfer-expense="showTransferExpenseDialog = true"
+    @take-up-sharing="showTakeUpSharingDialog = true"
+    @take-up-expense="showTakeUpExpenseDialog = true"
   />
   <FormBody :formData="formData" />
   <CardContainer>
@@ -213,5 +251,23 @@ defineExpose({
     :jv-no="formData.jvNo"
     @apply="applyTransferExpenseEntries"
     @loading="transferExpenseLoading = $event"
+  />
+
+  <TakeUpSharingDialog
+    v-model="showTakeUpSharingDialog"
+    :brcode="formData.branch"
+    :bookdate="formData.bookEntryDate"
+    :jv-no="formData.jvNo"
+    @apply="applyTakeUpSharingEntries"
+    @loading="takeUpSharingLoading = $event"
+  />
+
+  <TakeUpExpenseDialog
+    v-model="showTakeUpExpenseDialog"
+    :brcode="formData.branch"
+    :bookdate="formData.bookEntryDate"
+    :jv-no="formData.jvNo"
+    @apply="applyTakeUpExpenseEntries"
+    @loading="takeUpExpenseLoading = $event"
   />
 </template>
