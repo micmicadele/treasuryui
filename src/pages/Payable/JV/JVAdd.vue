@@ -4,39 +4,68 @@ import { useRoute } from "vue-router";
 
 import JVForm from "./JVForm.vue";
 import PageContainer from "src/components/PageContainer.vue";
-import { useJVStore } from "src/stores/Payables/JV/jv-store";
-import useAuthStore from "src/stores/auth-user/auth-store";
-import { redirect } from "./constants/jv-route-names";
-import CardContainer from "src/components/CardContainer.vue";
 import SignatoriesJV from "./components/SignatoriesJV.vue";
+import CardContainer from "src/components/CardContainer.vue";
 
-const { jvnum } = useJVStore();
-const { getSessionStorage } = useAuthStore();
+import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import { useNotify } from "src/hooks/useNotify";
 
-const user = getSessionStorage();
+import { redirect } from "./constants/jv-route-names";
+
+const route = useRoute();
+
+const { success, danger, warning, pageLoading } = useNotify();
 
 const { jv_dashboard_page } = redirect();
-const route = useRoute();
+
 const jvStore = useJVStore();
 
 const jvFormRef = ref(null);
 
-// const handleSubmit = () => {
-//   jvFormRef.value?.submitJV();
-// };
+const handleSubmit = async () => {
+  try {
+    pageLoading(true);
+
+    const payload = jvFormRef.value?.submitJV();
+
+    if (!payload) {
+      warning("No JV data found.");
+      return;
+    }
+
+    if (!payload.entryAccounts.length) {
+      warning("Please add account entries.");
+      return;
+    }
+
+    const response = await jvStore.saveJV(payload);
+
+    success(response.message || "JV saved successfully.");
+  } catch (error) {
+    console.log(error);
+
+    danger(error?.response?.data?.message || "Failed to save JV.");
+  } finally {
+    pageLoading(false);
+  }
+};
 </script>
 
 <template>
   <PageContainer :redirectPage="jv_dashboard_page">
-    <JVForm
-      ref="jvFormRef"
-      :brcode="route.query.brcode || ''"
-      :jvnum="route.params.jvnum || route.query.jvnum || ''"
-    />
     <CardContainer>
-      <SignatoriesJV :formdata="formData" />
-      <div align="right" class="q-py-md q-px-md q-pb-md">
-        <q-btn label="Submit" color="primary" />
+      <JVForm
+        ref="jvFormRef"
+        :brcode="route.query.brcode || ''"
+        :jvnum="route.params.jvnum || route.query.jvnum || ''"
+      />
+      <div align="right" class="q-py-md q-px-md">
+        <q-btn
+          label="Submit"
+          color="primary"
+          icon="save"
+          @click="handleSubmit"
+        />
       </div>
     </CardContainer>
   </PageContainer>

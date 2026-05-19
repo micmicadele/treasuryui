@@ -18,13 +18,19 @@ const jvRows = ref([]);
 const filter = ref("");
 
 const { success, danger, pageLoading, truncateData, copyText } = useNotify();
-
 const { jv_edit_page, jv_add_page } = redirect();
-
 const authStore = useAuthStore();
 const jvStore = useJVStore();
-
 const { fetchAlljvData } = jvStore;
+
+const dialog = reactive({
+  show: false,
+  selected: null,
+  jvNo: "",
+  action: null,
+});
+
+const branches = ref([]);
 
 const handleAction = () => {
   dialog.show = true;
@@ -73,13 +79,7 @@ onMounted(async () => {
   <PageContainer>
     <BaseTable :columns="jv_dashboardcolumns" :rows="jvRows">
       <template v-slot:top>
-        <q-btn
-          push
-          label="New"
-          icon="add"
-          color="primary"
-          @click="handleAction"
-        >
+        <q-btn push label="New" icon="add" color="primary" @click="jv_add_page">
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             New JV
           </q-tooltip>

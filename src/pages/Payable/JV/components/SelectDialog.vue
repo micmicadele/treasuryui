@@ -4,7 +4,7 @@ import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import { useNotify } from "src/hooks/useNotify";
 
 const emit = defineEmits(["submit-jv"]);
-const { danger } = useNotify();
+const { danger, warning } = useNotify();
 
 const props = defineProps({
   dialog: {
@@ -26,12 +26,36 @@ const props = defineProps({
   },
 });
 
+// jv NUMBER VALIDATION
+const validateJvMonth = (jvNo) => {
+  const match = String(jvNo || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+  if (!match) {
+    warning("JV No. format must be YYYY-MM-DD");
+    return false;
+  }
+
+  const [, year, month] = match;
+
+  const today = new Date();
+
+  const currentYear = today.getFullYear();
+  const currentMonth = String(today.getMonth() + 1).padStart(2, "0");
+
+  if (Number(year) !== currentYear || month !== currentMonth) {
+    warning("JV No. month must match current month");
+    return false;
+  }
+
+  return true;
+};
+
 const { dialog, options } = toRefs(props);
 
 const selectOptions = reactive({
   label: "Branch",
-  options: ref(options.value || []),
-  optionClone: ref(options.value || []),
+  options: [],
+  optionClone: [],
   optionLabel: "label",
   optionValue: "value",
   key: "selected",
@@ -47,25 +71,25 @@ watch(
   { immediate: true }
 );
 
-watch(
-  () => dialog.value.jvNo,
-  (val) => {
-    if (formdata?.value && formdata.value.jvNo !== val) {
-      formdata.value.jvNo = val;
-    }
-  },
-  { immediate: true }
-);
+// watch(
+//   () => dialog.value.jvNo,
+//   (val) => {
+//     if (formdata?.value && formdata.value.jvNo !== val) {
+//       formdata.value.jvNo = val;
+//     }
+//   },
+//   { immediate: true }
+// );
 
-watch(
-  () => formdata?.value?.jvNo,
-  (val) => {
-    if (val !== undefined && dialog.value.jvNo !== val) {
-      dialog.value.jvNo = val;
-    }
-  },
-  { immediate: true }
-);
+// watch(
+//   () => formdata?.value?.jvNo,
+//   (val) => {
+//     if (val !== undefined && dialog.value.jvNo !== val) {
+//       dialog.value.jvNo = val;
+//     }
+//   },
+//   { immediate: true }
+// );
 </script>
 
 <template>
@@ -132,7 +156,16 @@ watch(
             flat
             label="Okay"
             color="primary"
-            @click="handleOkayButton"
+            @click="
+              () => {
+                if (!validateJvMonth(dialog.jvNo)) return;
+
+                emit('submit-jv', {
+                  jvNo: dialog.jvNo,
+                  branch: dialog.selected,
+                });
+              }
+            "
           />
         </q-card-actions>
       </div>

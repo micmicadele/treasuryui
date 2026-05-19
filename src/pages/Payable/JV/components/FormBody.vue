@@ -78,11 +78,10 @@ const handleAddEntry = () => {
   rows.value = [
     ...rows.value,
     {
-      id: `manual-${Date.now()}`,
-      accountCode: temp_val.acctcode,
-      accountName: temp_val.acctname,
-      debit: temp_val.debit,
-      credit: temp_val.credit,
+      acctcode: temp_val.acctcode,
+      acctname: temp_val.acctname,
+      debit: Number(temp_val.debit || 0),
+      credit: Number(temp_val.credit || 0),
     },
   ];
 
@@ -90,11 +89,15 @@ const handleAddEntry = () => {
 };
 
 const handleDeleteEntry = (row) => {
-  const index = rows.value.findIndex((item) => item.id === row.id);
-
-  if (index > -1) {
-    rows.value = rows.value.filter((item) => item.id !== row.id);
-  }
+  rows.value = rows.value.filter(
+    (item) =>
+      !(
+        item.acctcode === row.acctcode &&
+        item.acctname === row.acctname &&
+        item.debit === row.debit &&
+        item.credit === row.credit
+      )
+  );
 };
 
 const totals = computed(() => ({
@@ -202,7 +205,7 @@ onMounted(async () => {
       :dense="$q.screen.lt.md"
       :rows="rows"
       :columns="columns"
-      row-key="id"
+      row-key="acctcode"
       class="q-mt-md q-mb-xl"
       flat
       bordered
