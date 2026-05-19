@@ -4,10 +4,11 @@ import { formatData } from "src/hooks/DataFormatter";
 
 export const useJVStore = defineStore("jvStore", () => {
   const { FullDate } = formatData();
+  const baseURL = "accounts-payable/jv";
 
   const fetchAlljvData = async (formdata) => {
     try {
-      const { data } = await api.get(`accounts-payable/jv/alljv`, {
+      const { data } = await api.get(`${baseURL}/alljv`, {
         params: formdata,
       });
 
@@ -26,6 +27,31 @@ export const useJVStore = defineStore("jvStore", () => {
       console.log(e);
       return [];
     }
+  };
+
+  const extractRrf = async (formdata) => {
+    const { data } = await api.post(`${baseURL}/extract-rrf`, formdata);
+    return data;
+  };
+
+  const reverseJv = async (formdata) => {
+    const { data } = await api.post(`${baseURL}/reverse-jv`, formdata);
+    return data;
+  };
+
+  const transferExpense = async (formdata) => {
+    const { data } = await api.post(`${baseURL}/transfer-expense`, formdata);
+    return data;
+  };
+
+  const takeUpSharing = async (formdata) => {
+    const { data } = await api.post(`${baseURL}/take-up-sharing`, formdata);
+    return data;
+  };
+
+  const takeUpExpense = async (formdata) => {
+    const { data } = await api.post(`${baseURL}/take-up-expense`, formdata);
+    return data;
   };
 
   const getBranches = async (id) => {
@@ -49,6 +75,11 @@ export const useJVStore = defineStore("jvStore", () => {
 
   return {
     fetchAlljvData,
+    extractRrf,
+    reverseJv,
+    transferExpense,
+    takeUpSharing,
+    takeUpExpense,
     getBranches,
     saveJV,
   };

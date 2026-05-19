@@ -47,29 +47,25 @@ watch(
   { immediate: true }
 );
 
-const handleOkayButton = () => {
-  const selectedBranch = options.value.find(
-    (item) => item.value === dialog.value.selected
-  );
+watch(
+  () => dialog.value.jvNo,
+  (val) => {
+    if (formdata?.value && formdata.value.jvNo !== val) {
+      formdata.value.jvNo = val;
+    }
+  },
+  { immediate: true }
+);
 
-  if (!selectedBranch) {
-    danger("Please select branch.");
-    return;
-  }
-
-  if (!dialog.value.jvNo) {
-    danger("Please enter JV No.");
-    return;
-  }
-
-  emit("submit-jv", {
-    jvNo: dialog.value.jvNo,
-    branchCode: selectedBranch.value,
-    branchName: selectedBranch.label,
-  });
-
-  dialog.value.show = false;
-};
+watch(
+  () => formdata?.value?.jvNo,
+  (val) => {
+    if (val !== undefined && dialog.value.jvNo !== val) {
+      dialog.value.jvNo = val;
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>

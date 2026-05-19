@@ -1,0 +1,53 @@
+import { jvEntryTotals, money, normalizeJvEntries } from "./jv-entry";
+
+const firstArray = (...values) => {
+  for (const value of values) {
+    if (Array.isArray(value)) return value;
+  }
+
+  return [];
+};
+
+const firstValue = (...values) =>
+  values.find((value) => value !== undefined && value !== null) ?? "";
+
+export const isMainTakeUpSharingBranch = (branch) =>
+  ["011", "001"].includes(String(branch || "").trim());
+
+export const normalizeTakeUpSharingRows = (rows) =>
+  normalizeJvEntries(firstArray(rows), "take-up-sharing");
+
+export const normalizeTakeUpSharingPayload = (response) => {
+  const data = response?.data ?? response ?? {};
+  const entries = normalizeTakeUpSharingRows(
+    firstArray(
+      data.entries,
+      data.jv_entries,
+      data.jvEntries,
+      data.rows,
+      data.data,
+      Array.isArray(data) ? data : undefined
+    )
+  );
+
+  return {
+    entries,
+    shareArray: firstArray(data.shareArray, data.share_array, data.shares),
+    details: firstArray(data.details, data.dvd, data.dvds, data.dvdArray),
+    particulars: firstValue(data.particulars, data.particular),
+    transferTakeup: firstValue(data.transferTakeup, data.transfer_takeup, "takeup"),
+    message: firstValue(
+      response?.message,
+      data.message,
+      "Take Up Sharing extracted successfully."
+    ),
+    summary: data.summary,
+  };
+};
+
+export const takeUpSharingTotals = (rows) => ({
+  debit: jvEntryTotals(firstArray(rows)).debit,
+  credit: jvEntryTotals(firstArray(rows)).credit,
+});
+
+export { money };

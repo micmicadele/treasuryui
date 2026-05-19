@@ -27,7 +27,25 @@ const jvStore = useJVStore();
 const { fetchAlljvData } = jvStore;
 
 const handleAction = () => {
-  jv_add_page();
+  dialog.show = true;
+
+  dialog.action = () => {
+    const br_details = branches.value.find(
+      (br) => br.value === dialog.selected
+    );
+
+    if (!br_details) {
+      danger("Please select a branch.");
+      return;
+    }
+
+    jv_add_page({
+      jvnum: dialog.jvNo || "",
+      brcode: br_details.value,
+    });
+
+    dialog.show = false;
+  };
 };
 
 const getJvData = async () => {

@@ -1,15 +1,97 @@
 <script setup>
-import { toRefs } from "vue";
+import { onMounted, ref, toRefs, watch } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
+
+const emit = defineEmits([
+  "extract-rrf",
+  "reverse-jv",
+  "transfer-expense",
+  "take-up-sharing",
+  "take-up-expense",
+]);
 
 const props = defineProps({
   formdata: {
     type: Object,
     required: true,
+    default: () => ({
+      jvNo: "",
+      bookEntryDate: "",
+      datePrepared: "",
+      particulars: "",
+      referenceNumber: "",
+      referenceDocument: "",
+      supplier: "",
+      dvNumber: "",
+      branch: "",
+      amount: "0",
+      bank: "",
+      checkNo: "",
+      previousJV: "",
+    }),
+  },
+  transferExpenseLoading: {
+    type: Boolean,
+    default: false,
+  },
+  takeUpSharingLoading: {
+    type: Boolean,
+    default: false,
+  },
+  takeUpExpenseLoading: {
+    type: Boolean,
+    default: false,
   },
 });
 
 const { formdata } = toRefs(props);
+const lastAutoBookEntryDate = ref("");
+
+const today = () => {
+  const date = new Date();
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+
+  return `${month}/${day}/${year}`;
+};
+
+const bookEntryDateFromJvNo = (jvNo) => {
+  const parts = String(jvNo || "").split("-");
+
+  if (parts.length < 2 || !parts[0] || !parts[1]) return "";
+
+  return `${parts[1]}/28/${parts[0]}`;
+};
+
+const syncBookEntryDate = (jvNo) => {
+  const bookEntryDate = bookEntryDateFromJvNo(jvNo);
+
+  if (!bookEntryDate) return;
+
+  if (
+    !formdata.value.bookEntryDate ||
+    formdata.value.bookEntryDate === lastAutoBookEntryDate.value
+  ) {
+    formdata.value.bookEntryDate = bookEntryDate;
+    lastAutoBookEntryDate.value = bookEntryDate;
+  }
+};
+
+onMounted(() => {
+  if (!formdata.value.datePrepared) {
+    formdata.value.datePrepared = today();
+  }
+
+  syncBookEntryDate(formdata.value.jvNo);
+});
+
+watch(
+  () => formdata.value.jvNo,
+  (jvNo) => {
+    syncBookEntryDate(jvNo);
+  }
+);
 </script>
 
 <template>
@@ -41,7 +123,7 @@ const { formdata } = toRefs(props);
         <template v-slot:append>
           <q-icon name="calendar_month" class="cursor-pointer">
             <q-popup-proxy cover transition-show="scale">
-              <q-date v-model="formdata.bookEntryDate" mask="MM-DD-YYYY" />
+              <q-date v-model="formdata.bookEntryDate" mask="MM/DD/YYYY" />
             </q-popup-proxy>
           </q-icon>
         </template>
@@ -49,6 +131,7 @@ const { formdata } = toRefs(props);
 
       <q-input
         outlined
+        readonly
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="Date Prepared"
         v-model="formdata.datePrepared"
@@ -56,14 +139,6 @@ const { formdata } = toRefs(props);
       >
         <template v-slot:prepend>
           <q-icon name="edit_calendar" />
-        </template>
-
-        <template v-slot:append>
-          <q-icon name="calendar_month" class="cursor-pointer">
-            <q-popup-proxy cover transition-show="scale">
-              <q-date v-model="formdata.datePrepared" mask="YYYY-MM-DD" />
-            </q-popup-proxy>
-          </q-icon>
         </template>
       </q-input>
 
@@ -190,41 +265,77 @@ const { formdata } = toRefs(props);
         </template>
       </q-input>
 
-      <div align="left">
-        <q-btn-group push class="q-mx-sm">
-          <q-btn
-            push
-            label="EXTRACT FROM RRF"
-            color="primary"
-            unelevated
-            icon="content_paste_search"
-          />
+      <div class="col-12 q-px-sm q-pt-sm q-pb-md">
+        <div class="row q-col-gutter-sm items-center">
+          <div class="col-xs-12 col-sm-auto">
+            <q-btn
+              class="jv-action-btn full-width"
+              label="EXTRACT FROM RRF"
+              color="primary"
+              unelevated
+              icon="content_paste_search"
+              @click="emit('extract-rrf')"
+            />
+          </div>
 
-          <q-btn
-            push
-            label="REVERSE JV"
-            color="negative"
-            unelevated
-            icon="undo"
-          />
+          <div class="col-xs-12 col-sm-auto">
+            <q-btn
+              class="jv-action-btn full-width"
+              label="REVERSE JV"
+              color="negative"
+              unelevated
+              icon="undo"
+              @click="emit('reverse-jv')"
+            />
+          </div>
 
-          <q-btn
-            push
-            label="TRANSFER EXPENSE"
-            color="secondary"
-            unelevated
-            icon="swap_horiz"
-          />
+          <div class="col-xs-12 col-sm-auto">
+            <q-btn
+              class="jv-action-btn full-width"
+              label="TRANSFER EXPENSE"
+              color="secondary"
+              unelevated
+              icon="swap_horiz"
+              :loading="transferExpenseLoading"
+              :disable="transferExpenseLoading"
+              @click="emit('transfer-expense')"
+            />
+          </div>
 
-          <q-btn
-            push
-            label="TAKE UP SHARING"
-            color="accent"
-            unelevated
-            icon="groups"
-          />
-        </q-btn-group>
+          <div class="col-xs-12 col-sm-auto">
+            <q-btn
+              class="jv-action-btn full-width"
+              label="TAKE UP SHARING"
+              color="accent"
+              unelevated
+              icon="groups"
+              :loading="takeUpSharingLoading"
+              :disable="takeUpSharingLoading"
+              @click="emit('take-up-sharing')"
+            />
+          </div>
+
+          <div v-if="formdata.branch === '011'" class="col-xs-12 col-sm-auto">
+            <q-btn
+              class="jv-action-btn full-width"
+              label="TAKE UP EXPENSE"
+              color="deep-orange"
+              unelevated
+              icon="currency_exchange"
+              :loading="takeUpExpenseLoading"
+              :disable="takeUpExpenseLoading"
+              @click="emit('take-up-expense')"
+            />
+          </div>
+        </div>
       </div>
     </div>
   </CardContainer>
 </template>
+
+<style scoped>
+.jv-action-btn {
+  min-height: 40px;
+  min-width: 164px;
+}
+</style>
