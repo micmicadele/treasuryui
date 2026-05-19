@@ -6,9 +6,8 @@ import PageContainer from "src/components/PageContainer.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import BaseButton from "src/components/Base/BaseButton.vue";
 import TableFilter from "../AL/components/TableFilter.vue";
-import SelectDialog from "./components/SelectDialog.vue";
 
-import { jv_dashboardcolumns } from "./constants/jv-column";
+import { jv_dashboardcolumns } from "./constants/jv-index";
 import { useNotify } from "src/hooks/useNotify";
 import { redirect } from "./constants/jv-route-names";
 
@@ -16,9 +15,6 @@ import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
 
 const jvRows = ref([]);
-const branches = ref([]);
-const dumpBr = ref([]);
-const empid = ref(null);
 const filter = ref("");
 
 const { success, danger, pageLoading, truncateData, copyText } = useNotify();
@@ -29,23 +25,6 @@ const authStore = useAuthStore();
 const jvStore = useJVStore();
 
 const { fetchAlljvData } = jvStore;
-
-const dialog = reactive({
-  show: false,
-  title: "Select Branch",
-  branch_selection: true,
-  action: null,
-  selected: null,
-  uid: null,
-});
-
-const getBranches = async () => {
-  const currentUser = await authStore.getSessionStorage();
-
-  empid.value = currentUser.EmpId;
-
-  branches.value = dumpBr.value = await authStore.fetchBranchAccess();
-};
 
 const handleAction = () => {
   dialog.show = true;
@@ -86,8 +65,6 @@ const getJvData = async () => {
 };
 
 onMounted(async () => {
-  await getBranches();
-
   await getJvData();
 });
 </script>
@@ -172,7 +149,5 @@ onMounted(async () => {
         />
       </template>
     </BaseTable>
-
-    <SelectDialog :dialog="dialog" :options="branches" v-if="dialog.show" />
   </PageContainer>
 </template>

@@ -110,10 +110,11 @@ watch(
       </q-input>
 
       <q-input
-        outlinedS
+        outlined
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="Book Entry Date"
         v-model="formdata.bookEntryDate"
+        readonly
       >
         <template v-slot:prepend>
           <q-icon name="event" />
@@ -134,6 +135,7 @@ watch(
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="Date Prepared"
         v-model="formdata.datePrepared"
+        readonly
       >
         <template v-slot:prepend>
           <q-icon name="edit_calendar" />

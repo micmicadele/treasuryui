@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref } from "vue";
+import { reactive, ref, watch } from "vue";
 
 import FormBody from "./components/FormBody.vue";
 import FormHeaderJV from "./components/FormHeaderJV.vue";
@@ -10,6 +10,17 @@ import TakeUpSharingDialog from "./components/TakeUpSharingDialog.vue";
 import TransferExpenseDialog from "./components/TransferExpenseDialog.vue";
 import SignatoriesJV from "./components/SignatoriesJV.vue";
 import CardContainer from "src/components/CardContainer.vue";
+import SelectDialog from "./components/SelectDialog.vue";
+import { onMounted } from "vue";
+import useAuthStore from "src/stores/auth-user/auth-store";
+
+const authStore = useAuthStore();
+const options = ref([]);
+const today = new Date().toISOString().split("T")[0];
+
+const getBranches = async () => {
+  options.value = await authStore.fetchBranchAccess();
+};
 import {
   buildTransferExpensePayload,
   isHoTransferBranch,
@@ -30,7 +41,7 @@ const props = defineProps({
 const formData = reactive({
   jvNo: props.jvnum,
   bookEntryDate: "",
-  datePrepared: "",
+  datePrepared: today,
   particulars: "",
   referenceNumber: "",
   referenceDocument: "",

@@ -9,11 +9,12 @@ export const redirect = () => {
     });
   };
 
-  const jv_add_page = (data) => {
-    const { jvnum, brcode } = data;
+  const jv_add_page = (data = {}) => {
+    const { jvnum, brcode = "" } = data;
+
     return router.push({
       name: "treasury-route-jv-add",
-      params: { jvnum: jvnum }, //brcode: brcode
+      params: { jvnum },
       query: { brcode, jvnum },
     });
   };

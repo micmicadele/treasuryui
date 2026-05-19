@@ -3,6 +3,7 @@ import { ref, reactive, onMounted, computed, toRefs } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
 import { useNotify } from "src/hooks/useNotify";
 import { useLibraryStore } from "src/stores/library-store/library-store";
+import { entryColumns } from "../constants/jv-initial-values";
 
 const notify = useNotify();
 const libStore = useLibraryStore();
@@ -24,39 +25,6 @@ const temp_val = reactive({
   debit: "",
   credit: "",
 });
-
-const columns = [
-  {
-    name: "accountCode",
-    label: "Account Code",
-    field: "accountCode",
-    align: "left",
-  },
-  {
-    name: "accountName",
-    label: "Account Name",
-    field: "accountName",
-    align: "left",
-  },
-  {
-    name: "debit",
-    label: "Debit",
-    field: "debit",
-    align: "right",
-  },
-  {
-    name: "credit",
-    label: "Credit",
-    field: "credit",
-    align: "right",
-  },
-  {
-    name: "action",
-    label: "Action",
-    field: "action",
-    align: "center",
-  },
-];
 
 const rows = computed({
   get: () => formData.value.entries,
