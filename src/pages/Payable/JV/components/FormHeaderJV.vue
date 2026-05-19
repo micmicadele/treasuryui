@@ -135,7 +135,6 @@ watch(
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="Date Prepared"
         v-model="formdata.datePrepared"
-        readonly
       >
         <template v-slot:prepend>
           <q-icon name="edit_calendar" />
