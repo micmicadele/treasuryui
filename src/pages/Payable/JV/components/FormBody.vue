@@ -4,6 +4,8 @@ import CardContainer from "src/components/CardContainer.vue";
 import { useNotify } from "src/hooks/useNotify";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import { entryColumns } from "../constants/jv-initial-values";
+import OtherJvDetails from "./OtherJvDetails.vue";
+import JvGpc from "./JvGpc.vue";
 
 const notify = useNotify();
 const libStore = useLibraryStore();
@@ -15,13 +17,22 @@ const props = defineProps({
   },
 });
 
+const otherJvDialog = reactive({
+  show: false,
+  title: "JV Details",
+});
+
+const handleOpenOtherJvDetails = () => {
+  otherJvDialog.show = true;
+};
+
 const { formData } = toRefs(props);
 const acctcodes = ref([]);
 const temp_acctcodes = ref([]);
 
 const temp_val = reactive({
-  acctcode: "",
-  acctname: "",
+  accountCode: "",
+  accountName: "",
   debit: "",
   credit: "",
 });
@@ -40,8 +51,8 @@ const getAccountCodes = async () => {
 
 const handleAcctCodeOnChange = (val) => {
   if (!val) {
-    temp_val.acctcode = "";
-    temp_val.acctname = "";
+    temp_val.accountCode = "";
+    temp_val.accountName = "";
     return;
   }
 
@@ -49,8 +60,8 @@ const handleAcctCodeOnChange = (val) => {
 
   if (!selected) return;
 
-  temp_val.acctcode = selected.acctcode;
-  temp_val.acctname = selected.acctname || selected.AccountName || "";
+  temp_val.accountCode = selected.acctcode;
+  temp_val.accountName = selected.acctname || selected.AccountName || "";
 
   temp_val.debit = "";
   temp_val.credit = "";
@@ -60,7 +71,7 @@ const handleAddEntry = () => {
   temp_val.debit = parseFloat(temp_val.debit) || 0;
   temp_val.credit = parseFloat(temp_val.credit) || 0;
 
-  if (!temp_val.acctname) {
+  if (!temp_val.accountName) {
     notify.showNotify("warning", "Please provide a proper account code!");
     return;
   }
@@ -78,8 +89,8 @@ const handleAddEntry = () => {
   rows.value = [
     ...rows.value,
     {
-      acctcode: temp_val.acctcode,
-      acctname: temp_val.acctname,
+      accountCode: temp_val.accountCode,
+      accountName: temp_val.accountName,
       debit: Number(temp_val.debit || 0),
       credit: Number(temp_val.credit || 0),
     },
@@ -92,8 +103,8 @@ const handleDeleteEntry = (row) => {
   rows.value = rows.value.filter(
     (item) =>
       !(
-        item.acctcode === row.acctcode &&
-        item.acctname === row.acctname &&
+        item.accountCode === row.accountCode &&
+        item.accountName === row.accountName &&
         item.debit === row.debit &&
         item.credit === row.credit
       )
@@ -107,10 +118,14 @@ const totals = computed(() => ({
 }));
 
 const clearForm = () => {
-  temp_val.acctcode = "";
-  temp_val.acctname = "";
+  temp_val.accountCode = "";
+  temp_val.accountName = "";
   temp_val.debit = "";
   temp_val.credit = "";
+};
+
+const handleSaveOtherDetails = (entries) => {
+  rows.value = [...rows.value, ...entries];
 };
 
 onMounted(async () => {
@@ -127,6 +142,7 @@ onMounted(async () => {
           dense
           color="primary"
           label="Click here to input complete details"
+          @click="handleOpenOtherJvDetails"
         />
       </div>
 
@@ -149,7 +165,7 @@ onMounted(async () => {
         input-debounce="0"
         clearable
         class="col-xs-12 col-md-3"
-        v-model="temp_val.acctcode"
+        v-model="temp_val.accountCode"
         :options="acctcodes"
         option-label="AccountName"
         option-value="acctcode"
@@ -164,7 +180,7 @@ onMounted(async () => {
         readonly
         class="col-xs-12 col-md-3"
         label="Account Name"
-        v-model="temp_val.acctname"
+        v-model="temp_val.accountName"
       />
 
       <q-input
@@ -204,8 +220,8 @@ onMounted(async () => {
     <q-table
       :dense="$q.screen.lt.md"
       :rows="rows"
-      :columns="columns"
-      row-key="acctcode"
+      :columns="entryColumns"
+      row-key="accountCode"
       class="q-mt-md q-mb-xl"
       flat
       bordered
@@ -249,10 +265,15 @@ onMounted(async () => {
               })
             }}
           </q-td>
-
-          <q-td />
         </q-tr>
       </template>
     </q-table>
+    <OtherJvDetails
+      :dialog="otherJvDialog"
+      :form-data="formData"
+      @update:show="otherJvDialog.show = $event"
+      @save="handleSaveOtherDetails"
+    />
+    <JvGpc />
   </CardContainer>
 </template>

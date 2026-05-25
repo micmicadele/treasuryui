@@ -15,11 +15,8 @@ import { redirect } from "./constants/jv-route-names";
 const route = useRoute();
 
 const { success, danger, warning, pageLoading } = useNotify();
-
 const { jv_dashboard_page } = redirect();
-
 const jvStore = useJVStore();
-
 const jvFormRef = ref(null);
 
 const handleSubmit = async () => {
@@ -41,6 +38,7 @@ const handleSubmit = async () => {
     const response = await jvStore.saveJV(payload);
 
     success(response.message || "JV saved successfully.");
+    jv_dashboard_page();
   } catch (error) {
     console.log(error);
 
@@ -53,20 +51,13 @@ const handleSubmit = async () => {
 
 <template>
   <PageContainer :redirectPage="jv_dashboard_page">
-    <CardContainer>
-      <JVForm
-        ref="jvFormRef"
-        :brcode="route.query.brcode || ''"
-        :jvnum="route.params.jvnum || route.query.jvnum || ''"
-      />
-      <div align="right" class="q-py-md q-px-md">
-        <q-btn
-          label="Submit"
-          color="primary"
-          icon="save"
-          @click="handleSubmit"
-        />
-      </div>
-    </CardContainer>
+    <JVForm
+      ref="jvFormRef"
+      :brcode="route.query.brcode || ''"
+      :jvnum="route.params.jvnum || route.query.jvnum || ''"
+    />
+    <div align="right" class="q-py-md q-px-md">
+      <q-btn label="Submit" color="primary" icon="save" @click="handleSubmit" />
+    </div>
   </PageContainer>
 </template>

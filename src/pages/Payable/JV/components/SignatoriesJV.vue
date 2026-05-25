@@ -1,6 +1,7 @@
 <script setup>
 import { onMounted, ref, toRefs, watch } from "vue";
 import { useLibraryStore } from "src/stores/library-store/library-store";
+import CardContainer from "src/components/CardContainer.vue";
 
 const props = defineProps({
   formdata: {
@@ -87,59 +88,61 @@ onMounted(async () => {
 </script>
 
 <template>
-  <div class="row">
-    <q-select
-      outlined
-      use-input
-      fill-input
-      hide-selected
-      input-debounce="0"
-      class="col-xs-12 col-md-4 q-px-sm q-py-md"
-      v-model="formdata.preparedby"
-      :options="filterPrepared"
-      option-label="wname"
-      option-value="wname"
-      emit-value
-      map-options
-      label="Prepared By"
-      :hint="formdata.preparedpos"
-      @filter="(val, update) => filterFn(val, update, 'prepared')"
-    />
+  <CardContainer>
+    <div class="row">
+      <q-select
+        outlined
+        use-input
+        fill-input
+        hide-selected
+        input-debounce="0"
+        class="col-xs-12 col-md-4 q-px-sm q-py-md"
+        v-model="formdata.preparedby"
+        :options="filterPrepared"
+        option-label="wname"
+        option-value="wname"
+        emit-value
+        map-options
+        label="Prepared By"
+        :hint="formdata.preparedpos"
+        @filter="(val, update) => filterFn(val, update, 'prepared')"
+      />
 
-    <q-select
-      outlined
-      use-input
-      fill-input
-      hide-selected
-      input-debounce="0"
-      class="col-xs-12 col-md-4 q-px-sm q-py-md"
-      v-model="formdata.checkedby"
-      :options="filterChecked"
-      option-label="wname"
-      option-value="wname"
-      emit-value
-      map-options
-      label="Checked By"
-      :hint="formdata.checkedpos"
-      @filter="(val, update) => filterFn(val, update, 'checked')"
-    />
+      <q-select
+        outlined
+        use-input
+        fill-input
+        hide-selected
+        input-debounce="0"
+        class="col-xs-12 col-md-4 q-px-sm q-py-md"
+        v-model="formdata.checkedby"
+        :options="filterChecked"
+        option-label="wname"
+        option-value="wname"
+        emit-value
+        map-options
+        label="Checked By"
+        :hint="formdata.checkedpos"
+        @filter="(val, update) => filterFn(val, update, 'checked')"
+      />
 
-    <q-select
-      outlined
-      use-input
-      fill-input
-      hide-selected
-      input-debounce="0"
-      class="col-xs-12 col-md-4 q-px-sm q-py-md"
-      v-model="formdata.approvedby"
-      :options="filterApproved"
-      option-label="wname"
-      option-value="wname"
-      emit-value
-      map-options
-      label="Approved By"
-      :hint="formdata.approvedpos"
-      @filter="(val, update) => filterFn(val, update, 'approved')"
-    />
-  </div>
+      <q-select
+        outlined
+        use-input
+        fill-input
+        hide-selected
+        input-debounce="0"
+        class="col-xs-12 col-md-4 q-px-sm q-py-md"
+        v-model="formdata.approvedby"
+        :options="filterApproved"
+        option-label="wname"
+        option-value="wname"
+        emit-value
+        map-options
+        label="Approved By"
+        :hint="formdata.approvedpos"
+        @filter="(val, update) => filterFn(val, update, 'approved')"
+      />
+    </div>
+  </CardContainer>
 </template>

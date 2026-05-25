@@ -65,7 +65,7 @@ export const useJVStore = defineStore("jvStore", () => {
 
   const saveJV = async (formData) => {
     try {
-      const response = await api.post("/accounts-payable/jv/save", formData);
+      const response = await api.post(`${baseURL}/save`, formData);
       return response.data;
     } catch (error) {
       console.error("Error saving JV:", error);

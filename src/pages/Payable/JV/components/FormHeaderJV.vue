@@ -88,9 +88,11 @@ const today = () => {
 const bookEntryDateFromJvNo = (jvNo) => {
   const parts = String(jvNo || "").split("-");
 
-  if (parts.length < 2 || !parts[0] || !parts[1]) return "";
+  if (parts.length !== 3) return "";
 
-  return `${parts[1]}/28/${parts[0]}`;
+  const [year, month] = parts;
+
+  return `${month}/28/${year}`;
 };
 
 const syncBookEntryDate = (jvNo) => {
@@ -110,6 +112,8 @@ const syncBookEntryDate = (jvNo) => {
 watch(
   () => formdata.value.jvNo,
   (jvNo) => {
+    if (!jvNo || jvNo.length !== 10) return;
+
     syncBookEntryDate(jvNo);
   }
 );
