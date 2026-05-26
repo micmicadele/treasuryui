@@ -73,6 +73,16 @@ export const useJVStore = defineStore("jvStore", () => {
     }
   };
 
+  // const deleteJv = async (formData) => {
+  //   const response = await api.post(`${baseURL}/delete`, formData);
+  //   return response;
+  // };
+
+  const cancelJV = async (formData) => {
+    const response = await api.post(`${baseURL}/cancel`, formData);
+    return response;
+  };
+
   return {
     fetchAlljvData,
     extractRrf,
@@ -82,5 +92,7 @@ export const useJVStore = defineStore("jvStore", () => {
     takeUpExpense,
     getBranches,
     saveJV,
+    // deleteJv,
+    cancelJV,
   };
 });

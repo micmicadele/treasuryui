@@ -4,8 +4,6 @@ import { useRoute } from "vue-router";
 
 import JVForm from "./JVForm.vue";
 import PageContainer from "src/components/PageContainer.vue";
-import SignatoriesJV from "./components/SignatoriesJV.vue";
-import CardContainer from "src/components/CardContainer.vue";
 
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import { useNotify } from "src/hooks/useNotify";
@@ -16,6 +14,7 @@ const route = useRoute();
 
 const { success, danger, warning, pageLoading } = useNotify();
 const { jv_dashboard_page } = redirect();
+
 const jvStore = useJVStore();
 const jvFormRef = ref(null);
 
@@ -25,12 +24,14 @@ const handleSubmit = async () => {
 
     const payload = jvFormRef.value?.submitJV();
 
+    console.log(JSON.stringify(payload, null, 2));
+
     if (!payload) {
       warning("No JV data found.");
       return;
     }
 
-    if (!payload.entryAccounts.length) {
+    if (!payload.entryAccounts?.length) {
       warning("Please add account entries.");
       return;
     }
@@ -38,6 +39,7 @@ const handleSubmit = async () => {
     const response = await jvStore.saveJV(payload);
 
     success(response.message || "JV saved successfully.");
+
     jv_dashboard_page();
   } catch (error) {
     console.log(error);

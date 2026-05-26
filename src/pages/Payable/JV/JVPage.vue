@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, reactive } from "vue";
+import { onMounted, ref, reactive, watchEffect } from "vue";
 
 import BaseTable from "src/components/Base/BaseTable.vue";
 import PageContainer from "src/components/PageContainer.vue";
@@ -13,15 +13,21 @@ import { redirect } from "./constants/jv-route-names";
 
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
+import { useInitialData } from "../AL/composable/useInitialData";
+import { useRoute } from "vue-router";
+import moment from "moment";
 
 const jvRows = ref([]);
-const filter = ref("");
+const loading = ref(false);
+const { params } = useRoute();
 
 const { success, danger, pageLoading, truncateData, copyText } = useNotify();
+const { branch, filter, rows } = useInitialData();
 const { jv_edit_page, jv_add_page } = redirect();
 const authStore = useAuthStore();
+const currentUser = authStore.getSessionStorage();
 const jvStore = useJVStore();
-const { fetchAlljvData } = jvStore;
+const { fetchAlljvData, cancelJV } = jvStore;
 
 const dialog = reactive({
   show: false,
@@ -32,27 +38,46 @@ const dialog = reactive({
 
 const branches = ref([]);
 
-const handleAction = () => {
-  dialog.show = true;
+const handleCancelJv = async (row) => {
+  loading.value = true;
+  pageLoading(loading.value);
+  try {
+    console.log(row);
+    const response = await cancelJV({ ...row, empid: currentUser?.EmpId });
 
-  dialog.action = () => {
-    const br_details = branches.value.find(
-      (br) => br.value === dialog.selected
-    );
-
-    if (!br_details) {
-      danger("Please select a branch.");
-      return;
-    }
-
-    jv_add_page({
-      jvnum: dialog.jvNo || "",
-      brcode: br_details.value,
-    });
-
-    dialog.show = false;
-  };
+    rows.value = await getJvData(filter);
+    success(response?.data?.message ?? "Successfully deleted.");
+  } catch (e) {
+    console.log(e);
+    warning(e?.response?.data?.message ?? "Failed to cancel.");
+  }
+  loading.value = false;
+  pageLoading(loading.value);
 };
+
+// const handleCancelJv = async (row) => {
+//   loading.value = true;
+
+//   pageLoading(true);
+
+//   try {
+//     const response = await cancelJV({
+//       brcode: row.brcode,
+//       jvnumber: row.jvnumber,
+//     });
+
+//     await getJvData();
+
+//     success(response?.data?.message);
+//   } catch (e) {
+//     console.log(e);
+
+//     danger(e?.response?.data?.message ?? "Failed to cancel.");
+//   } finally {
+//     loading.value = false;
+//     pageLoading(false);
+//   }
+// };
 
 const getJvData = async () => {
   pageLoading(true);
@@ -71,7 +96,19 @@ const getJvData = async () => {
 };
 
 onMounted(async () => {
-  await getJvData();
+  pageLoading(loading.value);
+  branch.value.push({ value: "1234", label: "All Branches" });
+  filter.brcode = params.brcode ?? "1234";
+  filter.datefrom = moment().format("YYYY-MM-DDD");
+  filter.dateto = moment().format("YYYY-MM-DD");
+  rows.value = await getJvData(filter);
+  pageLoading(loading.value);
+});
+
+watchEffect(async () => {
+  if (filter.datefrom != "" && filter.dateto != "") {
+    rows.value = await getJvData(filter);
+  }
 });
 </script>
 
@@ -84,6 +121,10 @@ onMounted(async () => {
             New JV
           </q-tooltip>
         </q-btn>
+        <q-btn-group push class="q-mx-sm">
+          <q-btn push label="POST JV" icon="send"></q-btn>
+          <q-btn push label="UNPOST" icon="dynamic_feed"></q-btn>
+        </q-btn-group>
       </template>
 
       <template #filter>
@@ -146,6 +187,13 @@ onMounted(async () => {
           icon="print"
           tooltip="Print"
           @click="() => success('Print functionality coming soon!')"
+        />
+
+        <BaseButton
+          color="black"
+          icon="cancel"
+          tooltip="cancel"
+          @click="handleCancelJv"
         />
       </template>
     </BaseTable>

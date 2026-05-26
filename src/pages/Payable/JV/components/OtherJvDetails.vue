@@ -193,18 +193,18 @@ onMounted(async () => {
       <q-separator />
 
       <q-card-section>
-        <div class="row q-col-gutter-md items-start">
-          <q-input
-            dense
-            readonly
-            class="col-xs-12 col-sm-12"
-            label="JV No."
-            :model-value="props.formData.jvNo"
-          >
-            <template v-slot:prepend>
-              <q-icon name="numbers" />
-            </template>
-          </q-input>
+        <q-input
+          dense
+          readonly
+          class="q-mb-md"
+          label="JV No."
+          :model-value="props.formData.jvNo"
+        >
+          <template v-slot:prepend>
+            <q-icon name="numbers" />
+          </template>
+        </q-input>
+        <div class="row q-gutter-sm items-center no-wrap">
           <q-select
             outlined
             dense
@@ -303,20 +303,19 @@ onMounted(async () => {
             v-model="temp_val.credit"
             :readonly="!!temp_val.debit"
           />
-          <div class="col-xs-12 col-md-auto flex flex-center">
-            <q-btn
-              dense
-              push
-              color="accent"
-              icon="add"
-              class="q-mt-sm"
-              @click="handleAddEntry"
-            >
-              <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-                Add Item
-              </q-tooltip>
-            </q-btn>
-          </div>
+
+          <q-btn
+            dense
+            push
+            color="accent"
+            icon="add"
+            class="col-auto"
+            @click="handleAddEntry"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Add Item
+            </q-tooltip>
+          </q-btn>
         </div>
 
         <q-table
@@ -390,7 +389,7 @@ onMounted(async () => {
 </template>
 <style scoped>
 .otherdetails-dialog {
-  width: min(1500px, 96vw);
+  width: min(1400px, 96vw);
   max-width: 96vw;
 }
 </style>

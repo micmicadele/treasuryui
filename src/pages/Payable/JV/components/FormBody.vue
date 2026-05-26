@@ -26,13 +26,22 @@ const handleOpenOtherJvDetails = () => {
   otherJvDialog.show = true;
 };
 
+const jvGpc = reactive({
+  show: false,
+  title: "JV GPC",
+});
+
+const handleOpenJvGpc = () => {
+  jvGpc.show = true;
+};
+
 const { formData } = toRefs(props);
 const acctcodes = ref([]);
 const temp_acctcodes = ref([]);
 
 const temp_val = reactive({
-  accountCode: "",
-  accountName: "",
+  acctcode: "",
+  acctname: "",
   debit: "",
   credit: "",
 });
@@ -51,8 +60,8 @@ const getAccountCodes = async () => {
 
 const handleAcctCodeOnChange = (val) => {
   if (!val) {
-    temp_val.accountCode = "";
-    temp_val.accountName = "";
+    temp_val.acctcode = "";
+    temp_val.acctname = "";
     return;
   }
 
@@ -60,8 +69,8 @@ const handleAcctCodeOnChange = (val) => {
 
   if (!selected) return;
 
-  temp_val.accountCode = selected.acctcode;
-  temp_val.accountName = selected.acctname || selected.AccountName || "";
+  temp_val.acctcode = selected.acctcode;
+  temp_val.acctname = selected.acctname || selected.AccountName || "";
 
   temp_val.debit = "";
   temp_val.credit = "";
@@ -71,7 +80,7 @@ const handleAddEntry = () => {
   temp_val.debit = parseFloat(temp_val.debit) || 0;
   temp_val.credit = parseFloat(temp_val.credit) || 0;
 
-  if (!temp_val.accountName) {
+  if (!temp_val.acctname) {
     notify.showNotify("warning", "Please provide a proper account code!");
     return;
   }
@@ -89,8 +98,8 @@ const handleAddEntry = () => {
   rows.value = [
     ...rows.value,
     {
-      accountCode: temp_val.accountCode,
-      accountName: temp_val.accountName,
+      acctcode: temp_val.acctcode,
+      acctname: temp_val.acctname,
       debit: Number(temp_val.debit || 0),
       credit: Number(temp_val.credit || 0),
     },
@@ -103,8 +112,8 @@ const handleDeleteEntry = (row) => {
   rows.value = rows.value.filter(
     (item) =>
       !(
-        item.accountCode === row.accountCode &&
-        item.accountName === row.accountName &&
+        item.acctcode === row.acctcode &&
+        item.acctname === row.acctname &&
         item.debit === row.debit &&
         item.credit === row.credit
       )
@@ -118,13 +127,17 @@ const totals = computed(() => ({
 }));
 
 const clearForm = () => {
-  temp_val.accountCode = "";
-  temp_val.accountName = "";
+  temp_val.acctcode = "";
+  temp_val.acctname = "";
   temp_val.debit = "";
   temp_val.credit = "";
 };
 
 const handleSaveOtherDetails = (entries) => {
+  rows.value = [...rows.value, ...entries];
+};
+
+const handleSaveJvGpcDetails = (entries) => {
   rows.value = [...rows.value, ...entries];
 };
 
@@ -152,11 +165,12 @@ onMounted(async () => {
           dense
           color="primary"
           label="Click here for contract AND UGP related input"
+          @click="handleOpenJvGpc"
         />
       </div>
     </div>
 
-    <div class="row justify-center q-gutter-md">
+    <div class="row q-gutter-md">
       <q-select
         outlined
         use-input
@@ -165,7 +179,7 @@ onMounted(async () => {
         input-debounce="0"
         clearable
         class="col-xs-12 col-md-3"
-        v-model="temp_val.accountCode"
+        v-model="temp_val.acctcode"
         :options="acctcodes"
         option-label="AccountName"
         option-value="acctcode"
@@ -180,7 +194,7 @@ onMounted(async () => {
         readonly
         class="col-xs-12 col-md-3"
         label="Account Name"
-        v-model="temp_val.accountName"
+        v-model="temp_val.acctname"
       />
 
       <q-input
@@ -274,6 +288,11 @@ onMounted(async () => {
       @update:show="otherJvDialog.show = $event"
       @save="handleSaveOtherDetails"
     />
-    <JvGpc />
+    <JvGpc
+      :dialog="jvGpc"
+      :form-data="formData"
+      @update:show="jvGpc.show = $event"
+      @save="handleSaveJvGpcDetails"
+    />
   </CardContainer>
 </template>

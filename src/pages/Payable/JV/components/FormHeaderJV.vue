@@ -307,7 +307,7 @@ onMounted(async () => {
       </q-input>
 
       <div class="col-12 q-px-sm q-pt-sm q-pb-md">
-        <div class="row q-col-gutter-sm items-center">
+        <div class="row q-col-gutter-sm items-center justify-end">
           <div class="col-xs-12 col-sm-auto">
             <q-btn
               class="jv-action-btn full-width"
