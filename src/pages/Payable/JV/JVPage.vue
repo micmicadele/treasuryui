@@ -6,6 +6,7 @@ import PageContainer from "src/components/PageContainer.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import BaseButton from "src/components/Base/BaseButton.vue";
 import TableFilter from "../AL/components/TableFilter.vue";
+import SelectDialog from "./components/SelectDialog.vue";
 
 import { jv_dashboardcolumns } from "./constants/jv-index";
 import { useNotify } from "src/hooks/useNotify";
@@ -31,12 +32,28 @@ const { fetchAlljvData, cancelJV } = jvStore;
 
 const dialog = reactive({
   show: false,
+  title: "Select JV",
   selected: null,
   jvNo: "",
   action: null,
 });
 
 const branches = ref([]);
+
+const handleNewJv = () => {
+  dialog.jvNo = "";
+  dialog.selected = null;
+  dialog.show = true;
+};
+
+const handleSubmitJV = (payload) => {
+  dialog.show = false;
+
+  return jv_add_page({
+    brcode: payload.branch,
+    jvnum: payload.jvNo,
+  });
+};
 
 const handleCancelJv = async (row) => {
   loading.value = true;
@@ -102,6 +119,7 @@ onMounted(async () => {
   filter.datefrom = moment().format("YYYY-MM-DDD");
   filter.dateto = moment().format("YYYY-MM-DD");
   rows.value = await getJvData(filter);
+  branches.value = await authStore.fetchBranchAccess();
   pageLoading(loading.value);
 });
 
@@ -116,7 +134,7 @@ watchEffect(async () => {
   <PageContainer>
     <BaseTable :columns="jv_dashboardcolumns" :rows="jvRows">
       <template v-slot:top>
-        <q-btn push label="New" icon="add" color="primary" @click="jv_add_page">
+        <q-btn push label="New" icon="add" color="primary" @click="handleNewJv">
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             New JV
           </q-tooltip>
@@ -197,5 +215,11 @@ watchEffect(async () => {
         />
       </template>
     </BaseTable>
+
+    <SelectDialog
+      :dialog="dialog"
+      :options="branches"
+      @submit-jv="handleSubmitJV"
+    />
   </PageContainer>
 </template>
