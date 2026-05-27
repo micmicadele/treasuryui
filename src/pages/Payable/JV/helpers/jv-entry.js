@@ -5,24 +5,14 @@ export const money = (value) =>
   Number(value || 0).toLocaleString(undefined, { minimumFractionDigits: 2 });
 
 export const normalizeJvEntry = (row = {}, index = 0, fallbackPrefix = "jv") => {
-  const debit = Number(firstValue(row.debit, row.amounts?.debit, row.Debit, 0));
-  const credit = Number(firstValue(row.credit, row.amounts?.credit, row.Credit, 0));
+  const debit = Number(firstValue(row.debit, row.amounts?.debit, 0));
+  const credit = Number(firstValue(row.credit, row.amounts?.credit, 0));
 
   return {
     ...row,
     id: firstValue(row.id, row.recno, `${fallbackPrefix}-${index}`),
-    accountCode: firstValue(
-      row.accountCode,
-      row.account?.code,
-      row.acctcode,
-      row.AccountCode
-    ),
-    accountName: firstValue(
-      row.accountName,
-      row.account?.name,
-      row.acctname,
-      row.AccountName
-    ),
+    acctcode: firstValue(row.acctcode),
+    acctname: firstValue(row.acctname),
     debit,
     credit,
     formattedDebit:

@@ -1,10 +1,6 @@
 <script setup>
-import { onMounted, ref, toRefs, watch, reactive } from "vue";
+import { onMounted, ref, toRefs, watch } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
-import SelectDialog from "./SelectDialog.vue";
-import useAuthStore from "src/stores/auth-user/auth-store";
-
-const authStore = useAuthStore();
 
 const emit = defineEmits([
   "extract-rrf",
@@ -47,31 +43,6 @@ const props = defineProps({
     default: false,
   },
 });
-
-const selectDialog = reactive({
-  show: true,
-  title: "Select JV",
-  jvNo: "",
-  selected: null,
-});
-
-const selectOptions = reactive({
-  options: [],
-});
-
-const handleSubmitJV = (payload) => {
-  const selectedBranch = selectOptions.options.find(
-    (item) => item.value === payload.branch
-  );
-
-  formdata.value.jvNo = payload.jvNo;
-
-  formdata.value.branch = selectedBranch ? selectedBranch.label : "";
-
-  selectDialog.selected = payload.branch;
-
-  selectDialog.show = false;
-};
 
 const { formdata } = toRefs(props);
 const lastAutoBookEntryDate = ref("");
@@ -125,18 +96,10 @@ onMounted(async () => {
 
   syncBookEntryDate(formdata.value.jvNo);
 
-  const branches = await authStore.fetchBranchAccess();
-
-  selectOptions.options = branches || [];
 });
 </script>
 
 <template>
-  <SelectDialog
-    :dialog="selectDialog"
-    :options="selectOptions.options"
-    @submit-jv="handleSubmitJV"
-  />
   <CardContainer title="JOURNAL VOUCHER ENTRY FORM - NEW RECORD">
     <div class="row q-pt-sm">
       <q-input
