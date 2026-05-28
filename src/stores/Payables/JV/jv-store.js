@@ -12,7 +12,7 @@ export const useJVStore = defineStore("jvStore", () => {
         params: formdata,
       });
 
-      if (data.length <= 0) return [];
+      if (!Array.isArray(data) || data.length <= 0) return [];
 
       return data.map((info) => {
         return {
@@ -20,6 +20,8 @@ export const useJVStore = defineStore("jvStore", () => {
           brcode: info.brcode,
           jvdate: info.jvdate,
           particulars: info.particulars,
+          posted: info.posted,
+          cancelled: info.cancelled,
           branchLocation: info.branchLocation,
         };
       });
@@ -79,7 +81,10 @@ export const useJVStore = defineStore("jvStore", () => {
   // };
 
   const cancelJV = async (formData) => {
-    const response = await api.post(`${baseURL}/cancel`, formData);
+    const response = await api.post(
+      `${baseURL}/cancel/${formData.jvnumber}`,
+      formData
+    );
     return response;
   };
 

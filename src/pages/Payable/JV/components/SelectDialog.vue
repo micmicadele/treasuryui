@@ -1,10 +1,13 @@
 <script setup>
 import { toRefs, reactive, ref, watch } from "vue";
+import { useQuasar } from "quasar";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import { useNotify } from "src/hooks/useNotify";
 
 const emit = defineEmits(["submit-jv"]);
-const { danger, warning } = useNotify();
+const $q = useQuasar();
+const { warning } = useNotify();
+const jvNumberInput = ref(null);
 
 const props = defineProps({
   dialog: {
@@ -26,28 +29,92 @@ const props = defineProps({
   },
 });
 
-// jv NUMBER VALIDATION
-const validateJvMonth = (jvNo) => {
-  const match = String(jvNo || "").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+const focusJvNumber = () => {
+  jvNumberInput.value?.focus?.();
+};
 
-  if (!match) {
-    warning("JV No. format must be YYYY-MM-DD");
-    return false;
+const failJvNumber = (message) => {
+  warning(message);
+  focusJvNumber();
+
+  return false;
+};
+
+const confirmReservedSeries = () =>
+  new Promise((resolve) => {
+    $q.dialog({
+      title: "Reserved JV Number",
+      message:
+        "Please be informed that you will be using a reserved JV number.\n\nNote: You will not be required by the system to enter input/wtax mandatory information.\n\nDo you wish to continue?",
+      cancel: true,
+      persistent: true,
+    })
+      .onOk(() => resolve(true))
+      .onCancel(() => resolve(false))
+      .onDismiss(() => resolve(false));
+  });
+
+// JV number format: YYYY-MM-SERIES
+const validateJvNumber = async (jvNo) => {
+  const arrjvno = String(jvNo || "").split("-");
+
+  if (arrjvno.length !== 3) {
+    return failJvNumber("JV No. format must be YYYY-MM-SERIES");
   }
 
-  const [, year, month] = match;
+  const [year, month, series] = arrjvno;
+  const yearNumber = parseInt(year, 10);
+  const monthNumber = parseInt(month, 10);
+  const seriesNumber = parseInt(series, 10);
 
-  const today = new Date();
+  if (yearNumber < 2000 || yearNumber > 2100) {
+    return failJvNumber(`Invalid JV number [YEAR]! ${year}`);
+  }
 
-  const currentYear = today.getFullYear();
-  const currentMonth = String(today.getMonth() + 1).padStart(2, "0");
+  if (month.length !== 2) {
+    return failJvNumber("Invalid JV number [MONTH]!");
+  }
 
-  if (Number(year) !== currentYear || month !== currentMonth) {
-    warning("JV No. month must match current month");
-    return false;
+  if (monthNumber <= 0 || monthNumber > 12) {
+    return failJvNumber("Invalid JV number [MONTH]!");
+  }
+
+  if (series.length < 2) {
+    return failJvNumber("Invalid JV number [SERIES]!");
+  }
+
+  if (seriesNumber <= 0 || seriesNumber > 1000) {
+    return failJvNumber("Invalid JV number [SERIES]!");
+  }
+
+  if ([6, 40, 99].includes(seriesNumber)) {
+    const confirmed = await confirmReservedSeries();
+
+    if (!confirmed) {
+      dialog.value.jvNo = "";
+      focusJvNumber();
+
+      return false;
+    }
   }
 
   return true;
+};
+
+const handleOkay = async () => {
+  if (!dialog.value.selected) {
+    warning("Please select a branch.");
+    return false;
+  }
+
+  const valid = await validateJvNumber(dialog.value.jvNo);
+
+  if (!valid) return;
+
+  emit("submit-jv", {
+    jvNo: dialog.value.jvNo,
+    branch: dialog.value.selected,
+  });
 };
 
 const { dialog, options } = toRefs(props);
@@ -117,6 +184,8 @@ watch(
 
         <div class="row q-mt-sm">
           <q-input
+            ref="jvNumberInput"
+            id="jvnumber"
             outlined
             class="col-12"
             label="JV No."
@@ -156,16 +225,7 @@ watch(
             flat
             label="Okay"
             color="primary"
-            @click="
-              () => {
-                if (!validateJvMonth(dialog.jvNo)) return;
-
-                emit('submit-jv', {
-                  jvNo: dialog.jvNo,
-                  branch: dialog.selected,
-                });
-              }
-            "
+            @click="handleOkay"
           />
         </q-card-actions>
       </div>
