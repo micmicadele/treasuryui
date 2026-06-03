@@ -4,8 +4,7 @@ import { onMounted, ref, reactive, watch } from "vue";
 import PageContainer from "src/components/PageContainer.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import BaseButton from "src/components/Base/BaseButton.vue";
-import TableFilter from "../AL/components/TableFilter.vue";
-import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
+import SelectDialog from "./components/SelectDialog.vue";
 
 import { jv_dashboardcolumns } from "./constants/jv-index";
 import { useNotify } from "src/hooks/useNotify";
@@ -22,14 +21,13 @@ const loading = ref(false);
 const tableFilter = ref("");
 const { params } = useRoute();
 
-const { success, danger, warning, pageLoading, truncateData, copyText } =
-  useNotify();
-const { branch, filter, rows } = useInitialData();
+const { success, danger, pageLoading, truncateData, copyText } = useNotify();
+const { branch, filter } = useInitialData();
 const { jv_edit_page, jv_add_page } = redirect();
 const authStore = useAuthStore();
 const currentUser = authStore.getSessionStorage();
 const jvStore = useJVStore();
-const { fetchAlljvData, cancelJV, postJV, unpostJV } = jvStore;
+const { fetchAlljvData, cancelJV } = jvStore;
 
 const dialog = reactive({
   show: false,
@@ -37,8 +35,6 @@ const dialog = reactive({
   selected: null,
   jvNo: "",
   action: null,
-  title: "",
-  icon: "",
 });
 
 const branches = ref([]);
@@ -68,149 +64,65 @@ const handleSubmitJV = (payload) => {
   });
 };
 
-// post jv here
-const openPostDialog = (row) => {
-  dialog.show = true;
-  dialog.selected = row;
-  dialog.jvNo = row.jvnumber;
+const handleCancelJv = async (row) => {
+  loading.value = true;
+  pageLoading(loading.value);
+  try {
+    console.log(row);
+    const response = await cancelJV({ ...row, empid: currentUser?.EmpId });
 
-  dialog.title = `Are you sure you want to post JV# <b>${row.jvnumber}</b>?`;
-  dialog.icon = "send";
-
-  dialog.action = async () => {
-    loading.value = true;
-    pageLoading(true);
-
-    try {
-      const response = await postJV({
-        brcode: row.brcode,
-        jvnumber: row.jvnumber,
-      });
-
-      await getJvData();
-
-      success(response?.data?.message ?? "JV posted successfully.");
-    } catch (e) {
-      console.log(e);
-
-      danger(e?.response?.data?.message ?? "Failed to post JV.");
-    } finally {
-      loading.value = false;
-      pageLoading(false);
-    }
-  };
+    await getJvData();
+    success(response?.data?.message ?? "Successfully deleted.");
+  } catch (e) {
+    console.log(e);
+    danger(e?.response?.data?.message ?? "Failed to cancel.");
+  }
+  loading.value = false;
+  pageLoading(loading.value);
 };
 
-//unpost jv here
-const openUnpostDialog = (row) => {
-  dialog.show = true;
-  dialog.selected = row;
-  dialog.jvNo = row.jvnumber;
-
-  dialog.title = `Are you sure you want to unpost JV# <b>${row.jvnumber}</b>`;
-  dialog.icon = "dynamic_feed";
-
-  dialog.action = async () => {
-    loading.value = true;
-    pageLoading(true);
-
-    try {
-      const response = await unpostJV({
-        brcode: row.brcode,
-        jvnumber: row.jvnumber,
-        cutoffdate: row.cutoffdate,
-      });
-
-      await getJvData();
-
-      success(response?.data?.message ?? "JV unposted successfully.");
-    } catch (e) {
-      console.log(e);
-
-      danger(e?.response?.data?.message ?? "Failed to unpost JV.");
-    } finally {
-      loading.value = false;
-      pageLoading(false);
-    }
-  };
-};
-
-// cancel jv
-const handleCancelJv = (row) => {
-  dialog.show = true;
-  dialog.selected = row;
-  dialog.jvNo = row.jvnumber;
-
-  dialog.title = `Are you sure you want to cancel JV# <b>${row.jvnumber}</b>?`;
-  dialog.icon = "cancel";
-
-  dialog.action = async () => {
-    loading.value = true;
-    pageLoading(true);
-
-    try {
-      const response = await cancelJV({
-        brcode: row.brcode,
-        jvnumber: row.jvnumber,
-        empid: currentUser?.EmpId,
-      });
-
-      await getJvData();
-
-      success(response?.data?.message ?? "JV cancelled successfully.");
-    } catch (e) {
-      console.log(e);
-
-      danger(e?.response?.data?.message ?? "Failed to cancel JV.");
-    } finally {
-      loading.value = false;
-      pageLoading(false);
-    }
-  };
-};
-
-// delete function soon, will ask it first
-// const handleDeleteJv = async (row) => {
+// const handleCancelJv = async (row) => {
 //   loading.value = true;
-//   pageLoading(loading.value);
-//   try {
-//     console.log(row);
-//     const response = await cancelJV({ ...row, empid: currentUser?.EmpId });
 
-//     rows.value = await getJvData(filter);
-//     success(response?.data?.message ?? "Successfully deleted.");
+//   pageLoading(true);
+
+//   try {
+//     const response = await cancelJV({
+//       brcode: row.brcode,
+//       jvnumber: row.jvnumber,
+//     });
+
+//     await getJvData();
+
+//     success(response?.data?.message);
 //   } catch (e) {
 //     console.log(e);
-//     warning(e?.response?.data?.message ?? "Failed to cancel.");
+
+//     danger(e?.response?.data?.message ?? "Failed to cancel.");
+//   } finally {
+//     loading.value = false;
+//     pageLoading(false);
 //   }
-//   loading.value = false;
-//   pageLoading(loading.value);
 // };
 
 const getJvData = async () => {
-  try {
-    console.log("currentUser", currentUser);
-    console.log("EmpId", currentUser?.EmpId);
+  pageLoading(true);
 
-    const params = {
-      empid: currentUser?.EmpId,
-      brcode: filter.brcode === "1234" ? "" : filter.brcode,
+  try {
+    const data = await fetchAlljvData({
+      brcode: filter.brcode,
+      empid: filter.empid,
       fromDate: filter.datefrom,
       toDate: filter.dateto,
-    };
-
-    console.log("Sending params:", params);
-
-    const data = await fetchAlljvData(params);
-
-    console.log("Returned data:", data);
+    });
 
     jvRows.value = data;
-
-    return data;
   } catch (error) {
     console.log(error);
-    return [];
+
+    danger("Failed to fetch Journal Voucher data!");
+  } finally {
+    pageLoading(false);
   }
 };
 
@@ -273,23 +185,97 @@ watch(
             New JV
           </q-tooltip>
         </q-btn>
-      </template>
-
-      <template #filter>
+        <q-btn-group push class="q-mx-sm">
+          <q-btn push label="POST JV" icon="send"></q-btn>
+          <q-btn push label="UNPOST" icon="dynamic_feed"></q-btn>
+        </q-btn-group>
+        <q-space />
+        <q-input
+          dense
+          class="q-mr-sm"
+          debounce="300"
+          v-model="tableFilter"
+          placeholder="Search"
+        >
+          <template v-slot:append>
+            <q-icon name="search" />
+          </template>
+        </q-input>
         <BaseTableFilter>
-          <TableFilter :branch="branch" :filter="filter" />
+          <q-card style="min-width: 250px">
+            <q-card-section class="q-gutter-sm">
+              <q-select
+                dense
+                outlined
+                use-input
+                hide-selected
+                fill-input
+                input-debounce="0"
+                clearable
+                v-model="filter.brcode"
+                :options="branchOptions"
+                option-label="label"
+                @filter="filterFn"
+                option-value="value"
+                emit-value
+                map-options
+                label="Select Branch"
+                :null-value="null"
+              />
+              <q-input
+                clearable
+                dense
+                outlined
+                v-model="filter.datefrom"
+                mask="####-##-##"
+                label="JV Date From"
+              >
+                <template v-slot:append>
+                  <q-icon name="event" class="cursor-pointer">
+                    <q-popup-proxy
+                      transition-show="scale"
+                      transition-hide="scale"
+                    >
+                      <q-date v-model="filter.datefrom" mask="YYYY-MM-DD" />
+                    </q-popup-proxy>
+                  </q-icon>
+                </template>
+              </q-input>
+
+              <q-input
+                clearable
+                dense
+                outlined
+                v-model="filter.dateto"
+                mask="####-##-##"
+                label="JV Date To"
+              >
+                <template v-slot:append>
+                  <q-icon name="event" class="cursor-pointer">
+                    <q-popup-proxy
+                      transition-show="scale"
+                      transition-hide="scale"
+                    >
+                      <q-date v-model="filter.dateto" mask="YYYY-MM-DD" />
+                    </q-popup-proxy>
+                  </q-icon>
+                </template>
+              </q-input>
+            </q-card-section>
+          </q-card>
         </BaseTableFilter>
       </template>
+
       <template v-slot:body-cell-posted="props">
         <q-td :props="props" class="text-center">
           <q-chip
             dense
             size="12px"
-            :color="props.row.posted === 1 ? 'green' : 'grey'"
+            :color="Number(props.row.posted) === 1 ? 'green' : 'orange'"
             text-color="white"
             class="text-uppercase q-px-sm q-py-xs"
           >
-            {{ props.row.posted === 1 ? "Posted" : "Pending" }}
+            {{ Number(props.row.posted) === 1 ? "Posted" : "Pending" }}
           </q-chip>
         </q-td>
       </template>
@@ -321,43 +307,29 @@ watch(
         </q-td>
       </template>
 
-      <template #action="{ row }">
-        <BaseButton
-          color="black"
-          icon="edit"
-          tooltip="Edit"
-          :disable="row.posted == 1"
-          @click="jv_edit_page(row.jvnumber)"
-        />
+      <template v-slot:body-cell-action="props">
+        <q-td :props="props">
+          <BaseButton
+            color="black"
+            icon="edit"
+            tooltip="Edit"
+            @click="jv_edit_page(props.row.jvnumber)"
+          />
 
-        <BaseButton
-          color="black"
-          icon="print"
-          tooltip="Print"
-          @click="() => success('Print functionality coming soon!')"
-        />
+          <BaseButton
+            color="black"
+            icon="print"
+            tooltip="Print"
+            @click="() => success('Print functionality coming soon!')"
+          />
 
-        <BaseButton
-          color="black"
-          icon="send"
-          tooltip="Post JV"
-          :disable="Number(row.posted) === 1"
-          @click="openPostDialog(row)"
-        />
-
-        <BaseButton
-          color="black"
-          icon="dynamic_feed"
-          tooltip="Unpost JV"
-          @click="openUnpostDialog(row)"
-        />
-
-        <BaseButton
-          color="black"
-          icon="cancel"
-          tooltip="Cancel JV"
-          @click="handleCancelJv(row)"
-        />
+          <BaseButton
+            color="black"
+            icon="cancel"
+            tooltip="cancel"
+            @click="handleCancelJv(props.row)"
+          />
+        </q-td>
       </template>
     </q-table>
 
@@ -367,5 +339,4 @@ watch(
       @submit-jv="handleSubmitJV"
     />
   </PageContainer>
-  <ConfirmationDialog :dialog="dialog" />
 </template>
