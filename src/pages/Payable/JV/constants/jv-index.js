@@ -43,7 +43,8 @@ export const jv_dashboardcolumns = [
     required: true,
     label: "Posted",
     field: "posted",
-    align: "left",
+    align: /** @type {"left"} */ ("left"),
+    format: (val) => (val == 1 ? "POSTED" : "PENDING"),
     sortable: true,
   },
   {
