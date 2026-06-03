@@ -49,6 +49,7 @@ const formData = reactive({
   supplier: "",
   dvNumber: "",
   branch: props.brcode,
+  branchLocation: "",
   amount: "0",
   bank: "",
   checkNo: "",

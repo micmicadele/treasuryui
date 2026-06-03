@@ -1,7 +1,6 @@
 <script setup>
-import { onMounted, ref, reactive, watchEffect } from "vue";
+import { onMounted, ref, reactive, watch } from "vue";
 
-import BaseTable from "src/components/Base/BaseTable.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import BaseButton from "src/components/Base/BaseButton.vue";
@@ -20,6 +19,7 @@ import moment from "moment";
 
 const jvRows = ref([]);
 const loading = ref(false);
+const tableFilter = ref("");
 const { params } = useRoute();
 
 const { success, danger, warning, pageLoading, truncateData, copyText } =
@@ -33,6 +33,7 @@ const { fetchAlljvData, cancelJV, postJV, unpostJV } = jvStore;
 
 const dialog = reactive({
   show: false,
+  title: "Select JV",
   selected: null,
   jvNo: "",
   action: null,
@@ -41,6 +42,31 @@ const dialog = reactive({
 });
 
 const branches = ref([]);
+const branchOptions = ref([]);
+
+const filterFn = (val, update) => {
+  update(() => {
+    const needle = val.toLocaleLowerCase();
+    branchOptions.value = branch.value.filter((item) =>
+      item.label.toLocaleLowerCase().includes(needle)
+    );
+  });
+};
+
+const handleNewJv = () => {
+  dialog.jvNo = "";
+  dialog.selected = null;
+  dialog.show = true;
+};
+
+const handleSubmitJV = (payload) => {
+  dialog.show = false;
+
+  return jv_add_page({
+    brcode: payload.branch,
+    jvnum: payload.jvNo,
+  });
+};
 
 // post jv here
 const openPostDialog = (row) => {
@@ -189,27 +215,60 @@ const getJvData = async () => {
 };
 
 onMounted(async () => {
-  pageLoading(true);
-  branch.value.push({ value: "1234", label: "All Branches" });
-  filter.brcode = params.brcode ?? "1234";
-  filter.datefrom = moment().format("YYYY-MM-DD");
+  pageLoading(loading.value);
+  filter.brcode = params.brcode ?? null;
+  filter.datefrom = moment().format("YYYY-MM-01");
   filter.dateto = moment().format("YYYY-MM-DD");
+  branchOptions.value = branch.value;
   await getJvData();
-  pageLoading(false);
+  branches.value = await authStore.fetchBranchAccess();
+  pageLoading(loading.value);
 });
 
-watchEffect(async () => {
-  if (filter.datefrom && filter.dateto) {
+watch(
+  () => [filter.brcode, filter.datefrom, filter.dateto],
+  async ([, newFrom, newTo]) => {
+    if (newFrom) {
+      if (!newTo || moment(newTo).isBefore(moment(newFrom))) {
+        filter.dateto = newFrom;
+        return;
+      }
+    }
+
+    if (newTo) {
+      if (!newFrom || moment(newFrom).isAfter(moment(newTo))) {
+        filter.datefrom = newTo;
+        return;
+      }
+    }
+
     await getJvData();
   }
-});
+);
+
+watch(
+  branch,
+  (newBranches) => {
+    branchOptions.value = newBranches;
+  },
+  { deep: true }
+);
 </script>
 
 <template>
   <PageContainer>
-    <BaseTable :columns="jv_dashboardcolumns" :rows="jvRows">
+    <q-table
+      :dense="$q.screen.lt.md"
+      :columns="jv_dashboardcolumns"
+      :rows="jvRows"
+      :filter="tableFilter"
+      :loading="loading"
+      :rows-per-page-options="[10, 20, 30, 40, 50]"
+      row-key="jvnumber"
+      no-data-label="No Records available."
+    >
       <template v-slot:top>
-        <q-btn push label="New" icon="add" color="primary" @click="jv_add_page">
+        <q-btn push label="New" icon="add" color="primary" @click="handleNewJv">
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             New JV
           </q-tooltip>
@@ -300,7 +359,13 @@ watchEffect(async () => {
           @click="handleCancelJv(row)"
         />
       </template>
-    </BaseTable>
+    </q-table>
+
+    <SelectDialog
+      :dialog="dialog"
+      :options="branches"
+      @submit-jv="handleSubmitJV"
+    />
   </PageContainer>
   <ConfirmationDialog :dialog="dialog" />
 </template>

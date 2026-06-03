@@ -82,15 +82,15 @@ const isOpen = computed({
 
 const columns = [
   {
-    name: "accountCode",
+    name: "acctcode",
     label: "Account Code",
-    field: "accountCode",
+    field: "acctcode",
     align: "left",
   },
   {
-    name: "accountName",
+    name: "acctname",
     label: "Account Name",
-    field: "accountName",
+    field: "acctname",
     align: "left",
   },
   { name: "debit", label: "Debit", field: "formattedDebit", align: "right" },
