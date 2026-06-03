@@ -13,7 +13,7 @@ const { dialog } = toRefs(props);
     <q-card>
       <q-card-section class="row items-center">
         <q-avatar :icon="dialog.icon" color="primary" text-color="white" />
-        <span class="q-ml-sm" v-html="dialog.title"></span>
+        <span class="q-ml-sm">{{ dialog.title }}</span>
       </q-card-section>
 
       <q-card-actions align="right">

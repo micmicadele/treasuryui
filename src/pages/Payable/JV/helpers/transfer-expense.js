@@ -19,10 +19,10 @@ export const moneyValue = (value) => Number(Number(value || 0).toFixed(2));
 
 export const transferRecno = (number) => `transfer-detail-${number}`;
 
-const visibleTransferEntry = (recno, acctcode, acctname) => ({
+const visibleTransferEntry = (recno, accountCode, accountName) => ({
   id: transferRecno(recno),
-  acctcode,
-  acctname,
+  accountCode,
+  accountName,
   debit: "",
   credit: "",
 });
@@ -30,7 +30,7 @@ const visibleTransferEntry = (recno, acctcode, acctname) => ({
 const LOCAL_TRANSFER_ENTRY_DEFINITIONS = [
   [1, "100 900-01", "ADVANCES TO EGMPC MAIN"],
   [2, "900 000", "HEAD OFFICE EXPENSE"],
-  [3, "1000 000", "EXECUTIVE EXPENSE"],
+  [3, "1000 000", "CONFIDENTIAL EXPENSE"],
   [4, "1100 000", "CENTRAL DEPARTMENT EXPENSE"],
 ];
 
@@ -43,7 +43,7 @@ const HO_TRANSFER_ENTRY_DEFINITIONS = [
   [13, "905 100", "MANAGEMENT INFORMATION SYSTEM DEPARTMENT"],
   [14, "906 100", "OFFICE OF THE PRESIDENT"],
   [15, "907 100", "CREMATORY BRANCH 907"],
-  [16, "1000 000", "EXECUTIVE EXPENSES"],
+  [16, "1000 000", "CONFIDENTIAL EXPENSES"],
   [17, "1100 000", "CENTRAL DEPARTMENT EXPENSES"],
 ];
 
@@ -52,8 +52,8 @@ const transferExpenseTemplateEntries = (branch) => {
     ? HO_TRANSFER_ENTRY_DEFINITIONS
     : LOCAL_TRANSFER_ENTRY_DEFINITIONS;
 
-  return definitions.map(([recno, acctcode, acctname]) =>
-    visibleTransferEntry(recno, acctcode, acctname)
+  return definitions.map(([recno, accountCode, accountName]) =>
+    visibleTransferEntry(recno, accountCode, accountName)
   );
 };
 
@@ -82,8 +82,8 @@ const distributeTransferShare = ({ branch, jvNo, expense, netAmount }) => {
         source: branch,
         brcode,
         jvnumber: jvNo,
-        acctcode: expense.acctcode,
-        acctname: expense.acctname,
+        acctcode: expense.accountCode,
+        acctname: expense.accountName,
         debit: debit.toFixed(2),
         credit: credit.toFixed(2),
       };
@@ -95,8 +95,8 @@ const distributeTransferShare = ({ branch, jvNo, expense, netAmount }) => {
       source: branch,
       brcode: "011",
       jvnumber: jvNo,
-      acctcode: expense.acctcode,
-      acctname: expense.acctname,
+      acctcode: expense.accountCode,
+      acctname: expense.accountName,
       debit: netAmount,
       credit: 0,
     },
@@ -123,12 +123,12 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
   };
 
   expenses.forEach((expense, index) => {
-    const acctcode = String(expense.acctcode || "");
+    const accountCode = String(expense.accountCode || "");
     const debit = Number(expense.debit || 0);
     const credit = Number(expense.credit || 0);
     const netAmount = debit - credit;
-    const department = acctcode.substring(0, 3);
-    const group = acctcode.substring(0, 4);
+    const department = accountCode.substring(0, 3);
+    const group = accountCode.substring(0, 4);
 
     if (department === "901") totals.total91 += netAmount;
     else if (department === "902") totals.total92 += netAmount;
@@ -141,9 +141,9 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
     else if (group === "1100") totals.total11x += netAmount;
     else return;
 
-    if (acctcode.substring(0, 2) === "90") totals.total9 += netAmount;
-    if (acctcode.substring(0, 2) === "10") totals.total10 += netAmount;
-    if (acctcode.substring(0, 2) === "11") totals.total11 += netAmount;
+    if (accountCode.substring(0, 2) === "90") totals.total9 += netAmount;
+    if (accountCode.substring(0, 2) === "10") totals.total10 += netAmount;
+    if (accountCode.substring(0, 2) === "11") totals.total11 += netAmount;
 
     shareArray.push(
       ...distributeTransferShare({ branch, jvNo, expense, netAmount })
@@ -151,8 +151,8 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
 
     details.push({
       id: transferRecno(index + 1),
-      acctcode: expense.acctcode,
-      acctname: expense.acctname,
+      accountCode: expense.accountCode,
+      accountName: expense.accountName,
       taxpayer: "",
       tin: "",
       particulars: "",
