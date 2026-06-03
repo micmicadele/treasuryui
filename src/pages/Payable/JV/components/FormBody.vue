@@ -201,7 +201,7 @@ onMounted(async () => {
     <q-table
       :dense="$q.screen.lt.md"
       :rows="rows"
-      :columns="columns"
+      :columns="entryColumns"
       row-key="id"
       class="q-mt-md q-mb-xl"
       flat

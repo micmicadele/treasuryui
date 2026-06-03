@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref, reactive } from "vue";
+import { computed, onMounted, ref, reactive, watch } from "vue";
 
 import BaseTable from "src/components/Base/BaseTable.vue";
 import PageContainer from "src/components/PageContainer.vue";
@@ -13,17 +13,29 @@ import { redirect } from "./constants/jv-route-names";
 
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
+import moment from "moment/moment";
 
+const currentDate = moment().format("YYYY-MM-01");
+const endofMonthDate = moment().format("YYYY-MM-DD");
 const jvRows = ref([]);
-const filter = ref("");
+const loading = ref(false);
 
 const { success, danger, pageLoading, truncateData, copyText } = useNotify();
-const { branch, filter } = useInitialData();
 const { jv_edit_page, jv_add_page } = redirect();
 
 const authStore = useAuthStore();
+const currentUser = authStore.getSessionStorage();
 const jvStore = useJVStore();
 const { fetchAlljvData, cancelJV } = jvStore;
+const { fetchLibrary } = useLibrariesStore();
+
+const filter = reactive({
+  empid: currentUser?.EmpId,
+  brcode: null,
+  datefrom: currentDate,
+  dateto: endofMonthDate,
+});
 
 const dialog = reactive({
   show: false,
@@ -33,16 +45,58 @@ const dialog = reactive({
   action: null,
 });
 
-const branches = ref([]);
 const branchOptions = ref([]);
+const branchSearch = ref("");
+
+const filteredBranchOptions = computed(() => {
+  const needle = branchSearch.value.toLocaleLowerCase();
+
+  if (!needle) return branchOptions.value;
+
+  return branchOptions.value.filter(
+    (item) =>
+      item.branch_location.toLocaleLowerCase().includes(needle) ||
+      item.branch_code.toLocaleLowerCase().includes(needle)
+  );
+});
+
+const dialogBranchOptions = computed(() =>
+  branchOptions.value.map((branch) => ({
+    label: branch.branch_location,
+    value: branch.branch_code,
+  }))
+);
 
 const filterFn = (val, update) => {
   update(() => {
-    const needle = val.toLocaleLowerCase();
-    branchOptions.value = branch.value.filter((item) =>
-      item.label.toLocaleLowerCase().includes(needle)
-    );
+    branchSearch.value = val;
   });
+};
+
+const normalizeBrcode = (value) =>
+  String(value?.branch_code ?? value?.brcode ?? value ?? "").trim();
+
+const normalizeDate = (value) =>
+  moment(value).isValid() ? moment(value).format("YYYY-MM-DD") : "";
+
+const isWithinSelectedDateRange = (value, fromDate, toDate) => {
+  const rowDate = normalizeDate(value);
+
+  if (!rowDate || !fromDate || !toDate) return true;
+
+  return moment(rowDate).isBetween(fromDate, toDate, "day", "[]");
+};
+
+const getDetails = async () => {
+  try {
+    const response = await fetchLibrary({}, "branches");
+    const branches = response?.data ?? [];
+
+    branchOptions.value = branches;
+  } catch (error) {
+    console.log(error);
+    branchOptions.value = [];
+  }
 };
 
 const handleNewJv = () => {
@@ -102,41 +156,82 @@ const handleCancelJv = async (row) => {
 // };
 
 const getJvData = async () => {
+  loading.value = true;
   pageLoading(true);
 
   try {
+    const brcode = normalizeBrcode(filter.brcode);
+    const fromDate = normalizeDate(filter.datefrom);
+    const toDate = normalizeDate(filter.dateto);
     const data = await fetchAlljvData({
-      brcode: filter.brcode,
+      brcode: brcode || null,
       empid: filter.empid,
-      fromDate: filter.datefrom,
-      toDate: filter.dateto,
+      fromDate,
+      toDate,
     });
 
-    jvRows.value = data;
+    jvRows.value = data.filter((row) => {
+      const matchesBranch = brcode ? normalizeBrcode(row.brcode) === brcode : true;
+      const matchesDate = isWithinSelectedDateRange(row.jvdate, fromDate, toDate);
+
+      return matchesBranch && matchesDate;
+    });
   } catch (error) {
     console.log(error);
 
     danger("Failed to fetch Journal Voucher data!");
   } finally {
+    loading.value = false;
     pageLoading(false);
   }
 };
 
 onMounted(async () => {
+  await getDetails();
   await getJvData();
 });
+
+watch(
+  () => [filter.datefrom, filter.dateto],
+  ([newFrom, newTo]) => {
+    if (newFrom) {
+      if (!newTo) {
+        filter.dateto = newFrom;
+      } else if (moment(newTo).isBefore(moment(newFrom))) {
+        filter.dateto = newFrom;
+      }
+    }
+
+    if (newTo) {
+      if (!newFrom) {
+        filter.datefrom = newTo;
+      } else if (moment(newFrom).isAfter(moment(newTo))) {
+        filter.datefrom = newTo;
+      }
+    }
+  }
+);
+
+watch(
+  () => [filter.brcode, filter.datefrom, filter.dateto],
+  async () => {
+    if (!filter.datefrom || !filter.dateto) return;
+
+    await getJvData();
+  }
+);
 </script>
 
 <template>
   <PageContainer>
-    <BaseTable :columns="jv_dashboardcolumns" :rows="jvRows">
+    <BaseTable :columns="jv_dashboardcolumns" :rows="jvRows" :loading="loading">
       <template v-slot:top>
         <q-btn
           push
           label="New"
           icon="add"
           color="primary"
-          @click="handleAction"
+          @click="handleNewJv"
         >
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             New JV
@@ -146,18 +241,9 @@ onMounted(async () => {
           <q-btn push label="POST JV" icon="send"></q-btn>
           <q-btn push label="UNPOST" icon="dynamic_feed"></q-btn>
         </q-btn-group>
-        <q-space />
-        <q-input
-          dense
-          class="q-mr-sm"
-          debounce="300"
-          v-model="tableFilter"
-          placeholder="Search"
-        >
-          <template v-slot:append>
-            <q-icon name="search" />
-          </template>
-        </q-input>
+      </template>
+
+      <template #filter>
         <BaseTableFilter>
           <q-card style="min-width: 250px">
             <q-card-section class="q-gutter-sm">
@@ -170,10 +256,10 @@ onMounted(async () => {
                 input-debounce="0"
                 clearable
                 v-model="filter.brcode"
-                :options="branchOptions"
-                option-label="label"
+                :options="filteredBranchOptions"
+                option-label="branch_location"
                 @filter="filterFn"
-                option-value="value"
+                option-value="branch_code"
                 emit-value
                 map-options
                 label="Select Branch"
@@ -223,18 +309,16 @@ onMounted(async () => {
         </BaseTableFilter>
       </template>
 
-      <template v-slot:body-cell-posted="props">
-        <q-td :props="props" class="text-center">
-          <q-chip
-            dense
-            size="12px"
-            :color="Number(props.row.posted) === 1 ? 'green' : 'orange'"
-            text-color="white"
-            class="text-uppercase q-px-sm q-py-xs"
-          >
-            {{ Number(props.row.posted) === 1 ? "Posted" : "Pending" }}
-          </q-chip>
-        </q-td>
+      <template #posted="{ row }">
+        <q-chip
+          dense
+          size="12px"
+          :color="Number(row.posted) === 1 ? 'green' : 'orange'"
+          text-color="white"
+          class="text-uppercase q-px-sm q-py-xs"
+        >
+          {{ Number(row.posted) === 1 ? "Posted" : "Pending" }}
+        </q-chip>
       </template>
 
       <template v-slot:body-cell-particulars="props">
@@ -264,30 +348,34 @@ onMounted(async () => {
         </q-td>
       </template>
 
-      <template v-slot:body-cell-action="props">
-        <q-td :props="props">
-          <BaseButton
-            color="black"
-            icon="edit"
-            tooltip="Edit"
-            @click="jv_edit_page(props.row.jvnumber)"
-          />
+      <template #action="{ row }">
+        <BaseButton
+          color="black"
+          icon="edit"
+          tooltip="Edit"
+          @click="jv_edit_page(row.jvnumber)"
+        />
 
-          <BaseButton
-            color="black"
-            icon="print"
-            tooltip="Print"
-            @click="() => success('Print functionality coming soon!')"
-          />
+        <BaseButton
+          color="black"
+          icon="print"
+          tooltip="Print"
+          @click="() => success('Print functionality coming soon!')"
+        />
 
-          <BaseButton
-            color="black"
-            icon="cancel"
-            tooltip="cancel"
-            @click="handleCancelJv(props.row)"
-          />
-        </q-td>
+        <BaseButton
+          color="black"
+          icon="cancel"
+          tooltip="cancel"
+          @click="handleCancelJv(row)"
+        />
       </template>
     </BaseTable>
   </PageContainer>
+
+  <SelectDialog
+    :dialog="dialog"
+    :options="dialogBranchOptions"
+    @submit-jv="handleSubmitJV"
+  />
 </template>
