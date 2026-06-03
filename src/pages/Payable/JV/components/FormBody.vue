@@ -4,8 +4,6 @@ import CardContainer from "src/components/CardContainer.vue";
 import { useNotify } from "src/hooks/useNotify";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import { entryColumns } from "../constants/jv-initial-values";
-import OtherJvDetails from "./OtherJvDetails.vue";
-import JvGpc from "./JvGpc.vue";
 
 const notify = useNotify();
 const libStore = useLibraryStore();
@@ -16,24 +14,6 @@ const props = defineProps({
     required: true,
   },
 });
-
-const otherJvDialog = reactive({
-  show: false,
-  title: "JV Details",
-});
-
-const handleOpenOtherJvDetails = () => {
-  otherJvDialog.show = true;
-};
-
-const jvGpc = reactive({
-  show: false,
-  title: "JV GPC",
-});
-
-const handleOpenJvGpc = () => {
-  jvGpc.show = true;
-};
 
 const { formData } = toRefs(props);
 const acctcodes = ref([]);
@@ -98,10 +78,11 @@ const handleAddEntry = () => {
   rows.value = [
     ...rows.value,
     {
-      acctcode: temp_val.acctcode,
-      acctname: temp_val.acctname,
-      debit: Number(temp_val.debit || 0),
-      credit: Number(temp_val.credit || 0),
+      id: `manual-${Date.now()}`,
+      accountCode: temp_val.acctcode,
+      accountName: temp_val.acctname,
+      debit: temp_val.debit,
+      credit: temp_val.credit,
     },
   ];
 
@@ -109,15 +90,11 @@ const handleAddEntry = () => {
 };
 
 const handleDeleteEntry = (row) => {
-  rows.value = rows.value.filter(
-    (item) =>
-      !(
-        item.acctcode === row.acctcode &&
-        item.acctname === row.acctname &&
-        item.debit === row.debit &&
-        item.credit === row.credit
-      )
-  );
+  const index = rows.value.findIndex((item) => item.id === row.id);
+
+  if (index > -1) {
+    rows.value = rows.value.filter((item) => item.id !== row.id);
+  }
 };
 
 const totals = computed(() => ({
@@ -131,14 +108,6 @@ const clearForm = () => {
   temp_val.acctname = "";
   temp_val.debit = "";
   temp_val.credit = "";
-};
-
-const handleSaveOtherDetails = (entries) => {
-  rows.value = [...rows.value, ...entries];
-};
-
-const handleSaveJvGpcDetails = (entries) => {
-  rows.value = [...rows.value, ...entries];
 };
 
 onMounted(async () => {
@@ -155,7 +124,6 @@ onMounted(async () => {
           dense
           color="primary"
           label="Click here to input complete details"
-          @click="handleOpenOtherJvDetails"
         />
       </div>
 
@@ -165,12 +133,11 @@ onMounted(async () => {
           dense
           color="primary"
           label="Click here for contract AND UGP related input"
-          @click="handleOpenJvGpc"
         />
       </div>
     </div>
 
-    <div class="row q-gutter-md">
+    <div class="row justify-center q-gutter-md">
       <q-select
         outlined
         use-input
@@ -234,8 +201,8 @@ onMounted(async () => {
     <q-table
       :dense="$q.screen.lt.md"
       :rows="rows"
-      :columns="entryColumns"
-      row-key="accountCode"
+      :columns="columns"
+      row-key="id"
       class="q-mt-md q-mb-xl"
       flat
       bordered
@@ -279,20 +246,10 @@ onMounted(async () => {
               })
             }}
           </q-td>
+
+          <q-td />
         </q-tr>
       </template>
     </q-table>
-    <OtherJvDetails
-      :dialog="otherJvDialog"
-      :form-data="formData"
-      @update:show="otherJvDialog.show = $event"
-      @save="handleSaveOtherDetails"
-    />
-    <JvGpc
-      :dialog="jvGpc"
-      :form-data="formData"
-      @update:show="jvGpc.show = $event"
-      @save="handleSaveJvGpcDetails"
-    />
   </CardContainer>
 </template>

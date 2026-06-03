@@ -15,7 +15,7 @@ export const useLibraryStore = defineStore("library-store", () => {
 
     if (data) {
       const result = data.map((coa) => ({
-        AccountName: `${coa.acctcode}  |  ${coa.acctname}`,
+        AccountName: coa.acctcode + "|" + coa.acctname,
         ...coa,
       }));
       return result;

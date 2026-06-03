@@ -6,20 +6,23 @@ export const useJVStore = defineStore("jvStore", () => {
   const { FullDate } = formatData();
   const baseURL = "accounts-payable/jv";
 
-  const fetchAlljvData = async (formdata = {}) => {
+  const fetchAlljvData = async (formdata) => {
     try {
       const { data } = await api.get(`${baseURL}/alljv`, {
         params: formdata,
       });
 
-      return data.map((info) => ({
-        jvnumber: info.jvnumber,
-        brcode: info.brcode,
-        jvdate: info.jvdate,
-        particulars: info.particulars,
-        branchLocation: info.branchLocation,
-        posted: Number(info.posted),
-      }));
+      if (data.length <= 0) return [];
+
+      return data.map((info) => {
+        return {
+          jvnumber: info.jvnumber,
+          brcode: info.brcode,
+          jvdate: info.jvdate,
+          particulars: info.particulars,
+          branchLocation: info.branchLocation,
+        };
+      });
     } catch (e) {
       console.log(e);
       return [];
@@ -62,32 +65,12 @@ export const useJVStore = defineStore("jvStore", () => {
 
   const saveJV = async (formData) => {
     try {
-      const response = await api.post(`${baseURL}/save`, formData);
+      const response = await api.post("/accounts-payable/jv/save", formData);
       return response.data;
     } catch (error) {
       console.error("Error saving JV:", error);
       throw error;
     }
-  };
-
-  const postJV = async (formData) => {
-    const response = await api.post(`${baseURL}/postjv`, formData);
-    return response;
-  };
-
-  const unpostJV = async (formData) => {
-    const response = await api.post(`${baseURL}/unpost`, formData);
-    return response;
-  };
-
-  // const deleteJv = async (formData) => {
-  //   const response = await api.post(`${baseURL}/delete`, formData);
-  //   return response;
-  // };
-
-  const cancelJV = async (formData) => {
-    const response = await api.post(`${baseURL}/cancel`, formData);
-    return response;
   };
 
   return {
@@ -99,9 +82,5 @@ export const useJVStore = defineStore("jvStore", () => {
     takeUpExpense,
     getBranches,
     saveJV,
-    postJV,
-    unpostJV,
-    // deleteJv,
-    cancelJV,
   };
 });
