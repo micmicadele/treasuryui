@@ -133,6 +133,15 @@ const tableClass = computed(() =>
         <slot name="action" :row="props.row" />
       </q-td>
     </template>
+
+    <template v-slot:body-cell-posted="props">
+      <q-td :props="props">
+        <slot name="posted" :row="props.row" :props="props">
+          {{ props.value }}
+        </slot>
+      </q-td>
+    </template>
+
     <template v-slot:bottom-row>
       <slot name="bottom" />
     </template>

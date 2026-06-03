@@ -8,9 +8,6 @@ import RrfExtractDialog from "./components/RrfExtractDialog.vue";
 import TakeUpExpenseDialog from "./components/TakeUpExpenseDialog.vue";
 import TakeUpSharingDialog from "./components/TakeUpSharingDialog.vue";
 import TransferExpenseDialog from "./components/TransferExpenseDialog.vue";
-import SignatoriesJV from "./components/SignatoriesJV.vue";
-import CardContainer from "src/components/CardContainer.vue";
-import SelectDialog from "./components/SelectDialog.vue";
 import { onMounted } from "vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
 
@@ -232,14 +229,6 @@ defineExpose({
     @take-up-expense="showTakeUpExpenseDialog = true"
   />
   <FormBody :formData="formData" />
-  <CardContainer>
-    <SignatoriesJV :formdata="formData" />
-    <div class="row justify-end q-gutter-sm q-mt-md">
-      <q-btn unelevated color="grey-7" icon="refresh" label="Reset" />
-
-      <q-btn unelevated color="primary" icon="save" label="Save" />
-    </div>
-  </CardContainer>
 
   <RrfExtractDialog
     v-model="showRrfExtractDialog"
