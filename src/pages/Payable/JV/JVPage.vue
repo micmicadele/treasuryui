@@ -14,6 +14,7 @@ import { redirect } from "./constants/jv-route-names";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
+import { printPopUp } from "src/hooks/printUtility";
 import moment from "moment/moment";
 
 const currentDate = moment().format("YYYY-MM-01");
@@ -27,7 +28,7 @@ const { jv_edit_page, jv_add_page } = redirect();
 const authStore = useAuthStore();
 const currentUser = authStore.getSessionStorage();
 const jvStore = useJVStore();
-const { fetchAlljvData, cancelJV } = jvStore;
+const { fetchAlljvData, cancelJV, printJV } = jvStore;
 const { fetchLibrary } = useLibrariesStore();
 
 const filter = reactive({
@@ -129,6 +130,55 @@ const handleCancelJv = async (row) => {
   }
   loading.value = false;
   pageLoading(loading.value);
+};
+
+const handlePrintJv = async (row) => {
+  loading.value = true;
+  pageLoading(true);
+
+  const formData = {
+    jvnumber: row.jvnumber,
+    brcode: normalizeBrcode(row.brcode),
+    posted: Number(row.posted) === 1 ? 1 : 0,
+    isDraft: Number(row.posted) !== 1,
+    empid: currentUser?.EmpId,
+  };
+
+  try {
+    const response = await printJV(formData);
+
+    printPopUp(`jv-#${formData.jvnumber}|${formData.brcode}`, response);
+  } catch (error) {
+    console.log(error);
+    const message = await getBlobErrorMessage(error, "Failed to print JV");
+
+    danger(message);
+  } finally {
+    loading.value = false;
+    pageLoading(false);
+  }
+};
+
+const getBlobErrorMessage = async (error, fallback) => {
+  const responseData = error?.response?.data;
+
+  if (responseData instanceof Blob) {
+    try {
+      const errorText = await responseData.text();
+      const errorJson = JSON.parse(errorText);
+
+      return (
+        errorJson?.message ||
+        errorJson?.errors?.jvnumber?.[0] ||
+        errorJson?.errors?.brcode?.[0] ||
+        fallback
+      );
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  return error?.response?.data?.message || fallback;
 };
 
 // const handleCancelJv = async (row) => {
@@ -360,7 +410,7 @@ watch(
           color="black"
           icon="print"
           tooltip="Print"
-          @click="() => success('Print functionality coming soon!')"
+          @click="handlePrintJv(row)"
         />
 
         <BaseButton
