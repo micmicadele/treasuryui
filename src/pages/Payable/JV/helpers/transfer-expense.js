@@ -1,4 +1,4 @@
-const HO_TRANSFER_BRANCHES = ["011", "001"];
+const HO_TRANSFER_BRANCHES = ["011"];
 
 export const isHoTransferBranch = (branch) =>
   HO_TRANSFER_BRANCHES.includes(String(branch || "").trim());

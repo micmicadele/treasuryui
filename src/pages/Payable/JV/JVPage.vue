@@ -1,11 +1,10 @@
 <script setup>
-import { onMounted, ref, reactive, watchEffect, watch, computed } from "vue";
+import { onMounted, ref, reactive, watch, computed } from "vue";
 
 import BaseTable from "src/components/Base/BaseTable.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import BaseButton from "src/components/Base/BaseButton.vue";
-import SelectDialog from "./components/SelectDialog.vue";
 import SelectDialog from "./components/SelectDialog.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
 
@@ -18,9 +17,7 @@ import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import moment from "moment/moment";
-import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { printPopUp } from "src/hooks/printUtility";
-import moment from "moment/moment";
 
 const currentDate = moment().format("YYYY-MM-01");
 const endofMonthDate = moment().format("YYYY-MM-DD");
@@ -35,27 +32,26 @@ const { jv_edit_page, jv_add_page } = redirect();
 const authStore = useAuthStore();
 const currentUser = authStore.getSessionStorage();
 const jvStore = useJVStore();
-const { fetchAlljvData, cancelJV, postJV, unpostJV } = jvStore;
+const { fetchAlljvData, cancelJV, postJV, unpostJV, printJV } = jvStore;
 const { fetchLibrary } = useLibrariesStore();
 
 const filter = reactive({
   empid: currentUser?.EmpId,
-  brcode: null,
+  brcode: params.brcode || null,
   datefrom: currentDate,
   dateto: endofMonthDate,
 });
 
 const dialog = reactive({
   show: false,
-  title: "Select JV",
   selected: null,
   jvNo: "",
   action: null,
   title: "",
   icon: "",
+  type: "",
 });
 
-const branches = ref([]);
 const branchOptions = ref([]);
 const branchSearch = ref("");
 
@@ -87,6 +83,17 @@ const filterFn = (val, update) => {
 const normalizeBrcode = (value) =>
   String(value?.branch_code ?? value?.brcode ?? value ?? "").trim();
 
+const resolveSelectedBranchCode = (value) => {
+  const normalized = normalizeBrcode(value);
+  const selectedBranch = branchOptions.value.find(
+    (branch) =>
+      normalizeBrcode(branch.branch_code) === normalized ||
+      String(branch.branch_location || "").trim() === normalized
+  );
+
+  return selectedBranch?.branch_code || normalized;
+};
+
 const normalizeDate = (value) =>
   moment(value).isValid() ? moment(value).format("YYYY-MM-DD") : "";
 
@@ -113,6 +120,10 @@ const getDetails = async () => {
 const handleNewJv = () => {
   dialog.jvNo = "";
   dialog.selected = null;
+  dialog.title = "Select JV";
+  dialog.icon = "";
+  dialog.action = null;
+  dialog.type = "select";
   dialog.show = true;
 };
 
@@ -120,7 +131,7 @@ const handleSubmitJV = (payload) => {
   dialog.show = false;
 
   return jv_add_page({
-    brcode: payload.branch,
+    brcode: resolveSelectedBranchCode(payload.branch),
     jvnum: payload.jvNo,
   });
 };
@@ -128,6 +139,7 @@ const handleSubmitJV = (payload) => {
 // post jv here
 const openPostDialog = (row) => {
   dialog.show = true;
+  dialog.type = "confirm";
   dialog.selected = row;
   dialog.jvNo = row.jvnumber;
 
@@ -159,6 +171,7 @@ const openPostDialog = (row) => {
 
 const openUnpostDialog = (row) => {
   dialog.show = true;
+  dialog.type = "confirm";
   dialog.selected = row;
   dialog.jvNo = row.jvnumber;
 
@@ -190,6 +203,7 @@ const openUnpostDialog = (row) => {
 
 const handleCancelJv = (row) => {
   dialog.show = true;
+  dialog.type = "confirm";
   dialog.selected = row;
   dialog.jvNo = row.jvnumber;
 
@@ -219,6 +233,55 @@ const handleCancelJv = (row) => {
     }
     dialog.show = false;
   };
+};
+
+const handlePrintJv = async (row) => {
+  loading.value = true;
+  pageLoading(true);
+
+  const formData = {
+    jvnumber: row.jvnumber,
+    brcode: normalizeBrcode(row.brcode),
+    posted: Number(row.posted) === 1 ? 1 : 0,
+    isDraft: Number(row.posted) !== 1,
+    empid: currentUser?.EmpId,
+  };
+
+  try {
+    const response = await printJV(formData);
+
+    printPopUp(`jv-#${formData.jvnumber}|${formData.brcode}`, response);
+  } catch (error) {
+    console.log(error);
+    const message = await getBlobErrorMessage(error, "Failed to print JV");
+
+    danger(message);
+  } finally {
+    loading.value = false;
+    pageLoading(false);
+  }
+};
+
+const getBlobErrorMessage = async (error, fallback) => {
+  const responseData = error?.response?.data;
+
+  if (responseData instanceof Blob) {
+    try {
+      const errorText = await responseData.text();
+      const errorJson = JSON.parse(errorText);
+
+      return (
+        errorJson?.message ||
+        errorJson?.errors?.jvnumber?.[0] ||
+        errorJson?.errors?.brcode?.[0] ||
+        fallback
+      );
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  return error?.response?.data?.message || fallback;
 };
 
 // delete function soon, will ask it first
@@ -277,71 +340,9 @@ const getJvData = async () => {
 };
 
 onMounted(async () => {
-  pageLoading(true);
-  branch.value.push({ value: "1234", label: "All Branches" });
-  filter.brcode = params.brcode ?? "1234";
-  filter.datefrom = moment().format("YYYY-MM-DD");
-  filter.dateto = moment().format("YYYY-MM-DD");
+  await getDetails();
   await getJvData();
-  pageLoading(false);
 });
-
-watchEffect(async () => {
-  if (filter.datefrom && filter.dateto) {
-    await getDetails();
-    await getJvData();
-  }
-});
-
-watch(
-  () => [filter.datefrom, filter.dateto],
-  ([newFrom, newTo]) => {
-    if (newFrom) {
-      if (!newTo) {
-        filter.dateto = newFrom;
-      } else if (moment(newTo).isBefore(moment(newFrom))) {
-        filter.dateto = newFrom;
-      }
-    }
-
-    if (newTo) {
-      if (!newFrom) {
-        filter.datefrom = newTo;
-      } else if (moment(newFrom).isAfter(moment(newTo))) {
-        filter.datefrom = newTo;
-      }
-    }
-  }
-);
-
-watch(
-  () => [filter.brcode, filter.datefrom, filter.dateto],
-  async ([, newFrom, newTo]) => {
-    if (newFrom) {
-      if (!newTo || moment(newTo).isBefore(moment(newFrom))) {
-        filter.dateto = newFrom;
-        return;
-      }
-    }
-
-    if (newTo) {
-      if (!newFrom || moment(newFrom).isAfter(moment(newTo))) {
-        filter.datefrom = newTo;
-        return;
-      }
-    }
-
-    await getJvData();
-  }
-);
-
-watch(
-  branch,
-  (newBranches) => {
-    branchOptions.value = newBranches;
-  },
-  { deep: true }
-);
 
 watch(
   () => [filter.datefrom, filter.dateto],
@@ -378,7 +379,13 @@ watch(
   <PageContainer>
     <BaseTable :columns="jv_dashboardcolumns" :rows="jvRows" :loading="loading">
       <template v-slot:top>
-        <q-btn push label="New" icon="add" color="primary" @click="jv_add_page">
+        <q-btn
+          push
+          label="New"
+          icon="add"
+          color="primary"
+          @click="handleNewJv"
+        >
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             New JV
           </q-tooltip>
@@ -542,10 +549,12 @@ watch(
       </template>
     </BaseTable>
   </PageContainer>
-  <ConfirmationDialog :dialog="dialog" />
-  <!-- <SelectDialog
+  <ConfirmationDialog v-if="dialog.type === 'confirm'" :dialog="dialog" />
+  <SelectDialog
+    v-if="dialog.type === 'select'"
     :dialog="dialog"
+    :formdata="{}"
     :options="dialogBranchOptions"
     @submit-jv="handleSubmitJV"
-  /> -->
+  />
 </template>
