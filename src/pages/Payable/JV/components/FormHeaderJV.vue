@@ -1,6 +1,10 @@
 <script setup>
-import { onMounted, ref, toRefs, watch } from "vue";
+import { onMounted, ref, toRefs, watch, reactive } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
+import SelectDialog from "./SelectDialog.vue";
+import useAuthStore from "src/stores/auth-user/auth-store";
+
+const authStore = useAuthStore();
 
 const emit = defineEmits([
   "extract-rrf",
@@ -44,6 +48,31 @@ const props = defineProps({
   },
 });
 
+const selectDialog = reactive({
+  show: true,
+  title: "Select JV",
+  jvNo: "",
+  selected: null,
+});
+
+const selectOptions = reactive({
+  options: [],
+});
+
+const handleSubmitJV = (payload) => {
+  const selectedBranch = selectOptions.options.find(
+    (item) => item.value === payload.branch
+  );
+
+  formdata.value.jvNo = payload.jvNo;
+
+  formdata.value.branch = selectedBranch ? selectedBranch.label : "";
+
+  selectDialog.selected = payload.branch;
+
+  selectDialog.show = false;
+};
+
 const { formdata } = toRefs(props);
 const lastAutoBookEntryDate = ref("");
 
@@ -60,6 +89,8 @@ const bookEntryDateFromJvNo = (jvNo) => {
   const parts = String(jvNo || "").split("-");
 
   if (parts.length < 2 || !parts[0] || !parts[1]) return "";
+
+  const [year, month] = parts;
 
   return `${parts[1]}/28/${parts[0]}`;
 };
@@ -78,23 +109,34 @@ const syncBookEntryDate = (jvNo) => {
   }
 };
 
-onMounted(() => {
+watch(
+  () => formdata.value.jvNo,
+  (jvNo) => {
+    if (!jvNo || jvNo.length !== 10) return;
+
+    syncBookEntryDate(jvNo);
+  }
+);
+
+onMounted(async () => {
   if (!formdata.value.datePrepared) {
     formdata.value.datePrepared = today();
   }
 
   syncBookEntryDate(formdata.value.jvNo);
-});
 
-watch(
-  () => formdata.value.jvNo,
-  (jvNo) => {
-    syncBookEntryDate(jvNo);
-  }
-);
+  const branches = await authStore.fetchBranchAccess();
+
+  selectOptions.options = branches || [];
+});
 </script>
 
 <template>
+  <SelectDialog
+    :dialog="selectDialog"
+    :options="selectOptions.options"
+    @submit-jv="handleSubmitJV"
+  />
   <CardContainer title="JOURNAL VOUCHER ENTRY FORM - NEW RECORD">
     <div class="row q-pt-sm">
       <q-input
@@ -265,7 +307,7 @@ watch(
       </q-input>
 
       <div class="col-12 q-px-sm q-pt-sm q-pb-md">
-        <div class="row q-col-gutter-sm items-center">
+        <div class="row q-col-gutter-sm items-center justify-end">
           <div class="col-xs-12 col-sm-auto">
             <q-btn
               class="jv-action-btn full-width"

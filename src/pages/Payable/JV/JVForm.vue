@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref, watch } from "vue";
+import { reactive, ref } from "vue";
 
 import FormBody from "./components/FormBody.vue";
 import FormHeaderJV from "./components/FormHeaderJV.vue";
@@ -9,22 +9,12 @@ import TakeUpExpenseDialog from "./components/TakeUpExpenseDialog.vue";
 import TakeUpSharingDialog from "./components/TakeUpSharingDialog.vue";
 import TransferExpenseDialog from "./components/TransferExpenseDialog.vue";
 import SignatoriesJV from "./components/SignatoriesJV.vue";
-import CardContainer from "src/components/CardContainer.vue";
-import SelectDialog from "./components/SelectDialog.vue";
-import { onMounted } from "vue";
-import useAuthStore from "src/stores/auth-user/auth-store";
 
-const authStore = useAuthStore();
-const options = ref([]);
-const today = new Date().toISOString().split("T")[0];
-
-const getBranches = async () => {
-  options.value = await authStore.fetchBranchAccess();
-};
 import {
   buildTransferExpensePayload,
   isHoTransferBranch,
 } from "./helpers/transfer-expense";
+
 import { normalizeJvEntries } from "./helpers/jv-entry";
 
 const props = defineProps({
@@ -32,16 +22,27 @@ const props = defineProps({
     type: String,
     default: "",
   },
+
   jvnum: {
     type: String,
     default: "",
   },
 });
 
+const today = () => {
+  const date = new Date();
+
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  const year = date.getFullYear();
+
+  return `${month}/${day}/${year}`;
+};
+
 const formData = reactive({
   jvNo: props.jvnum,
-  bookEntryDate: "",
-  datePrepared: today,
+  bookEntryDate: today(),
+  datePrepared: today(),
   particulars: "",
   referenceNumber: "",
   referenceDocument: "",
@@ -70,38 +71,56 @@ const showReverseJvDialog = ref(false);
 const showTransferExpenseDialog = ref(false);
 const showTakeUpSharingDialog = ref(false);
 const showTakeUpExpenseDialog = ref(false);
+
 const transferExpenseLoading = ref(false);
 const takeUpSharingLoading = ref(false);
 const takeUpExpenseLoading = ref(false);
 
-// const dialog = reactive({
-//   show: true,
-//   title: "Select JV",
-//   jvNo: "",
-//   branch_selection: false,
-//   selected: null,
-//   uid: "",
-//   action: () => {},
-// });
-
-// const options = ref([]);
-
-// const saveSignatories = async () => {
-//   console.log("Saving signatories...");
-
-//   console.log({
-//     preparedby: formData.preparedby,
-//     checkedby: formData.checkedby,
-//     auditedby: formData.auditedby,
-//     recommendapp: formData.recommendapp,
-//     approvedby: formData.approvedby,
-//   });
-// };
-
 const submitJV = () => {
-  console.log("Submit function from JVForm.vue");
-
   console.log(formData);
+  return {
+    brcode: String(formData.branch || ""),
+
+    jvnumber: String(formData.jvNo || ""),
+
+    jvdate: String(formData.datePrepared || ""),
+    bookdate: String(formData.bookEntryDate || ""),
+
+    particulars: String(formData.particulars || ""),
+
+    dvnumber: formData.dvNumber || null,
+    dvamount: Number(formData.amount || 0),
+
+    bank: formData.bank || null,
+    checkno: formData.checkNo || null,
+
+    prevjv: formData.previousJV || null,
+
+    preparedby: String(formData.preparedby || ""),
+    approvedby: String(formData.approvedby || ""),
+    checkedby: String(formData.checkedby || ""),
+
+    referenceDoc: formData.referenceDocument || null,
+    referenceNo: formData.referenceNumber || null,
+
+    supplier: formData.supplier || null,
+
+    entryAccounts: formData.entries.map((entry) => ({
+      acctcode: String(entry.acctcode || ""),
+      acctname: String(entry.acctname || ""),
+
+      debit: Number(entry.debit || 0),
+      credit: Number(entry.credit || 0),
+
+      remarks: entry.remarks || null,
+
+      gross: entry.gross || null,
+      tin: entry.tin || null,
+      taxpayer: entry.taxpayer || null,
+      details: entry.details || null,
+      atc_code: entry.atc_code || null,
+    })),
+  };
 };
 
 const clearTransferExpenseState = () => {
@@ -139,7 +158,9 @@ const transferExpenseParticulars = () => {
     "November",
     "December",
   ];
+
   const [month, day, year] = String(formData.bookEntryDate || "").split("/");
+
   const parsedBookDate =
     month && day && year
       ? new Date(Number(year), Number(month) - 1, Number(day))
@@ -174,9 +195,13 @@ const applyTransferExpenseEntries = (entries) => {
   });
 
   formData.entries = normalizeJvEntries(transferExpense.entries, "transfer");
+
   formData.shareArray = transferExpense.shareArray;
+
   formData.entryDetails = transferExpense.details;
+
   formData.transferExpenseDetails = transferExpense.details;
+
   formData.transferTakeup = "transfer";
 
   const particulars = transferExpenseParticulars();
@@ -190,9 +215,13 @@ const applyTakeUpSharingEntries = (payload) => {
   clearTransferExpenseState();
 
   formData.entries = normalizeJvEntries(payload.entries, "take-up-sharing");
+
   formData.shareArray = payload.shareArray || [];
+
   formData.entryDetails = payload.details || [];
+
   formData.takeUpSharingDetails = payload.details || [];
+
   formData.transferTakeup = payload.transferTakeup || "takeup";
 
   if (payload.particulars) {
@@ -204,9 +233,13 @@ const applyTakeUpExpenseEntries = (payload) => {
   clearTransferExpenseState();
 
   formData.entries = normalizeJvEntries(payload.entries, "take-up-expense");
+
   formData.shareArray = payload.shareArray || [];
+
   formData.entryDetails = payload.details || [];
+
   formData.takeUpSharingDetails = payload.details || [];
+
   formData.transferTakeup = payload.transferTakeup || "takeupexpense";
 
   if (payload.particulars) {
@@ -232,14 +265,7 @@ defineExpose({
     @take-up-expense="showTakeUpExpenseDialog = true"
   />
   <FormBody :formData="formData" />
-  <CardContainer>
-    <SignatoriesJV :formdata="formData" />
-    <div class="row justify-end q-gutter-sm q-mt-md">
-      <q-btn unelevated color="grey-7" icon="refresh" label="Reset" />
-
-      <q-btn unelevated color="primary" icon="save" label="Save" />
-    </div>
-  </CardContainer>
+  <SignatoriesJV :formdata="formData" />
 
   <RrfExtractDialog
     v-model="showRrfExtractDialog"
