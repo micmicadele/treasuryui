@@ -9,6 +9,16 @@ import TakeUpExpenseDialog from "./components/TakeUpExpenseDialog.vue";
 import TakeUpSharingDialog from "./components/TakeUpSharingDialog.vue";
 import TransferExpenseDialog from "./components/TransferExpenseDialog.vue";
 import SignatoriesJV from "./components/SignatoriesJV.vue";
+import { onMounted } from "vue";
+import useAuthStore from "src/stores/auth-user/auth-store";
+
+const authStore = useAuthStore();
+const options = ref([]);
+const today = new Date().toISOString().split("T")[0];
+
+const getBranches = async () => {
+  options.value = await authStore.fetchBranchAccess();
+};
 
 import {
   buildTransferExpensePayload,
