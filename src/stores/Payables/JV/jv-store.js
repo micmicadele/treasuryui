@@ -82,12 +82,32 @@ export const useJVStore = defineStore("jvStore", () => {
 
   const saveJV = async (formData) => {
     try {
-      const response = await api.post("/accounts-payable/jv/save", formData);
+      const response = await api.post(`${baseURL}/save`, formData);
       return response.data;
     } catch (error) {
       console.error("Error saving JV:", error);
       throw error;
     }
+  };
+
+  const postJV = async (formData) => {
+    const response = await api.post(`${baseURL}/postjv`, formData);
+    return response;
+  };
+
+  const unpostJV = async (formData) => {
+    const response = await api.post(`${baseURL}/unpost`, formData);
+    return response;
+  };
+
+  // const deleteJv = async (formData) => {
+  //   const response = await api.post(`${baseURL}/delete`, formData);
+  //   return response;
+  // };
+
+  const cancelJV = async (formData) => {
+    const response = await api.post(`${baseURL}/cancel`, formData);
+    return response;
   };
 
   return {
@@ -100,5 +120,9 @@ export const useJVStore = defineStore("jvStore", () => {
     printJV,
     getBranches,
     saveJV,
+    postJV,
+    unpostJV,
+    // deleteJv,
+    cancelJV,
   };
 });
