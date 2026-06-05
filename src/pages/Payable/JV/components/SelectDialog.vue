@@ -8,7 +8,6 @@ const emit = defineEmits(["submit-jv"]);
 const $q = useQuasar();
 const { warning } = useNotify();
 const jvNumberInput = ref(null);
-const { danger } = useNotify();
 
 const props = defineProps({
   dialog: {
@@ -108,7 +107,9 @@ const validateJvNumber = async (jvNo) => {
 };
 
 const handleOkay = async () => {
-  if (!dialog.value.selected) {
+  const selectedBranch = resolveSelectedBranchCode(dialog.value.selected);
+
+  if (!selectedBranch) {
     warning("Please select a branch.");
     return false;
   }
@@ -119,11 +120,26 @@ const handleOkay = async () => {
 
   emit("submit-jv", {
     jvNo: dialog.value.jvNo,
-    branch: dialog.value.selected,
+    branch: selectedBranch,
   });
 };
 
 const { dialog, options } = toRefs(props);
+
+const resolveSelectedBranchCode = (value) => {
+  const selectedValue = String(value?.value ?? value ?? "").trim();
+  const selectedBranch = (options.value || []).find((branch) => {
+    const branchCode = String(branch.value || "").trim();
+    const branchLabel = String(branch.label || "").trim();
+
+    return (
+      branchCode === selectedValue ||
+      branchLabel.toLocaleLowerCase() === selectedValue.toLocaleLowerCase()
+    );
+  });
+
+  return selectedBranch?.value || "";
+};
 
 const selectOptions = reactive({
   label: "Branch",
@@ -132,7 +148,7 @@ const selectOptions = reactive({
   optionLabel: "label",
   optionValue: "value",
   key: "selected",
-  model: dialog.value,
+  model: dialog,
 });
 
 watch(
@@ -144,25 +160,6 @@ watch(
   { immediate: true }
 );
 
-watch(
-  () => dialog.value.jvNo,
-  (val) => {
-    if (formdata?.value && formdata.value.jvNo !== val) {
-      formdata.value.jvNo = val;
-    }
-  },
-  { immediate: true }
-);
-
-watch(
-  () => formdata?.value?.jvNo,
-  (val) => {
-    if (val !== undefined && dialog.value.jvNo !== val) {
-      dialog.value.jvNo = val;
-    }
-  },
-  { immediate: true }
-);
 </script>
 
 <template>

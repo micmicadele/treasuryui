@@ -39,6 +39,7 @@ const loading = ref(false);
 const loadingPanel = ref(false);
 const previewRows = ref([]);
 const extractedRows = ref([]);
+const extractedPayload = ref(null);
 const previewTotals = ref({
   debit: 0,
   credit: 0,
@@ -64,6 +65,36 @@ const summary = computed(() => ({
   total_credit: previewTotals.value.credit,
 }));
 
+const selectedBrcode = computed(() => String(props.brcode || "").trim());
+const selectedBookdate = computed(() => String(props.bookdate || "").trim());
+const transferBookdate = computed(() =>
+  previousMonthDate(selectedBookdate.value)
+);
+
+const previousMonthDate = (value) => {
+  const [month, day, year] = String(value || "").split("/");
+
+  if (!month || !day || !year) return value;
+
+  const currentMonth = Number(month);
+  const currentDay = Number(day);
+  const currentYear = Number(year);
+
+  if (!currentMonth || !currentDay || !currentYear) return value;
+
+  const target = new Date(currentYear, currentMonth - 2, 1);
+  const lastDay = new Date(
+    target.getFullYear(),
+    target.getMonth() + 1,
+    0
+  ).getDate();
+  const targetDay = Math.min(currentDay, lastDay);
+
+  return `${String(target.getMonth() + 1).padStart(2, "0")}/${String(
+    targetDay
+  ).padStart(2, "0")}/${target.getFullYear()}`;
+};
+
 const columns = [
   {
     name: "accountCode",
@@ -84,6 +115,7 @@ const columns = [
 const resetPreview = () => {
   previewRows.value = [];
   extractedRows.value = [];
+  extractedPayload.value = null;
   previewTotals.value = {
     debit: 0,
     credit: 0,
@@ -91,12 +123,12 @@ const resetPreview = () => {
 };
 
 const validateTransferForm = () => {
-  if (!props.brcode) {
+  if (!selectedBrcode.value) {
     notify.showNotify("warning", "Branch is required for Transfer Expense.");
     return false;
   }
 
-  if (!props.bookdate) {
+  if (!selectedBookdate.value) {
     notify.showNotify("warning", "Book Entry Date is required.");
     return false;
   }
@@ -116,15 +148,16 @@ const extractTransferExpense = async () => {
 
   try {
     const extracted = await jvStore.transferExpense({
-      brcode: props.brcode,
-      bookdate: props.bookdate,
+      brcode: selectedBrcode.value,
+      bookdate: transferBookdate.value,
     });
 
+    extractedPayload.value = extracted;
     extractedRows.value = mapPreviewRows(extracted.data);
 
     const finalTransfer = buildTransferExpensePayload({
       expenses: extractedRows.value,
-      branch: props.brcode,
+      branch: selectedBrcode.value,
       jvNo: props.jvNo,
     });
 
@@ -182,7 +215,11 @@ const applyToJv = () => {
 
   // Apply is the only point where the parent JV state is updated. This keeps
   // the extraction preview non-mutating and reviewable.
-  emit("apply", extractedRows.value);
+  emit("apply", {
+    entries: extractedRows.value,
+    particulars: extractedPayload.value?.meta?.particulars,
+    bookdate: extractedPayload.value?.meta?.bookdate,
+  });
   resetPreview();
   notify.showNotify("positive", "Transfer expense entries applied to JV.");
   isOpen.value = false;

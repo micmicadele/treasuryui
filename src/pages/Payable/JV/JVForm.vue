@@ -39,9 +39,17 @@ const today = () => {
   return `${month}/${day}/${year}`;
 };
 
+const bookEntryDateFromJvNo = (jvNo) => {
+  const [year, month] = String(jvNo || "").split("-");
+
+  if (!year || !month) return "";
+
+  return `${month}/28/${year}`;
+};
+
 const formData = reactive({
   jvNo: props.jvnum,
-  bookEntryDate: today(),
+  bookEntryDate: bookEntryDateFromJvNo(props.jvnum) || today(),
   datePrepared: today(),
   particulars: "",
   referenceNumber: "",
@@ -185,8 +193,10 @@ const transferExpenseParticulars = () => {
   );
 };
 
-const applyTransferExpenseEntries = (entries) => {
+const applyTransferExpenseEntries = (payload) => {
   clearTransferExpenseState();
+
+  const entries = Array.isArray(payload) ? payload : payload?.entries || [];
 
   const transferExpense = buildTransferExpensePayload({
     expenses: entries,
@@ -204,7 +214,7 @@ const applyTransferExpenseEntries = (entries) => {
 
   formData.transferTakeup = "transfer";
 
-  const particulars = transferExpenseParticulars();
+  const particulars = payload?.particulars || transferExpenseParticulars();
 
   if (particulars) {
     formData.particulars = particulars;
