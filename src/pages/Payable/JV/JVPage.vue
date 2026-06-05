@@ -453,18 +453,17 @@ watch(
           </q-card>
         </BaseTableFilter>
       </template>
-      <template v-slot:body-cell-posted="props">
-        <q-td :props="props" class="text-center">
-          <q-chip
-            dense
-            size="12px"
-            :color="Number(props.row.posted) === 1 ? 'green' : 'grey'"
-            text-color="white"
-            class="text-uppercase q-px-sm q-py-xs"
-          >
-            {{ Number(props.row.posted) === 1 ? "Posted" : "Pending" }}
-          </q-chip>
-        </q-td>
+
+      <template #posted="{ row }">
+        <q-chip
+          dense
+          size="12px"
+          :color="Number(row.posted) === 1 ? 'green' : 'orange'"
+          text-color="white"
+          class="text-uppercase q-px-sm q-py-xs"
+        >
+          {{ Number(row.posted) === 1 ? "Posted" : "Pending" }}
+        </q-chip>
       </template>
 
       <template v-slot:body-cell-particulars="props">
