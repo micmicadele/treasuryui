@@ -175,7 +175,7 @@ onMounted(async () => {
       />
     </div>
   </CardContainer>
-  <div class="row">
+  <!-- <div class="row">
     <SignatoryFilter
       design="col-xs-12 col-md-4 q-px-sm q-py-md"
       :optionProps="optionPreparedBy"
@@ -201,5 +201,5 @@ onMounted(async () => {
       clearable
       :hint="formdata.approvedpos"
     />
-  </div>
+  </div> -->
 </template>

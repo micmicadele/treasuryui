@@ -1,14 +1,14 @@
 export const entryColumns = [
   {
-    name: "accountCode",
+    name: "acctcode",
     label: "Account Code",
-    field: "accountCode",
+    field: "acctcode",
     align: "left",
   },
   {
-    name: "accountName",
+    name: "acctname",
     label: "Account Name",
-    field: "accountName",
+    field: "acctname",
     align: "left",
   },
   {
@@ -33,13 +33,13 @@ export const entryColumns = [
 
 export const entryOtherDetails = [
   {
-    name: "accountcode",
+    name: "acctcode",
     label: "Account Code",
     field: "acctcode",
     align: "left",
   },
   {
-    name: "accountname",
+    name: "acctname",
     label: "Account Name",
     field: "acctname",
     align: "left",
@@ -89,13 +89,13 @@ export const entryOtherDetails = [
 ];
 export const entryJvGpc = [
   {
-    name: "accountcode",
+    name: "acctcode",
     label: "Account Code",
     field: "acctcode",
     align: "left",
   },
   {
-    name: "accountname",
+    name: "acctname",
     label: "Account Name",
     field: "acctname",
     align: "left",
@@ -113,13 +113,13 @@ export const entryJvGpc = [
     align: "right",
   },
   {
-    name: "contractNo",
+    name: "contractnumber",
     label: "Contract No.",
     field: "contractnumber",
     align: "right",
   },
   {
-    name: "contractYear",
+    name: "contractyear",
     label: "Contract Year",
     field: "contractyear",
     align: "right",

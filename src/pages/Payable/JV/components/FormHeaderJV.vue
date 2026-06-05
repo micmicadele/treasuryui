@@ -1,6 +1,9 @@
 <script setup>
 import { onMounted, ref, toRefs, watch } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
+import useAuthStore from "src/stores/auth-user/auth-store";
+
+const authStore = useAuthStore();
 
 const emit = defineEmits([
   "extract-rrf",

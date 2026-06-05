@@ -1,11 +1,12 @@
 <script setup>
-import { onMounted, ref, reactive, watch, computed } from "vue";
+import { onMounted, ref, reactive, watchEffect, watch, computed } from "vue";
 
 import BaseTable from "src/components/Base/BaseTable.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import BaseButton from "src/components/Base/BaseButton.vue";
 import SelectDialog from "./components/SelectDialog.vue";
+import TableFilter from "../AL/components/TableFilter.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
 
 import { jv_dashboardcolumns } from "./constants/jv-index";
@@ -32,7 +33,7 @@ const { jv_edit_page, jv_add_page } = redirect();
 const authStore = useAuthStore();
 const currentUser = authStore.getSessionStorage();
 const jvStore = useJVStore();
-const { fetchAlljvData, cancelJV, postJV, unpostJV, printJV } = jvStore;
+const { fetchAlljvData, cancelJV, postJV, unpostJV } = jvStore;
 const { fetchLibrary } = useLibrariesStore();
 
 const filter = reactive({
@@ -66,13 +67,6 @@ const filteredBranchOptions = computed(() => {
       item.branch_code.toLocaleLowerCase().includes(needle)
   );
 });
-
-const dialogBranchOptions = computed(() =>
-  branchOptions.value.map((branch) => ({
-    label: branch.branch_location,
-    value: branch.branch_code,
-  }))
-);
 
 const filterFn = (val, update) => {
   update(() => {
@@ -300,6 +294,14 @@ const getBlobErrorMessage = async (error, fallback) => {
 //   }
 //   loading.value = false;
 //   pageLoading(loading.value);
+// });
+
+const dialogBranchOptions = computed(() =>
+  branchOptions.value.map((branch) => ({
+    label: branch.branch_location,
+    value: branch.branch_code,
+  }))
+);
 // };
 
 const getJvData = async () => {
@@ -379,21 +381,11 @@ watch(
   <PageContainer>
     <BaseTable :columns="jv_dashboardcolumns" :rows="jvRows" :loading="loading">
       <template v-slot:top>
-        <q-btn
-          push
-          label="New"
-          icon="add"
-          color="primary"
-          @click="handleNewJv"
-        >
+        <q-btn push label="New" icon="add" color="primary" @click="handleNewJv">
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             New JV
           </q-tooltip>
         </q-btn>
-        <q-btn-group push class="q-mx-sm">
-          <q-btn push label="POST JV" icon="send"></q-btn>
-          <q-btn push label="UNPOST" icon="dynamic_feed"></q-btn>
-        </q-btn-group>
       </template>
 
       <template #filter>
@@ -461,18 +453,17 @@ watch(
           </q-card>
         </BaseTableFilter>
       </template>
-      <template v-slot:body-cell-posted="props">
-        <q-td :props="props" class="text-center">
-          <q-chip
-            dense
-            size="12px"
-            :color="Number(props.row.posted) === 1 ? 'green' : 'grey'"
-            text-color="white"
-            class="text-uppercase q-px-sm q-py-xs"
-          >
-            {{ Number(props.row.posted) === 1 ? "Posted" : "Pending" }}
-          </q-chip>
-        </q-td>
+
+      <template #posted="{ row }">
+        <q-chip
+          dense
+          size="12px"
+          :color="Number(row.posted) === 1 ? 'green' : 'orange'"
+          text-color="white"
+          class="text-uppercase q-px-sm q-py-xs"
+        >
+          {{ Number(row.posted) === 1 ? "Posted" : "Pending" }}
+        </q-chip>
       </template>
 
       <template v-slot:body-cell-particulars="props">
@@ -516,13 +507,6 @@ watch(
           icon="print"
           tooltip="Print"
           @click="handlePrintJv(row)"
-        />
-
-        <BaseButton
-          color="black"
-          icon="cancel"
-          tooltip="cancel"
-          @click="handleCancelJv(row)"
         />
 
         <BaseButton
