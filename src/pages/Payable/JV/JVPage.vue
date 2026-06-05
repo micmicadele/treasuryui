@@ -387,6 +387,13 @@ onMounted(async () => {
   pageLoading(false);
 });
 
+watchEffect(async () => {
+  if (filter.datefrom && filter.dateto) {
+    await getDetails();
+    await getJvData();
+  }
+});
+
 watch(
   () => [filter.datefrom, filter.dateto],
   ([newFrom, newTo]) => {
@@ -415,6 +422,14 @@ watch(
 
     await getJvData();
   }
+);
+
+watch(
+  branch,
+  (newBranches) => {
+    branchOptions.value = newBranches;
+  },
+  { deep: true }
 );
 </script>
 
@@ -578,6 +593,12 @@ watch(
       </template>
     </BaseTable>
   </PageContainer>
+  <ConfirmationDialog :dialog="dialog" />
+  <!-- <SelectDialog
+    :dialog="dialog"
+    :options="dialogBranchOptions"
+    @submit-jv="handleSubmitJV"
+  /> -->
 
   <SelectDialog
     :dialog="dialog"
