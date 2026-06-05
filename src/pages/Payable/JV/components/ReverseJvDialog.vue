@@ -95,8 +95,11 @@ const extractReverseJv = async () => {
       extracted.value.message || "JV reversal extracted successfully."
     );
   } catch (error) {
-    const message =
-      error?.response?.data?.message || "Unable to extract Reverse JV.";
+    const missingJvNos = error?.response?.data?.errors?.jvnos;
+    const message = Array.isArray(missingJvNos)
+      ? `Some JV numbers were not found: ${missingJvNos.join(", ")}`
+      : error?.response?.data?.message || "Unable to extract Reverse JV.";
+
     notify.showNotify("negative", message);
   } finally {
     loading.value = false;

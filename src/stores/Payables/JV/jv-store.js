@@ -12,9 +12,11 @@ export const useJVStore = defineStore("jvStore", () => {
         params: formdata,
       });
 
-      if (data.length <= 0) return [];
+      const rows = Array.isArray(data) ? data : data?.data ?? [];
 
-      return data.map((info) => {
+      if (rows.length <= 0) return [];
+
+      return rows.map((info) => {
         return {
           jvnumber: info.jvnumber,
           brcode: info.brcode ?? info.branch_code ?? info.BrCode,
@@ -55,6 +57,20 @@ export const useJVStore = defineStore("jvStore", () => {
     return data;
   };
 
+  const printJV = async (formdata) => {
+    const { data } = await api.post(`${baseURL}/reports/jv-print`, formdata, {
+      responseType: "blob",
+      headers: {
+        Accept: "application/pdf",
+      },
+    });
+
+    const blob = new Blob([data], { type: "application/pdf" });
+    const url = window.URL.createObjectURL(blob);
+
+    return url;
+  };
+
   const getBranches = async (id) => {
     try {
       const response = await api.get(`/user/branch-access/${id}`);
@@ -66,12 +82,32 @@ export const useJVStore = defineStore("jvStore", () => {
 
   const saveJV = async (formData) => {
     try {
-      const response = await api.post("/accounts-payable/jv/save", formData);
+      const response = await api.post(`${baseURL}/save`, formData);
       return response.data;
     } catch (error) {
       console.error("Error saving JV:", error);
       throw error;
     }
+  };
+
+  const postJV = async (formData) => {
+    const response = await api.post(`${baseURL}/postjv`, formData);
+    return response;
+  };
+
+  const unpostJV = async (formData) => {
+    const response = await api.post(`${baseURL}/unpost`, formData);
+    return response;
+  };
+
+  // const deleteJv = async (formData) => {
+  //   const response = await api.post(`${baseURL}/delete`, formData);
+  //   return response;
+  // };
+
+  const cancelJV = async (formData) => {
+    const response = await api.post(`${baseURL}/cancel`, formData);
+    return response;
   };
 
   return {
@@ -81,7 +117,12 @@ export const useJVStore = defineStore("jvStore", () => {
     transferExpense,
     takeUpSharing,
     takeUpExpense,
+    printJV,
     getBranches,
     saveJV,
+    postJV,
+    unpostJV,
+    // deleteJv,
+    cancelJV,
   };
 });

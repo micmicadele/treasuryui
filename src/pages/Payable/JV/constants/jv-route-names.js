@@ -14,7 +14,6 @@ export const redirect = () => {
 
     return router.push({
       name: "treasury-route-jv-add",
-      params: { jvnum },
       query: { brcode, jvnum },
     });
   };

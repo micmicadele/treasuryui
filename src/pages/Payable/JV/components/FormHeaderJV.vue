@@ -61,6 +61,8 @@ const bookEntryDateFromJvNo = (jvNo) => {
 
   if (parts.length < 2 || !parts[0] || !parts[1]) return "";
 
+  const [year, month] = parts;
+
   return `${parts[1]}/28/${parts[0]}`;
 };
 
@@ -78,20 +80,22 @@ const syncBookEntryDate = (jvNo) => {
   }
 };
 
-onMounted(() => {
+watch(
+  () => formdata.value.jvNo,
+  (jvNo) => {
+    if (!jvNo || jvNo.length !== 10) return;
+
+    syncBookEntryDate(jvNo);
+  }
+);
+
+onMounted(async () => {
   if (!formdata.value.datePrepared) {
     formdata.value.datePrepared = today();
   }
 
   syncBookEntryDate(formdata.value.jvNo);
 });
-
-watch(
-  () => formdata.value.jvNo,
-  (jvNo) => {
-    syncBookEntryDate(jvNo);
-  }
-);
 </script>
 
 <template>
@@ -211,6 +215,7 @@ watch(
 
       <q-input
         outlined
+        readonly
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="Branch"
         v-model="formdata.branch"
@@ -265,7 +270,7 @@ watch(
       </q-input>
 
       <div class="col-12 q-px-sm q-pt-sm q-pb-md">
-        <div class="row q-col-gutter-sm items-center">
+        <div class="row q-col-gutter-sm items-center justify-end">
           <div class="col-xs-12 col-sm-auto">
             <q-btn
               class="jv-action-btn full-width"
