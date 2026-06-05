@@ -18,11 +18,14 @@ import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import moment from "moment/moment";
+import { printPopUp } from "src/hooks/printUtility";
 
 const currentDate = moment().format("YYYY-MM-01");
 const endofMonthDate = moment().format("YYYY-MM-DD");
 const jvRows = ref([]);
 const loading = ref(false);
+const { params } = useRoute();
+const tableFilter = ref("");
 
 const { success, danger, pageLoading, truncateData, copyText } = useNotify();
 const { jv_edit_page, jv_add_page } = redirect();
@@ -35,22 +38,21 @@ const { fetchLibrary } = useLibrariesStore();
 
 const filter = reactive({
   empid: currentUser?.EmpId,
-  brcode: null,
+  brcode: params.brcode || null,
   datefrom: currentDate,
   dateto: endofMonthDate,
 });
 
 const dialog = reactive({
   show: false,
-  title: "Select JV",
   selected: null,
   jvNo: "",
   action: null,
   title: "",
   icon: "",
+  type: "",
 });
 
-const branches = ref([]);
 const branchOptions = ref([]);
 const branchSearch = ref("");
 
@@ -74,6 +76,17 @@ const filterFn = (val, update) => {
 
 const normalizeBrcode = (value) =>
   String(value?.branch_code ?? value?.brcode ?? value ?? "").trim();
+
+const resolveSelectedBranchCode = (value) => {
+  const normalized = normalizeBrcode(value);
+  const selectedBranch = branchOptions.value.find(
+    (branch) =>
+      normalizeBrcode(branch.branch_code) === normalized ||
+      String(branch.branch_location || "").trim() === normalized
+  );
+
+  return selectedBranch?.branch_code || normalized;
+};
 
 const normalizeDate = (value) =>
   moment(value).isValid() ? moment(value).format("YYYY-MM-DD") : "";
@@ -101,6 +114,10 @@ const getDetails = async () => {
 const handleNewJv = () => {
   dialog.jvNo = "";
   dialog.selected = null;
+  dialog.title = "Select JV";
+  dialog.icon = "";
+  dialog.action = null;
+  dialog.type = "select";
   dialog.show = true;
 };
 
@@ -108,7 +125,7 @@ const handleSubmitJV = (payload) => {
   dialog.show = false;
 
   return jv_add_page({
-    brcode: payload.branch,
+    brcode: resolveSelectedBranchCode(payload.branch),
     jvnum: payload.jvNo,
   });
 };
@@ -116,6 +133,7 @@ const handleSubmitJV = (payload) => {
 // post jv here
 const openPostDialog = (row) => {
   dialog.show = true;
+  dialog.type = "confirm";
   dialog.selected = row;
   dialog.jvNo = row.jvnumber;
 
@@ -147,6 +165,7 @@ const openPostDialog = (row) => {
 
 const openUnpostDialog = (row) => {
   dialog.show = true;
+  dialog.type = "confirm";
   dialog.selected = row;
   dialog.jvNo = row.jvnumber;
 
@@ -178,6 +197,7 @@ const openUnpostDialog = (row) => {
 
 const handleCancelJv = (row) => {
   dialog.show = true;
+  dialog.type = "confirm";
   dialog.selected = row;
   dialog.jvNo = row.jvnumber;
 
@@ -209,6 +229,55 @@ const handleCancelJv = (row) => {
   };
 };
 
+const handlePrintJv = async (row) => {
+  loading.value = true;
+  pageLoading(true);
+
+  const formData = {
+    jvnumber: row.jvnumber,
+    brcode: normalizeBrcode(row.brcode),
+    posted: Number(row.posted) === 1 ? 1 : 0,
+    isDraft: Number(row.posted) !== 1,
+    empid: currentUser?.EmpId,
+  };
+
+  try {
+    const response = await printJV(formData);
+
+    printPopUp(`jv-#${formData.jvnumber}|${formData.brcode}`, response);
+  } catch (error) {
+    console.log(error);
+    const message = await getBlobErrorMessage(error, "Failed to print JV");
+
+    danger(message);
+  } finally {
+    loading.value = false;
+    pageLoading(false);
+  }
+};
+
+const getBlobErrorMessage = async (error, fallback) => {
+  const responseData = error?.response?.data;
+
+  if (responseData instanceof Blob) {
+    try {
+      const errorText = await responseData.text();
+      const errorJson = JSON.parse(errorText);
+
+      return (
+        errorJson?.message ||
+        errorJson?.errors?.jvnumber?.[0] ||
+        errorJson?.errors?.brcode?.[0] ||
+        fallback
+      );
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  return error?.response?.data?.message || fallback;
+};
+
 // delete function soon, will ask it first
 // const handleDeleteJv = async (row) => {
 //   loading.value = true;
@@ -233,6 +302,7 @@ const dialogBranchOptions = computed(() =>
     value: branch.branch_code,
   }))
 );
+// };
 
 const getJvData = async () => {
   loading.value = true;
@@ -272,20 +342,8 @@ const getJvData = async () => {
 };
 
 onMounted(async () => {
-  pageLoading(true);
-  branch.value.push({ value: "1234", label: "All Branches" });
-  filter.brcode = params.brcode ?? "1234";
-  filter.datefrom = moment().format("YYYY-MM-DD");
-  filter.dateto = moment().format("YYYY-MM-DD");
+  await getDetails();
   await getJvData();
-  pageLoading(false);
-});
-
-watchEffect(async () => {
-  if (filter.datefrom && filter.dateto) {
-    await getDetails();
-    await getJvData();
-  }
 });
 
 watch(
@@ -316,14 +374,6 @@ watch(
 
     await getJvData();
   }
-);
-
-watch(
-  branches,
-  (newBranches) => {
-    branchOptions.value = newBranches;
-  },
-  { deep: true }
 );
 </script>
 
@@ -403,17 +453,18 @@ watch(
           </q-card>
         </BaseTableFilter>
       </template>
-
-      <template #posted="{ row }">
-        <q-chip
-          dense
-          size="12px"
-          :color="Number(row.posted) === 1 ? 'green' : 'orange'"
-          text-color="white"
-          class="text-uppercase q-px-sm q-py-xs"
-        >
-          {{ Number(row.posted) === 1 ? "Posted" : "Pending" }}
-        </q-chip>
+      <template v-slot:body-cell-posted="props">
+        <q-td :props="props" class="text-center">
+          <q-chip
+            dense
+            size="12px"
+            :color="Number(props.row.posted) === 1 ? 'green' : 'grey'"
+            text-color="white"
+            class="text-uppercase q-px-sm q-py-xs"
+          >
+            {{ Number(props.row.posted) === 1 ? "Posted" : "Pending" }}
+          </q-chip>
+        </q-td>
       </template>
 
       <template v-slot:body-cell-particulars="props">
@@ -456,7 +507,7 @@ watch(
           color="black"
           icon="print"
           tooltip="Print"
-          @click="() => success('Print functionality coming soon!')"
+          @click="handlePrintJv(row)"
         />
 
         <BaseButton
@@ -483,15 +534,11 @@ watch(
       </template>
     </BaseTable>
   </PageContainer>
-  <ConfirmationDialog :dialog="dialog" />
-  <!-- <SelectDialog
-    :dialog="dialog"
-    :options="dialogBranchOptions"
-    @submit-jv="handleSubmitJV"
-  /> -->
-
+  <ConfirmationDialog v-if="dialog.type === 'confirm'" :dialog="dialog" />
   <SelectDialog
+    v-if="dialog.type === 'select'"
     :dialog="dialog"
+    :formdata="{}"
     :options="dialogBranchOptions"
     @submit-jv="handleSubmitJV"
   />

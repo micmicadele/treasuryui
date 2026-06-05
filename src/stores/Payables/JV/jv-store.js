@@ -12,9 +12,11 @@ export const useJVStore = defineStore("jvStore", () => {
         params: formdata,
       });
 
-      if (data.length <= 0) return [];
+      const rows = Array.isArray(data) ? data : data?.data ?? [];
 
-      return data.map((info) => {
+      if (rows.length <= 0) return [];
+
+      return rows.map((info) => {
         return {
           jvnumber: info.jvnumber,
           brcode: info.brcode ?? info.branch_code ?? info.BrCode,
@@ -53,6 +55,20 @@ export const useJVStore = defineStore("jvStore", () => {
   const takeUpExpense = async (formdata) => {
     const { data } = await api.post(`${baseURL}/take-up-expense`, formdata);
     return data;
+  };
+
+  const printJV = async (formdata) => {
+    const { data } = await api.post(`${baseURL}/reports/jv-print`, formdata, {
+      responseType: "blob",
+      headers: {
+        Accept: "application/pdf",
+      },
+    });
+
+    const blob = new Blob([data], { type: "application/pdf" });
+    const url = window.URL.createObjectURL(blob);
+
+    return url;
   };
 
   const getBranches = async (id) => {
@@ -101,6 +117,7 @@ export const useJVStore = defineStore("jvStore", () => {
     transferExpense,
     takeUpSharing,
     takeUpExpense,
+    printJV,
     getBranches,
     saveJV,
     postJV,
