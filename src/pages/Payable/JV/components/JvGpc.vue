@@ -95,10 +95,15 @@ const handleAddEntry = () => {
   rows.value = [
     ...rows.value,
     {
-      accountCode: temp_val.acctcode,
-      accountName: temp_val.acctname,
+      id: Date.now(),
+      acctcode: temp_val.acctcode,
+      acctname: temp_val.acctname,
       debit: parseFloat(temp_val.debit) || 0,
       credit: parseFloat(temp_val.credit) || 0,
+      contractnumber: "",
+      contractyear: "",
+      plantype: "",
+      areaid: "",
     },
   ];
 
@@ -119,25 +124,22 @@ const clearForm = () => {
 };
 
 const handleDeleteEntry = (row) => {
-  rows.value = rows.value.filter(
-    (item) =>
-      !(
-        item.accountCode === row.accountCode &&
-        item.accountName === row.accountName &&
-        item.debit === row.debit &&
-        item.credit === row.credit
-      )
-  );
+  rows.value = rows.value.filter((item) => item.id !== row.id);
 };
 
 const handleSave = () => {
   emit(
     "save",
     rows.value.map((row) => ({
-      accountCode: row.accountCode,
-      accountName: row.accountName,
+      id: row.id,
+      acctcode: row.acctcode,
+      acctname: row.acctname,
       debit: row.debit,
       credit: row.credit,
+      contractnumber: row.contractnumber,
+      contractyear: row.contractyear,
+      plantype: row.plantype,
+      areaid: row.areaid,
     }))
   );
 
@@ -280,7 +282,7 @@ onMounted(async () => {
           dense
           :rows="rows"
           :columns="entryJvGpc"
-          row-key="accountCode"
+          row-key="id"
           class="q-mt-md q-mb-xl"
           flat
           bordered

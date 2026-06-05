@@ -1,7 +1,6 @@
 <script setup>
 import { onMounted, ref, toRefs, watch, reactive } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
-import SelectDialog from "./SelectDialog.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
 
 const authStore = useAuthStore();
@@ -132,11 +131,6 @@ onMounted(async () => {
 </script>
 
 <template>
-  <SelectDialog
-    :dialog="selectDialog"
-    :options="selectOptions.options"
-    @submit-jv="handleSubmitJV"
-  />
   <CardContainer title="JOURNAL VOUCHER ENTRY FORM - NEW RECORD">
     <div class="row q-pt-sm">
       <q-input

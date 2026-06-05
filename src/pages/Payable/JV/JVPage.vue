@@ -66,13 +66,6 @@ const filteredBranchOptions = computed(() => {
   );
 });
 
-const dialogBranchOptions = computed(() =>
-  branchOptions.value.map((branch) => ({
-    label: branch.branch_location,
-    value: branch.branch_code,
-  }))
-);
-
 const filterFn = (val, update) => {
   update(() => {
     branchSearch.value = val;
@@ -234,115 +227,12 @@ const handleCancelJv = (row) => {
 //   pageLoading(loading.value);
 // });
 
-const branchOptions = ref([]);
-const branchSearch = ref("");
-
-const filteredBranchOptions = computed(() => {
-  const needle = branchSearch.value.toLocaleLowerCase();
-
-  if (!needle) return branchOptions.value;
-
-  return branchOptions.value.filter(
-    (item) =>
-      item.branch_location.toLocaleLowerCase().includes(needle) ||
-      item.branch_code.toLocaleLowerCase().includes(needle)
-  );
-});
-
 const dialogBranchOptions = computed(() =>
   branchOptions.value.map((branch) => ({
     label: branch.branch_location,
     value: branch.branch_code,
   }))
 );
-
-const filterFn = (val, update) => {
-  update(() => {
-    branchSearch.value = val;
-  });
-};
-
-const normalizeBrcode = (value) =>
-  String(value?.branch_code ?? value?.brcode ?? value ?? "").trim();
-
-const normalizeDate = (value) =>
-  moment(value).isValid() ? moment(value).format("YYYY-MM-DD") : "";
-
-const isWithinSelectedDateRange = (value, fromDate, toDate) => {
-  const rowDate = normalizeDate(value);
-
-  if (!rowDate || !fromDate || !toDate) return true;
-
-  return moment(rowDate).isBetween(fromDate, toDate, "day", "[]");
-};
-
-const getDetails = async () => {
-  try {
-    const response = await fetchLibrary({}, "branches");
-    const branches = response?.data ?? [];
-
-    branchOptions.value = branches;
-  } catch (error) {
-    console.log(error);
-    branchOptions.value = [];
-  }
-};
-
-const handleNewJv = () => {
-  dialog.jvNo = "";
-  dialog.selected = null;
-  dialog.show = true;
-};
-
-const handleSubmitJV = (payload) => {
-  dialog.show = false;
-
-  return jv_add_page({
-    brcode: payload.branch,
-    jvnum: payload.jvNo,
-  });
-};
-
-const handleCancelJv = async (row) => {
-  loading.value = true;
-  pageLoading(loading.value);
-  try {
-    console.log(row);
-    const response = await cancelJV({ ...row, empid: currentUser?.EmpId });
-
-    await getJvData();
-    success(response?.data?.message ?? "Successfully deleted.");
-  } catch (e) {
-    console.log(e);
-    danger(e?.response?.data?.message ?? "Failed to cancel.");
-  }
-  loading.value = false;
-  pageLoading(loading.value);
-};
-
-// const handleCancelJv = async (row) => {
-//   loading.value = true;
-
-//   pageLoading(true);
-
-//   try {
-//     const response = await cancelJV({
-//       brcode: row.brcode,
-//       jvnumber: row.jvnumber,
-//     });
-
-//     await getJvData();
-
-//     success(response?.data?.message);
-//   } catch (e) {
-//     console.log(e);
-
-//     danger(e?.response?.data?.message ?? "Failed to cancel.");
-//   } finally {
-//     loading.value = false;
-//     pageLoading(false);
-//   }
-// };
 
 const getJvData = async () => {
   loading.value = true;
@@ -382,7 +272,11 @@ const getJvData = async () => {
 };
 
 onMounted(async () => {
-  await getDetails();
+  pageLoading(true);
+  branch.value.push({ value: "1234", label: "All Branches" });
+  filter.brcode = params.brcode ?? "1234";
+  filter.datefrom = moment().format("YYYY-MM-DD");
+  filter.dateto = moment().format("YYYY-MM-DD");
   await getJvData();
   pageLoading(false);
 });
@@ -425,7 +319,7 @@ watch(
 );
 
 watch(
-  branch,
+  branches,
   (newBranches) => {
     branchOptions.value = newBranches;
   },
@@ -442,10 +336,6 @@ watch(
             New JV
           </q-tooltip>
         </q-btn>
-        <q-btn-group push class="q-mx-sm">
-          <q-btn push label="POST JV" icon="send"></q-btn>
-          <q-btn push label="UNPOST" icon="dynamic_feed"></q-btn>
-        </q-btn-group>
       </template>
 
       <template #filter>

@@ -112,8 +112,9 @@ const handleAddEntry = () => {
   rows.value = [
     ...rows.value,
     {
-      accountCode: temp_val.acctcode,
-      accountName: temp_val.acctname,
+      id: Date.now(),
+      acctcode: temp_val.acctcode,
+      acctname: temp_val.acctname,
       taxPayer: String(temp_val.supplier || ""),
       purchaseType: String(temp_val.purchaseType || ""),
       atcCode: String(temp_val.atcCode || ""),
@@ -144,23 +145,16 @@ const clearForm = () => {
 };
 
 const handleDeleteEntry = (row) => {
-  rows.value = rows.value.filter(
-    (item) =>
-      !(
-        item.accountCode === row.accountCode &&
-        item.accountName === row.accountName &&
-        item.debit === row.debit &&
-        item.credit === row.credit
-      )
-  );
+  rows.value = rows.value.filter((item) => item.id !== row.id);
 };
 
 const handleSave = () => {
   emit(
     "save",
     rows.value.map((row) => ({
-      accountCode: row.accountCode,
-      accountName: row.accountName,
+      id: row.id,
+      acctcode: row.acctcode,
+      acctname: row.acctname,
       debit: row.debit,
       credit: row.credit,
     }))
@@ -168,7 +162,6 @@ const handleSave = () => {
 
   emit("update:show", false);
 };
-
 onMounted(async () => {
   await getAccountCodes();
   await getSuppliers();
@@ -322,7 +315,7 @@ onMounted(async () => {
           dense
           :rows="rows"
           :columns="entryOtherDetails"
-          row-key="accountCode"
+          row-key="id"
           class="q-mt-md q-mb-xl"
           flat
           bordered
