@@ -62,7 +62,10 @@ export const useNotify = () => {
   const copyText = (text) => {
     navigator.clipboard.writeText(text);
 
-    Notify.create({ type: "positive", message: "Copied to clipboard!" });
+    $q.notify({
+      type: "positive",
+      message: "Copied to clipboard!",
+    });
   };
 
   return {
