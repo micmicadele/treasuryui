@@ -17,10 +17,11 @@ export const useJVStore = defineStore("jvStore", () => {
       return data.map((info) => {
         return {
           jvnumber: info.jvnumber,
-          brcode: info.brcode,
+          brcode: info.brcode ?? info.branch_code ?? info.BrCode,
           jvdate: info.jvdate,
           particulars: info.particulars,
           branchLocation: info.branchLocation,
+          posted: info.posted,
         };
       });
     } catch (e) {

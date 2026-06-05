@@ -23,8 +23,6 @@ const currentDate = moment().format("YYYY-MM-01");
 const endofMonthDate = moment().format("YYYY-MM-DD");
 const jvRows = ref([]);
 const loading = ref(false);
-const { params } = useRoute();
-const tableFilter = ref("");
 
 const { success, danger, pageLoading, truncateData, copyText } = useNotify();
 const { jv_edit_page, jv_add_page } = redirect();
@@ -234,6 +232,116 @@ const handleCancelJv = (row) => {
 //   }
 //   loading.value = false;
 //   pageLoading(loading.value);
+// });
+
+const branchOptions = ref([]);
+const branchSearch = ref("");
+
+const filteredBranchOptions = computed(() => {
+  const needle = branchSearch.value.toLocaleLowerCase();
+
+  if (!needle) return branchOptions.value;
+
+  return branchOptions.value.filter(
+    (item) =>
+      item.branch_location.toLocaleLowerCase().includes(needle) ||
+      item.branch_code.toLocaleLowerCase().includes(needle)
+  );
+});
+
+const dialogBranchOptions = computed(() =>
+  branchOptions.value.map((branch) => ({
+    label: branch.branch_location,
+    value: branch.branch_code,
+  }))
+);
+
+const filterFn = (val, update) => {
+  update(() => {
+    branchSearch.value = val;
+  });
+};
+
+const normalizeBrcode = (value) =>
+  String(value?.branch_code ?? value?.brcode ?? value ?? "").trim();
+
+const normalizeDate = (value) =>
+  moment(value).isValid() ? moment(value).format("YYYY-MM-DD") : "";
+
+const isWithinSelectedDateRange = (value, fromDate, toDate) => {
+  const rowDate = normalizeDate(value);
+
+  if (!rowDate || !fromDate || !toDate) return true;
+
+  return moment(rowDate).isBetween(fromDate, toDate, "day", "[]");
+};
+
+const getDetails = async () => {
+  try {
+    const response = await fetchLibrary({}, "branches");
+    const branches = response?.data ?? [];
+
+    branchOptions.value = branches;
+  } catch (error) {
+    console.log(error);
+    branchOptions.value = [];
+  }
+};
+
+const handleNewJv = () => {
+  dialog.jvNo = "";
+  dialog.selected = null;
+  dialog.show = true;
+};
+
+const handleSubmitJV = (payload) => {
+  dialog.show = false;
+
+  return jv_add_page({
+    brcode: payload.branch,
+    jvnum: payload.jvNo,
+  });
+};
+
+const handleCancelJv = async (row) => {
+  loading.value = true;
+  pageLoading(loading.value);
+  try {
+    console.log(row);
+    const response = await cancelJV({ ...row, empid: currentUser?.EmpId });
+
+    await getJvData();
+    success(response?.data?.message ?? "Successfully deleted.");
+  } catch (e) {
+    console.log(e);
+    danger(e?.response?.data?.message ?? "Failed to cancel.");
+  }
+  loading.value = false;
+  pageLoading(loading.value);
+};
+
+// const handleCancelJv = async (row) => {
+//   loading.value = true;
+
+//   pageLoading(true);
+
+//   try {
+//     const response = await cancelJV({
+//       brcode: row.brcode,
+//       jvnumber: row.jvnumber,
+//     });
+
+//     await getJvData();
+
+//     success(response?.data?.message);
+//   } catch (e) {
+//     console.log(e);
+
+//     danger(e?.response?.data?.message ?? "Failed to cancel.");
+//   } finally {
+//     loading.value = false;
+//     pageLoading(false);
+//   }
 // };
 
 const getJvData = async () => {
@@ -274,20 +382,9 @@ const getJvData = async () => {
 };
 
 onMounted(async () => {
-  pageLoading(true);
-  branch.value.push({ value: "1234", label: "All Branches" });
-  filter.brcode = params.brcode ?? "1234";
-  filter.datefrom = moment().format("YYYY-MM-DD");
-  filter.dateto = moment().format("YYYY-MM-DD");
+  await getDetails();
   await getJvData();
   pageLoading(false);
-});
-
-watchEffect(async () => {
-  if (filter.datefrom && filter.dateto) {
-    await getDetails();
-    await getJvData();
-  }
 });
 
 watch(
@@ -313,43 +410,27 @@ watch(
 
 watch(
   () => [filter.brcode, filter.datefrom, filter.dateto],
-  async ([, newFrom, newTo]) => {
-    if (newFrom) {
-      if (!newTo || moment(newTo).isBefore(moment(newFrom))) {
-        filter.dateto = newFrom;
-        return;
-      }
-    }
-
-    if (newTo) {
-      if (!newFrom || moment(newFrom).isAfter(moment(newTo))) {
-        filter.datefrom = newTo;
-        return;
-      }
-    }
+  async () => {
+    if (!filter.datefrom || !filter.dateto) return;
 
     await getJvData();
   }
-);
-
-watch(
-  branch,
-  (newBranches) => {
-    branchOptions.value = newBranches;
-  },
-  { deep: true }
 );
 </script>
 
 <template>
   <PageContainer>
-    <BaseTable :columns="jv_dashboardcolumns" :rows="jvRows">
+    <BaseTable :columns="jv_dashboardcolumns" :rows="jvRows" :loading="loading">
       <template v-slot:top>
-        <q-btn push label="New" icon="add" color="primary" @click="jv_add_page">
+        <q-btn push label="New" icon="add" color="primary" @click="handleNewJv">
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             New JV
           </q-tooltip>
         </q-btn>
+        <q-btn-group push class="q-mx-sm">
+          <q-btn push label="POST JV" icon="send"></q-btn>
+          <q-btn push label="UNPOST" icon="dynamic_feed"></q-btn>
+        </q-btn-group>
       </template>
 
       <template #filter>
@@ -417,18 +498,17 @@ watch(
           </q-card>
         </BaseTableFilter>
       </template>
-      <template v-slot:body-cell-posted="props">
-        <q-td :props="props" class="text-center">
-          <q-chip
-            dense
-            size="12px"
-            :color="Number(props.row.posted) === 1 ? 'green' : 'grey'"
-            text-color="white"
-            class="text-uppercase q-px-sm q-py-xs"
-          >
-            {{ Number(props.row.posted) === 1 ? "Posted" : "Pending" }}
-          </q-chip>
-        </q-td>
+
+      <template #posted="{ row }">
+        <q-chip
+          dense
+          size="12px"
+          :color="Number(row.posted) === 1 ? 'green' : 'orange'"
+          text-color="white"
+          class="text-uppercase q-px-sm q-py-xs"
+        >
+          {{ Number(row.posted) === 1 ? "Posted" : "Pending" }}
+        </q-chip>
       </template>
 
       <template v-slot:body-cell-particulars="props">
@@ -498,10 +578,10 @@ watch(
       </template>
     </BaseTable>
   </PageContainer>
-  <ConfirmationDialog :dialog="dialog" />
-  <!-- <SelectDialog
+
+  <SelectDialog
     :dialog="dialog"
     :options="dialogBranchOptions"
     @submit-jv="handleSubmitJV"
-  /> -->
+  />
 </template>

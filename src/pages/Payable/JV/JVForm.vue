@@ -9,6 +9,8 @@ import TakeUpExpenseDialog from "./components/TakeUpExpenseDialog.vue";
 import TakeUpSharingDialog from "./components/TakeUpSharingDialog.vue";
 import TransferExpenseDialog from "./components/TransferExpenseDialog.vue";
 import SignatoriesJV from "./components/SignatoriesJV.vue";
+import { onMounted } from "vue";
+import useAuthStore from "src/stores/auth-user/auth-store";
 
 import {
   buildTransferExpensePayload,
@@ -251,7 +253,6 @@ defineExpose({
   submitJV,
 });
 </script>
-
 <template>
   <FormHeaderJV
     :formdata="formData"

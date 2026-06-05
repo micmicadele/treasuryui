@@ -132,7 +132,7 @@ const selectOptions = reactive({
   optionLabel: "label",
   optionValue: "value",
   key: "selected",
-  model: dialog.value,
+  model: dialog,
 });
 
 watch(
@@ -144,25 +144,17 @@ watch(
   { immediate: true }
 );
 
-watch(
-  () => dialog.value.jvNo,
-  (val) => {
-    if (formdata?.value && formdata.value.jvNo !== val) {
-      formdata.value.jvNo = val;
-    }
-  },
-  { immediate: true }
-);
+const handleOkayButton = () => {
+  if (!dialog.value.selected) {
+    danger("Please select a branch.");
+    return;
+  }
 
-watch(
-  () => formdata?.value?.jvNo,
-  (val) => {
-    if (val !== undefined && dialog.value.jvNo !== val) {
-      dialog.value.jvNo = val;
-    }
-  },
-  { immediate: true }
-);
+  emit("submit-jv", {
+    branch: dialog.value.selected,
+    jvNo: dialog.value.jvNo,
+  });
+};
 </script>
 
 <template>
