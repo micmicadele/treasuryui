@@ -18,7 +18,7 @@ import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import moment from "moment/moment";
-import { printPopUp } from "src/hooks/printUtility";
+import { usePrintPopup } from "./composables/usePrintPopup";
 
 const currentDate = moment().format("YYYY-MM-01");
 const endofMonthDate = moment().format("YYYY-MM-DD");
@@ -29,11 +29,26 @@ const tableFilter = ref("");
 
 const { success, danger, pageLoading, truncateData, copyText } = useNotify();
 const { jv_edit_page, jv_add_page } = redirect();
+const {
+  getBlobErrorMessage,
+  openPrintWindow,
+  showPrintError,
+  showPrintWindow,
+} = usePrintPopup({ danger });
 
 const authStore = useAuthStore();
 const currentUser = authStore.getSessionStorage();
 const jvStore = useJVStore();
-const { fetchAlljvData, cancelJV, postJV, unpostJV } = jvStore;
+const {
+  fetchAlljvData,
+  cancelJV,
+  postJV,
+  unpostJV,
+  printJV,
+  printJvAr,
+  printJvDetail,
+  printJvDvTransfer,
+} = jvStore;
 const { fetchLibrary } = useLibrariesStore();
 
 const filter = reactive({
@@ -241,10 +256,80 @@ const handlePrintJv = async (row) => {
     empid: currentUser?.EmpId,
   };
 
-  try {
-    const response = await printJV(formData);
+  const posx = Math.max(window.screenX + 40, 0);
+  const posy = Math.max(window.screenY + 40, 0);
+  const jvWindow = openPrintWindow(
+    `JV_${formData.jvnumber}`,
+    `height=550,width=700,left=${posx},top=${posy}`
+  );
+  const jvDetailWindow = openPrintWindow(
+    `JVDetail_${formData.jvnumber}`,
+    `height=550,width=700,left=0,top=0`
+  );
+  const jvTransferWindow = openPrintWindow(
+    `JV_Transfer_${formData.jvnumber}`,
+    `height=550,width=700,left=0,top=${posy}`
+  );
+  const jvArWindow = openPrintWindow(
+    `JVUGP_${formData.jvnumber}`,
+    `height=550,width=700,left=100,top=${posy}`
+  );
 
-    printPopUp(`jv-#${formData.jvnumber}|${formData.brcode}`, response);
+  try {
+    const printJobs = [
+      {
+        title: `JV_${formData.jvnumber}`,
+        print: printJV,
+        popup: jvWindow,
+        required: true,
+        fallback: "Failed to print JV",
+      },
+      {
+        title: `JVDetail_${formData.jvnumber}`,
+        print: printJvDetail,
+        popup: jvDetailWindow,
+        required: false,
+        fallback: "Failed to print JV Detail",
+      },
+      {
+        title: `JV_transfer1_${formData.jvnumber}`,
+        print: printJvDvTransfer,
+        popup: jvTransferWindow,
+        required: false,
+        fallback: "Failed to print JV Transfer",
+      },
+      {
+        title: `JVUGP_${formData.jvnumber}`,
+        print: printJvAr,
+        popup: jvArWindow,
+        required: false,
+        fallback: "Failed to print JV AR",
+      },
+    ];
+
+    for (const job of printJobs) {
+      try {
+        const response = await job.print(formData);
+
+        showPrintWindow(job.popup, job.title, response);
+      } catch (error) {
+        if (!job.required) {
+          console.log(error);
+          if (error?.response?.status === 404) {
+            job.popup?.close?.();
+            continue;
+          }
+
+          await showPrintError(job.popup, error, job.fallback);
+          continue;
+        }
+
+        job.popup?.close?.();
+        const message = await getBlobErrorMessage(error, job.fallback);
+
+        danger(message);
+      }
+    }
   } catch (error) {
     console.log(error);
     const message = await getBlobErrorMessage(error, "Failed to print JV");
@@ -254,28 +339,6 @@ const handlePrintJv = async (row) => {
     loading.value = false;
     pageLoading(false);
   }
-};
-
-const getBlobErrorMessage = async (error, fallback) => {
-  const responseData = error?.response?.data;
-
-  if (responseData instanceof Blob) {
-    try {
-      const errorText = await responseData.text();
-      const errorJson = JSON.parse(errorText);
-
-      return (
-        errorJson?.message ||
-        errorJson?.errors?.jvnumber?.[0] ||
-        errorJson?.errors?.brcode?.[0] ||
-        fallback
-      );
-    } catch (e) {
-      return fallback;
-    }
-  }
-
-  return error?.response?.data?.message || fallback;
 };
 
 // delete function soon, will ask it first

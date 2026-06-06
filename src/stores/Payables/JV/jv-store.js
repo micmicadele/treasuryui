@@ -71,6 +71,56 @@ export const useJVStore = defineStore("jvStore", () => {
     return url;
   };
 
+  const printJvAr = async (formdata) => {
+    const { data } = await api.post(`${baseURL}/reports/jvar-print`, formdata, {
+      responseType: "blob",
+      headers: {
+        Accept: "application/pdf",
+      },
+    });
+
+    const blob = new Blob([data], { type: "application/pdf" });
+    const url = window.URL.createObjectURL(blob);
+
+    return url;
+  };
+
+  const printJvDetail = async (formdata) => {
+    const { data } = await api.post(
+      `${baseURL}/reports/jvdetail-print`,
+      formdata,
+      {
+        responseType: "blob",
+        headers: {
+          Accept: "application/pdf",
+        },
+      }
+    );
+
+    const blob = new Blob([data], { type: "application/pdf" });
+    const url = window.URL.createObjectURL(blob);
+
+    return url;
+  };
+
+  const printJvDvTransfer = async (formdata) => {
+    const { data } = await api.post(
+      `${baseURL}/reports/jvdvtransfer-print`,
+      formdata,
+      {
+        responseType: "blob",
+        headers: {
+          Accept: "application/pdf",
+        },
+      }
+    );
+
+    const blob = new Blob([data], { type: "application/pdf" });
+    const url = window.URL.createObjectURL(blob);
+
+    return url;
+  };
+
   const getBranches = async (id) => {
     try {
       const response = await api.get(`/user/branch-access/${id}`);
@@ -118,6 +168,9 @@ export const useJVStore = defineStore("jvStore", () => {
     takeUpSharing,
     takeUpExpense,
     printJV,
+    printJvAr,
+    printJvDetail,
+    printJvDvTransfer,
     getBranches,
     saveJV,
     postJV,
