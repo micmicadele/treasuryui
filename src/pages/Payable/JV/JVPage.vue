@@ -19,6 +19,10 @@ import useAuthStore from "src/stores/auth-user/auth-store";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import moment from "moment/moment";
 import { usePrintPopup } from "./composables/usePrintPopup";
+import {
+  JV_PRINT_POPUP_SIZE,
+  PRINT_POPUP_OFFSET,
+} from "src/constants/printDefaults";
 
 const currentDate = moment().format("YYYY-MM-01");
 const endofMonthDate = moment().format("YYYY-MM-DD");
@@ -256,23 +260,23 @@ const handlePrintJv = async (row) => {
     empid: currentUser?.EmpId,
   };
 
-  const posx = Math.max(window.screenX + 40, 0);
-  const posy = Math.max(window.screenY + 40, 0);
+  const posx = Math.max(window.screenX + PRINT_POPUP_OFFSET, 0);
+  const posy = Math.max(window.screenY + PRINT_POPUP_OFFSET, 0);
   const jvWindow = openPrintWindow(
     `JV_${formData.jvnumber}`,
-    `height=550,width=700,left=${posx},top=${posy}`
+    `${JV_PRINT_POPUP_SIZE},left=${posx},top=${posy}`
   );
   const jvDetailWindow = openPrintWindow(
     `JVDetail_${formData.jvnumber}`,
-    `height=550,width=700,left=0,top=0`
+    `${JV_PRINT_POPUP_SIZE},left=0,top=0`
   );
   const jvTransferWindow = openPrintWindow(
     `JV_Transfer_${formData.jvnumber}`,
-    `height=550,width=700,left=0,top=${posy}`
+    `${JV_PRINT_POPUP_SIZE},left=0,top=${posy}`
   );
   const jvArWindow = openPrintWindow(
     `JVUGP_${formData.jvnumber}`,
-    `height=550,width=700,left=100,top=${posy}`
+    `${JV_PRINT_POPUP_SIZE},left=100,top=${posy}`
   );
 
   try {

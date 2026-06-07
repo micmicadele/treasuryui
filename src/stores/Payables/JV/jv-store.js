@@ -1,6 +1,17 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import {
+  PRINT_PDF_MIME_TYPE,
+  PRINT_PDF_REQUEST_CONFIG,
+} from "src/constants/printDefaults";
 import { formatData } from "src/hooks/DataFormatter";
+
+const JV_PRINT_ENDPOINTS = {
+  main: "jv-print",
+  ar: "jvar-print",
+  detail: "jvdetail-print",
+  transfer: "jvdvtransfer-print",
+};
 
 export const useJVStore = defineStore("jvStore", () => {
   const { FullDate } = formatData();
@@ -57,69 +68,30 @@ export const useJVStore = defineStore("jvStore", () => {
     return data;
   };
 
-  const printJV = async (formdata) => {
-    const { data } = await api.post(`${baseURL}/reports/jv-print`, formdata, {
-      responseType: "blob",
-      headers: {
-        Accept: "application/pdf",
-      },
-    });
-
-    const blob = new Blob([data], { type: "application/pdf" });
-    const url = window.URL.createObjectURL(blob);
-
-    return url;
-  };
-
-  const printJvAr = async (formdata) => {
-    const { data } = await api.post(`${baseURL}/reports/jvar-print`, formdata, {
-      responseType: "blob",
-      headers: {
-        Accept: "application/pdf",
-      },
-    });
-
-    const blob = new Blob([data], { type: "application/pdf" });
-    const url = window.URL.createObjectURL(blob);
-
-    return url;
-  };
-
-  const printJvDetail = async (formdata) => {
+  const printJvReport = async (formdata, endpoint) => {
     const { data } = await api.post(
-      `${baseURL}/reports/jvdetail-print`,
+      `${baseURL}/reports/${endpoint}`,
       formdata,
-      {
-        responseType: "blob",
-        headers: {
-          Accept: "application/pdf",
-        },
-      }
+      PRINT_PDF_REQUEST_CONFIG
     );
 
-    const blob = new Blob([data], { type: "application/pdf" });
+    const blob = new Blob([data], { type: PRINT_PDF_MIME_TYPE });
     const url = window.URL.createObjectURL(blob);
 
     return url;
   };
 
-  const printJvDvTransfer = async (formdata) => {
-    const { data } = await api.post(
-      `${baseURL}/reports/jvdvtransfer-print`,
-      formdata,
-      {
-        responseType: "blob",
-        headers: {
-          Accept: "application/pdf",
-        },
-      }
-    );
+  const printJV = async (formdata) =>
+    printJvReport(formdata, JV_PRINT_ENDPOINTS.main);
 
-    const blob = new Blob([data], { type: "application/pdf" });
-    const url = window.URL.createObjectURL(blob);
+  const printJvAr = async (formdata) =>
+    printJvReport(formdata, JV_PRINT_ENDPOINTS.ar);
 
-    return url;
-  };
+  const printJvDetail = async (formdata) =>
+    printJvReport(formdata, JV_PRINT_ENDPOINTS.detail);
+
+  const printJvDvTransfer = async (formdata) =>
+    printJvReport(formdata, JV_PRINT_ENDPOINTS.transfer);
 
   const getBranches = async (id) => {
     try {
