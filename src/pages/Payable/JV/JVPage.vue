@@ -52,6 +52,7 @@ const {
   printJvAr,
   printJvDetail,
   printJvDvTransfer,
+  printJvDvTransferSummary,
 } = jvStore;
 const { fetchLibrary } = useLibrariesStore();
 
@@ -95,6 +96,8 @@ const filterFn = (val, update) => {
 
 const normalizeBrcode = (value) =>
   String(value?.branch_code ?? value?.brcode ?? value ?? "").trim();
+
+const shouldPrintTransferSummary = (brcode) => normalizeBrcode(brcode) === "011";
 
 const resolveSelectedBranchCode = (value) => {
   const normalized = normalizeBrcode(value);
@@ -274,6 +277,12 @@ const handlePrintJv = async (row) => {
     `JV_Transfer_${formData.jvnumber}`,
     `${JV_PRINT_POPUP_SIZE},left=0,top=${posy}`
   );
+  const jvTransferSummaryWindow = shouldPrintTransferSummary(formData.brcode)
+    ? openPrintWindow(
+        `JV_Transfer_Summary_${formData.jvnumber}`,
+        `${JV_PRINT_POPUP_SIZE},left=${posx},top=0`
+      )
+    : null;
   const jvArWindow = openPrintWindow(
     `JVUGP_${formData.jvnumber}`,
     `${JV_PRINT_POPUP_SIZE},left=100,top=${posy}`
@@ -302,6 +311,17 @@ const handlePrintJv = async (row) => {
         required: false,
         fallback: "Failed to print JV Transfer",
       },
+      ...(shouldPrintTransferSummary(formData.brcode)
+        ? [
+            {
+              title: `JV_transfer_summary_${formData.jvnumber}`,
+              print: printJvDvTransferSummary,
+              popup: jvTransferSummaryWindow,
+              required: false,
+              fallback: "Failed to print JV Transfer Summary",
+            },
+          ]
+        : []),
       {
         title: `JVUGP_${formData.jvnumber}`,
         print: printJvAr,
