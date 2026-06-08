@@ -1,10 +1,11 @@
 import { Notify } from "quasar";
+import { DEFAULT_PRINT_POPUP_FEATURES } from "src/constants/printDefaults";
 
 export const printPopUp = (title, url) => {
   const popup = window.open(
     url,
     title,
-    "width=1250,height=500,top=100,left=150,status=1,toolbar=1,menubar=1"
+    DEFAULT_PRINT_POPUP_FEATURES
   );
 
   if (!popup || popup.closed || typeof popup.closed === "undefined") {
