@@ -6,6 +6,7 @@ import { useNotify } from "src/hooks/useNotify";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import { entryOtherDetails } from "../constants/jv-initial-values";
 import { purchaseTypeOptions } from "../composables/purchase-type-options";
+import CardContainer from "src/components/CardContainer.vue";
 
 const $q = useQuasar();
 const notify = useNotify();
@@ -324,6 +325,25 @@ onMounted(async () => {
           :pagination="{ rowsPerPage: 0 }"
           no-data-label="No Records available."
         >
+          <template v-slot:body-cell-debit="props">
+            <q-td :props="props" class="text-right">
+              {{
+                Number(props.row.debit || 0).toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                })
+              }}
+            </q-td>
+          </template>
+
+          <template v-slot:body-cell-credit="props">
+            <q-td :props="props" class="text-right">
+              {{
+                Number(props.row.credit || 0).toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                })
+              }}
+            </q-td>
+          </template>
           <template v-slot:body-cell-action="props">
             <q-td :props="props" align="center">
               <q-btn

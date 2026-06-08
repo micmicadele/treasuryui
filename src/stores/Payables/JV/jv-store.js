@@ -1,10 +1,14 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
 import { formatData } from "src/hooks/DataFormatter";
+import { ref } from "vue";
 
 export const useJVStore = defineStore("jvStore", () => {
   const { FullDate } = formatData();
   const baseURL = "accounts-payable/jv";
+
+  const formdata = ref({});
+  const entryRows = ref([]);
 
   const fetchAlljvData = async (formdata) => {
     try {
@@ -110,6 +114,33 @@ export const useJVStore = defineStore("jvStore", () => {
     return response;
   };
 
+  const fetchJvData = async (brcode, jvnumber) => {
+    try {
+      const response = await api.post(`${baseURL}/fetch/${brcode}/${jvnumber}`);
+
+      return response.data;
+    } catch (error) {
+      console.error("Failed to fetch JV data:", error);
+
+      throw error;
+    }
+  };
+
+  const updateJv = async (brcode, jvnumber, formData) => {
+    try {
+      const response = await api.put(
+        `${baseURL}/update/${brcode}/${jvnumber}`,
+        formData
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error updating JV:", error);
+      console.log(error.response?.data);
+
+      throw error;
+    }
+  };
+
   return {
     fetchAlljvData,
     extractRrf,
@@ -124,5 +155,9 @@ export const useJVStore = defineStore("jvStore", () => {
     unpostJV,
     // deleteJv,
     cancelJV,
+    fetchJvData,
+    updateJv,
+    formdata,
+    entryRows,
   };
 });

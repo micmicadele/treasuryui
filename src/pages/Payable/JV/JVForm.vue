@@ -29,6 +29,10 @@ const props = defineProps({
     type: String,
     default: "",
   },
+  isEdit: {
+    type: Boolean,
+    default: false,
+  },
 });
 
 const today = () => {
@@ -59,6 +63,7 @@ const formData = reactive({
   supplier: "",
   dvNumber: "",
   branch: props.brcode,
+  branchLocation: "",
   amount: "0",
   bank: "",
   checkNo: "",
@@ -259,8 +264,49 @@ const applyTakeUpExpenseEntries = (payload) => {
   }
 };
 
+const loadData = ({ head, entryAccounts }) => {
+  Object.assign(formData, {
+    jvNo: head.jvnumber || "",
+    branch: head.brcode || "",
+    branchLocation: head.branchLocation || "",
+    datePrepared: head.jvdate || "",
+    bookEntryDate: head.bookdate || "",
+
+    particulars: head.particulars || "",
+
+    referenceNumber: head.referenceNo || "",
+    referenceDocument: head.referenceDoc || "",
+
+    supplier: head.supplier || "",
+
+    dvNumber: head.dvnumber || "",
+    amount: head.dvamount || "0",
+
+    bank: head.bank || "",
+    checkNo: head.checkno || "",
+
+    previousJV: head.prevjv || "",
+
+    preparedby: head.preparedby || "",
+    checkedby: head.checkedby || "",
+    approvedby: head.approvedby || "",
+
+    auditedby: head.auditedby || "",
+    recommendapp: head.recommendapp || "",
+  });
+
+  formData.entries = (entryAccounts || []).map((entry) => ({
+    acctcode: entry.acctcode,
+    acctname: entry.acctname,
+    debit: entry.debit,
+    credit: entry.credit,
+    remarks: entry.remarks,
+  }));
+};
+
 defineExpose({
   submitJV,
+  loadData,
 });
 </script>
 <template>

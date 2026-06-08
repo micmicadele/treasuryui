@@ -163,6 +163,7 @@ const openPostDialog = (row) => {
   };
 };
 
+// unpost jv here
 const openUnpostDialog = (row) => {
   dialog.show = true;
   dialog.type = "confirm";
@@ -195,6 +196,7 @@ const openUnpostDialog = (row) => {
   };
 };
 
+// cancel jv here
 const handleCancelJv = (row) => {
   dialog.show = true;
   dialog.type = "confirm";
@@ -278,7 +280,7 @@ const getBlobErrorMessage = async (error, fallback) => {
   return error?.response?.data?.message || fallback;
 };
 
-// delete function soon, will ask it first
+// delete function soon, will ask muna
 // const handleDeleteJv = async (row) => {
 //   loading.value = true;
 //   pageLoading(loading.value);
@@ -499,7 +501,7 @@ watch(
           icon="edit"
           tooltip="Edit"
           :disable="row.posted == 1"
-          @click="jv_edit_page(row.jvnumber)"
+          @click="jv_edit_page(row.jvnumber, row.brcode)"
         />
 
         <BaseButton

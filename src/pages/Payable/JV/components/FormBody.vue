@@ -147,6 +147,7 @@ onMounted(async () => {
           flat
           dense
           color="primary"
+          icon="input"
           label="Click here to input complete details"
           @click="handleOpenOtherJvDetails"
         />
@@ -157,6 +158,7 @@ onMounted(async () => {
           flat
           dense
           color="primary"
+          icon="input"
           label="Click here for contract AND UGP related input"
           @click="handleOpenJvGpc"
         />
@@ -237,6 +239,25 @@ onMounted(async () => {
       :pagination="{ rowsPerPage: 0 }"
       no-data-label="No Records available."
     >
+      <template v-slot:body-cell-debit="props">
+        <q-td :props="props" class="text-right">
+          {{
+            Number(props.row.debit || 0).toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+            })
+          }}
+        </q-td>
+      </template>
+
+      <template v-slot:body-cell-credit="props">
+        <q-td :props="props" class="text-right">
+          {{
+            Number(props.row.credit || 0).toLocaleString(undefined, {
+              minimumFractionDigits: 2,
+            })
+          }}
+        </q-td>
+      </template>
       <template v-slot:body-cell-action="props">
         <q-td :props="props" align="center">
           <q-btn
