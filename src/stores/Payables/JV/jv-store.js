@@ -11,6 +11,7 @@ const JV_PRINT_ENDPOINTS = {
   ar: "jvar-print",
   detail: "jvdetail-print",
   transfer: "jvdvtransfer-print",
+  transferSummary: "jvdvtransfersummary-print",
 };
 
 export const useJVStore = defineStore("jvStore", () => {
@@ -93,6 +94,9 @@ export const useJVStore = defineStore("jvStore", () => {
   const printJvDvTransfer = async (formdata) =>
     printJvReport(formdata, JV_PRINT_ENDPOINTS.transfer);
 
+  const printJvDvTransferSummary = async (formdata) =>
+    printJvReport(formdata, JV_PRINT_ENDPOINTS.transferSummary);
+
   const getBranches = async (id) => {
     try {
       const response = await api.get(`/user/branch-access/${id}`);
@@ -143,6 +147,7 @@ export const useJVStore = defineStore("jvStore", () => {
     printJvAr,
     printJvDetail,
     printJvDvTransfer,
+    printJvDvTransferSummary,
     getBranches,
     saveJV,
     postJV,
