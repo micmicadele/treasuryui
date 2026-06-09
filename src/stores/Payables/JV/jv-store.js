@@ -1,7 +1,19 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import {
+  PRINT_PDF_MIME_TYPE,
+  PRINT_PDF_REQUEST_CONFIG,
+} from "src/constants/printDefaults";
 import { formatData } from "src/hooks/DataFormatter";
 import { ref } from "vue";
+
+const JV_PRINT_ENDPOINTS = {
+  main: "jv-print",
+  ar: "jvar-print",
+  detail: "jvdetail-print",
+  transfer: "jvdvtransfer-print",
+  transferSummary: "jvdvtransfersummary-print",
+};
 
 export const useJVStore = defineStore("jvStore", () => {
   const { FullDate } = formatData();
@@ -61,19 +73,33 @@ export const useJVStore = defineStore("jvStore", () => {
     return data;
   };
 
-  const printJV = async (formdata) => {
-    const { data } = await api.post(`${baseURL}/reports/jv-print`, formdata, {
-      responseType: "blob",
-      headers: {
-        Accept: "application/pdf",
-      },
-    });
+  const printJvReport = async (formdata, endpoint) => {
+    const { data } = await api.post(
+      `${baseURL}/reports/${endpoint}`,
+      formdata,
+      PRINT_PDF_REQUEST_CONFIG
+    );
 
-    const blob = new Blob([data], { type: "application/pdf" });
+    const blob = new Blob([data], { type: PRINT_PDF_MIME_TYPE });
     const url = window.URL.createObjectURL(blob);
 
     return url;
   };
+
+  const printJV = async (formdata) =>
+    printJvReport(formdata, JV_PRINT_ENDPOINTS.main);
+
+  const printJvAr = async (formdata) =>
+    printJvReport(formdata, JV_PRINT_ENDPOINTS.ar);
+
+  const printJvDetail = async (formdata) =>
+    printJvReport(formdata, JV_PRINT_ENDPOINTS.detail);
+
+  const printJvDvTransfer = async (formdata) =>
+    printJvReport(formdata, JV_PRINT_ENDPOINTS.transfer);
+
+  const printJvDvTransferSummary = async (formdata) =>
+    printJvReport(formdata, JV_PRINT_ENDPOINTS.transferSummary);
 
   const getBranches = async (id) => {
     try {
@@ -149,6 +175,10 @@ export const useJVStore = defineStore("jvStore", () => {
     takeUpSharing,
     takeUpExpense,
     printJV,
+    printJvAr,
+    printJvDetail,
+    printJvDvTransfer,
+    printJvDvTransferSummary,
     getBranches,
     saveJV,
     postJV,
