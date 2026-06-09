@@ -95,6 +95,7 @@ const submitJV = () => {
   console.log(formData);
   return {
     brcode: String(formData.branch || ""),
+    branchLocation: String(formData.branchLocation || ""),
 
     jvnumber: String(formData.jvNo || ""),
 

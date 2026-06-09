@@ -64,7 +64,9 @@ const validateJvNumber = async (jvNo) => {
   const arrjvno = String(jvNo || "").split("-");
 
   if (arrjvno.length !== 3) {
-    return failJvNumber("JV No. format must be YYYY-MM-SERIES");
+    return failJvNumber(
+      "JV No. is required and must be in the format YYYY-MM-SERIES!"
+    );
   }
 
   const [year, month, series] = arrjvno;
@@ -159,7 +161,6 @@ watch(
   },
   { immediate: true }
 );
-
 </script>
 
 <template>
