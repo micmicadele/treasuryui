@@ -18,10 +18,10 @@ export const redirect = () => {
     });
   };
 
-  const jv_edit_page = (jvnum) => {
+  const jv_edit_page = (jvnum, brcode) => {
     return router.push({
       name: "treasury-route-jv-edit",
-      params: { jvnumber: jvnum },
+      params: { jvnum, brcode },
     });
   };
   return { jv_dashboard_page, jv_add_page, jv_edit_page };

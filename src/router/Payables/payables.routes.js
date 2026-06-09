@@ -233,5 +233,17 @@ export const payables = {
       },
       component: () => import("pages/Payable/JV/JVAdd.vue"),
     },
+    {
+      path: "journal-voucher/edit/:brcode/:jvnum",
+      name: "treasury-route-jv-edit",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        NavCode: "002-06",
+        title: "Edit Journal Voucher",
+      },
+      component: () => import("pages/Payable/JV/JVEdit.vue"),
+    },
   ],
 };

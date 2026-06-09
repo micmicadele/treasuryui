@@ -233,6 +233,7 @@ onMounted(async () => {
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="Amount"
         v-model="formdata.amount"
+        placeholder="0"
       >
         <template v-slot:prepend>
           <q-icon name="payments" />

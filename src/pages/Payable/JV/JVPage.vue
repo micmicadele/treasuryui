@@ -97,7 +97,8 @@ const filterFn = (val, update) => {
 const normalizeBrcode = (value) =>
   String(value?.branch_code ?? value?.brcode ?? value ?? "").trim();
 
-const shouldPrintTransferSummary = (brcode) => normalizeBrcode(brcode) === "011";
+const shouldPrintTransferSummary = (brcode) =>
+  normalizeBrcode(brcode) === "011";
 
 const resolveSelectedBranchCode = (value) => {
   const normalized = normalizeBrcode(value);
@@ -185,6 +186,7 @@ const openPostDialog = (row) => {
   };
 };
 
+// unpost jv here
 const openUnpostDialog = (row) => {
   dialog.show = true;
   dialog.type = "confirm";
@@ -217,6 +219,7 @@ const openUnpostDialog = (row) => {
   };
 };
 
+// cancel jv here
 const handleCancelJv = (row) => {
   dialog.show = true;
   dialog.type = "confirm";
@@ -586,7 +589,7 @@ watch(
           icon="edit"
           tooltip="Edit"
           :disable="row.posted == 1"
-          @click="jv_edit_page(row.jvnumber)"
+          @click="jv_edit_page(row.jvnumber, row.brcode)"
         />
 
         <BaseButton

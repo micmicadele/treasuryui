@@ -1,0 +1,105 @@
+<script setup>
+import { ref, onMounted, reactive } from "vue";
+import { useRoute } from "vue-router";
+import { redirect } from "./constants/jv-route-names";
+
+import JVForm from "./JVForm.vue";
+import PageContainer from "src/components/PageContainer.vue";
+import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
+
+import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import { useNotify } from "src/hooks/useNotify";
+
+const route = useRoute();
+
+const { success, danger, warning } = useNotify();
+const { jv_dashboard_page } = redirect();
+
+const jvStore = useJVStore();
+const jvFormRef = ref(null);
+
+const updateDialog = reactive({
+  show: false,
+  icon: "help",
+  title: "",
+  action: () => {},
+});
+
+const handleUpdate = async () => {
+  try {
+    const payload = jvFormRef.value?.submitJV();
+
+    if (!payload) {
+      warning("No JV data found.");
+      return;
+    }
+
+    if (!payload.entryAccounts?.length) {
+      warning("Please add account entries.");
+      return;
+    }
+
+    const response = await jvStore.updateJv(
+      route.params.brcode,
+      route.params.jvnum,
+      payload
+    );
+
+    success(response.message || "JV updated successfully.");
+
+    jv_dashboard_page();
+  } catch (error) {
+    console.error("Update Error:", error);
+    console.error("Response:", error?.response?.data);
+
+    danger(error?.response?.data?.message || "Failed to update JV.");
+  }
+};
+
+const confirmUpdate = () => {
+  updateDialog.title = `Are you sure you want to update JV# <b>${route.params.jvnum}</b>?`;
+
+  updateDialog.action = async () => {
+    await handleUpdate();
+  };
+
+  updateDialog.show = true;
+};
+
+onMounted(async () => {
+  try {
+    const data = await jvStore.fetchJvData(
+      route.params.brcode,
+      route.params.jvnum
+    );
+
+    if (jvFormRef.value) {
+      jvFormRef.value.loadData(data);
+    }
+  } catch (error) {
+    console.error(error);
+
+    danger(error?.response?.data?.message || "Failed to fetch JV data.");
+  }
+});
+</script>
+
+<template>
+  <PageContainer :redirectPage="jv_dashboard_page">
+    <JVForm
+      ref="jvFormRef"
+      :brcode="route.params.brcode"
+      :jvnum="route.params.jvnum"
+    />
+
+    <div align="right" class="q-py-md q-px-md">
+      <q-btn
+        label="Update"
+        color="primary"
+        icon="save"
+        @click="confirmUpdate"
+      />
+    </div>
+    <ConfirmationDialog :dialog="updateDialog" />
+  </PageContainer>
+</template>
