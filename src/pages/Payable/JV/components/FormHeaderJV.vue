@@ -27,6 +27,7 @@ const props = defineProps({
       supplier: "",
       dvNumber: "",
       branch: "",
+      branchLocation: "",
       amount: "0",
       bank: "",
       checkNo: "",
@@ -221,6 +222,17 @@ onMounted(async () => {
         readonly
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="Branch"
+        v-model="formdata.branchLocation"
+      >
+        <template v-slot:prepend>
+          <q-icon name="apartment" />
+        </template>
+      </q-input>
+      <q-input
+        outlined
+        readonly
+        class="col-xs-12 col-md-2 q-px-sm q-pb-md"
+        label="Branch Code"
         v-model="formdata.branch"
       >
         <template v-slot:prepend>
@@ -230,7 +242,7 @@ onMounted(async () => {
 
       <q-input
         outlined
-        class="col-xs-12 col-md-4 q-px-sm q-pb-md"
+        class="col-xs-12 col-md-2 q-px-sm q-pb-md"
         label="Amount"
         v-model="formdata.amount"
         placeholder="0"
@@ -277,6 +289,7 @@ onMounted(async () => {
         <div class="row q-col-gutter-sm items-center justify-end">
           <div class="col-xs-12 col-sm-auto">
             <q-btn
+              push
               class="jv-action-btn full-width"
               label="EXTRACT FROM RRF"
               color="primary"
@@ -288,6 +301,7 @@ onMounted(async () => {
 
           <div class="col-xs-12 col-sm-auto">
             <q-btn
+              push
               class="jv-action-btn full-width"
               label="REVERSE JV"
               color="negative"
@@ -299,6 +313,7 @@ onMounted(async () => {
 
           <div class="col-xs-12 col-sm-auto">
             <q-btn
+              push
               class="jv-action-btn full-width"
               label="TRANSFER EXPENSE"
               color="secondary"
@@ -312,6 +327,7 @@ onMounted(async () => {
 
           <div class="col-xs-12 col-sm-auto">
             <q-btn
+              push
               class="jv-action-btn full-width"
               label="TAKE UP SHARING"
               color="accent"

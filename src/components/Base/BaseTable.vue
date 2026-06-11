@@ -47,7 +47,7 @@ const tableClass = computed(() =>
     :filter="filter"
     :loading="loading"
     :rows-per-page-options="[10, 20, 30, 40, 50]"
-    no-data-label="No Records available."
+    no-data-label="Try using filter on the right side of `Search`"
     :hideBottom="hideBottom"
     :pagination="hideBottom ? { rowsPerPage: 0 } : { rowsPerPage: 10 }"
   >
