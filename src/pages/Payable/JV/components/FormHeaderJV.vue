@@ -1,9 +1,15 @@
 <script setup>
-import { onMounted, ref, toRefs, watch } from "vue";
+import { onMounted, ref, toRefs, watch, reactive } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
+import { useNotify } from "src/hooks/useNotify";
+import { dvEntryOptions } from "src/pages/Payable/JV/composables/dv-entry-options";
+import { useJVStore } from "src/stores/Payables/JV/jv-store";
 
 const authStore = useAuthStore();
+const { warning, danger, pageLoading } = useNotify();
+const jvStore = useJVStore();
+const { getDVPreview } = jvStore;
 
 const emit = defineEmits([
   "extract-rrf",
@@ -11,6 +17,7 @@ const emit = defineEmits([
   "transfer-expense",
   "take-up-sharing",
   "take-up-expense",
+  "search-dv",
 ]);
 
 const props = defineProps({
@@ -46,6 +53,15 @@ const props = defineProps({
     type: Boolean,
     default: false,
   },
+});
+
+const dvDialog = reactive({
+  show: false,
+  payee: "",
+  particulars: "",
+  details: [],
+  totalDebit: 0,
+  totalCredit: 0,
 });
 
 const { formdata } = toRefs(props);
@@ -100,6 +116,45 @@ onMounted(async () => {
 
   syncBookEntryDate(formdata.value.jvNo);
 });
+
+const handleDVOkay = () => {
+  formdata.value.amount = Number(dvDialog.totalDebit).toFixed(2);
+
+  dvDialog.show = false;
+};
+
+const searchDV = async () => {
+  if (!formdata.value.dvNumber) {
+    warning("Please enter a DV Number.");
+    return;
+  }
+
+  if (!formdata.value.branch) {
+    warning("Please select a branch.");
+    return;
+  }
+
+  pageLoading.value = true;
+
+  try {
+    const res = await getDVPreview({
+      dvnumber: formdata.value.dvNumber,
+      brcode: formdata.value.branch,
+    });
+
+    dvDialog.payee = res.payee ?? "";
+    dvDialog.particulars = res.particulars ?? "";
+    dvDialog.details = res.details ?? [];
+    dvDialog.totalDebit = res.totalDebit ?? 0;
+    dvDialog.totalCredit = res.totalCredit ?? 0;
+
+    dvDialog.show = true;
+  } catch (e) {
+    danger(e?.response?.data?.message || "DV not found.");
+  } finally {
+    pageLoading.value = false;
+  }
+};
 </script>
 
 <template>
@@ -211,9 +266,10 @@ onMounted(async () => {
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="DV Number"
         v-model="formdata.dvNumber"
+        @keyup.enter="searchDV"
       >
-        <template v-slot:prepend>
-          <q-icon name="badge" />
+        <template v-slot:append>
+          <q-btn icon="search" dense color="primary" @click="searchDV" />
         </template>
       </q-input>
 
@@ -284,6 +340,114 @@ onMounted(async () => {
           <q-icon name="history" />
         </template>
       </q-input>
+
+      <q-dialog v-model="dvDialog.show" persistent>
+        <q-card style="width: 90vw; max-width: 1000px">
+          <q-card-section>
+            <div class="text-h6">DV Details</div>
+          </q-card-section>
+
+          <q-separator />
+
+          <q-card-section>
+            <div class="column q-gutter-sm">
+              <div class="row">
+                <div class="text-weight-bold" style="width: 100px">Payee :</div>
+                <div>{{ dvDialog.payee }}</div>
+              </div>
+
+              <div class="row">
+                <div class="text-weight-bold" style="width: 100px">
+                  Particulars :
+                </div>
+                <div>{{ dvDialog.particulars }}</div>
+              </div>
+            </div>
+          </q-card-section>
+
+          <q-card-section>
+            <q-table
+              :dense="$q.screen.lt.md"
+              flat
+              bordered
+              class="q-mt-md q-mb-xl"
+              :rows="dvDialog.details"
+              :columns="dvEntryOptions"
+              row-key="acctcode"
+              hide-bottom
+              :rows-per-page-options="[0]"
+              :pagination="{ rowsPerPage: 0 }"
+              no-data-label="No Records available."
+            >
+              <template v-slot:body-cell-acctcode="props">
+                <q-td :props="props" class="text-left">
+                  {{ props.row.acctcode }}
+                </q-td>
+              </template>
+
+              <template v-slot:body-cell-acctname="props">
+                <q-td :props="props" class="text-left">
+                  {{ props.row.acctname }}
+                </q-td>
+              </template>
+
+              <template v-slot:body-cell-debit="props">
+                <q-td :props="props" class="text-right">
+                  {{
+                    Number(props.row.debit || 0).toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                    })
+                  }}
+                </q-td>
+              </template>
+
+              <template v-slot:body-cell-credit="props">
+                <q-td :props="props" class="text-right">
+                  {{
+                    Number(props.row.credit || 0).toLocaleString(undefined, {
+                      minimumFractionDigits: 2,
+                    })
+                  }}
+                </q-td>
+              </template>
+
+              <template v-slot:bottom-row>
+                <q-tr>
+                  <q-td colspan="2" class="text-bold text-right"> TOTAL: </q-td>
+
+                  <q-td class="text-right text-bold">
+                    {{
+                      Number(dvDialog.totalDebit).toLocaleString(undefined, {
+                        minimumFractionDigits: 2,
+                      })
+                    }}
+                  </q-td>
+
+                  <q-td class="text-right text-bold">
+                    {{
+                      Number(dvDialog.totalCredit).toLocaleString(undefined, {
+                        minimumFractionDigits: 2,
+                      })
+                    }}
+                  </q-td>
+                </q-tr>
+              </template>
+            </q-table>
+          </q-card-section>
+
+          <q-card-actions align="right">
+            <q-btn flat label="Close" color="negative" v-close-popup />
+
+            <q-btn
+              dense
+              unelevated
+              label="Okay"
+              color="primary"
+              @click="handleDVOkay"
+            />
+          </q-card-actions>
+        </q-card>
+      </q-dialog>
 
       <div class="col-12 q-px-sm q-pt-sm q-pb-md">
         <div class="row q-col-gutter-sm items-center justify-end">

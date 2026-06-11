@@ -167,6 +167,12 @@ export const useJVStore = defineStore("jvStore", () => {
     }
   };
 
+  const getDVPreview = async (formData) => {
+    const response = await api.post(`${baseURL}/dv-preview`, formData);
+
+    return response.data;
+  };
+
   return {
     fetchAlljvData,
     extractRrf,
@@ -187,6 +193,7 @@ export const useJVStore = defineStore("jvStore", () => {
     cancelJV,
     fetchJvData,
     updateJv,
+    getDVPreview,
     formdata,
     entryRows,
   };

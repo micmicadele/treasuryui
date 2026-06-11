@@ -123,6 +123,7 @@ const handleOkay = async () => {
   emit("submit-jv", {
     jvNo: dialog.value.jvNo,
     branch: selectedBranch,
+    // branchLocation: selectedBranch.label,
   });
 };
 
