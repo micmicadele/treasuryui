@@ -109,7 +109,10 @@ const validateJvNumber = async (jvNo) => {
 };
 
 const handleOkay = async () => {
-  const selectedBranch = resolveSelectedBranchCode(dialog.value.selected);
+  const selectedBranch = (options.value || []).find(
+    (branch) =>
+      String(branch.value).trim() === String(dialog.value.selected).trim()
+  );
 
   if (!selectedBranch) {
     warning("Please select a branch.");
@@ -122,8 +125,8 @@ const handleOkay = async () => {
 
   emit("submit-jv", {
     jvNo: dialog.value.jvNo,
-    branch: selectedBranch,
-    // branchLocation: selectedBranch.label,
+    branch: selectedBranch.value,
+    branchLocation: selectedBranch.label,
   });
 };
 

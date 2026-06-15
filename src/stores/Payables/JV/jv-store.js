@@ -173,6 +173,16 @@ export const useJVStore = defineStore("jvStore", () => {
     return response.data;
   };
 
+  const getBanks = async (brcode) => {
+    const { data } = await api.get(`${baseURL}/bank-accounts/${brcode}`);
+
+    return data.map((item) => ({
+      label: `${item.bank} - ${item.acctnum}`,
+      value: item.bank,
+      bank: item.bank,
+      acctnum: item.acctnum,
+    }));
+  };
   return {
     fetchAlljvData,
     extractRrf,
@@ -196,5 +206,6 @@ export const useJVStore = defineStore("jvStore", () => {
     getDVPreview,
     formdata,
     entryRows,
+    getBanks,
   };
 });

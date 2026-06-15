@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref } from "vue";
+import { reactive, ref, watch } from "vue";
 
 import FormBody from "./components/FormBody.vue";
 import FormHeaderJV from "./components/FormHeaderJV.vue";
@@ -11,6 +11,7 @@ import TransferExpenseDialog from "./components/TransferExpenseDialog.vue";
 import SignatoriesJV from "./components/SignatoriesJV.vue";
 import { onMounted } from "vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store.js";
 
 import {
   buildTransferExpensePayload,
@@ -34,6 +35,8 @@ const props = defineProps({
     default: false,
   },
 });
+
+const { fetchLibrary } = useLibrariesStore();
 
 const today = () => {
   const date = new Date();
@@ -304,6 +307,30 @@ const loadData = ({ head, entryAccounts }) => {
     remarks: entry.remarks,
   }));
 };
+
+const loadBranchLocation = async () => {
+  if (!formData.branch) return;
+
+  try {
+    const response = await fetchLibrary({}, "branches");
+
+    const branch = response.data.find(
+      (item) => String(item.branch_code) === String(formData.branch)
+    );
+
+    formData.branchLocation = branch?.branch_location || "";
+  } catch (error) {
+    console.error(error);
+  }
+};
+
+watch(
+  () => formData.branch,
+  async () => {
+    await loadBranchLocation();
+  },
+  { immediate: true }
+);
 
 defineExpose({
   submitJV,

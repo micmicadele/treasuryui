@@ -3,6 +3,7 @@ import { onMounted, reactive, ref, toRefs, watch } from "vue";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import SignatoryFilter from "../../PCV/components/SignatoryFilter.vue";
 import CardContainer from "src/components/CardContainer.vue";
+import useAuthStore from "src/stores/auth-user/auth-store.js";
 
 const props = defineProps({
   formdata: {
@@ -29,6 +30,7 @@ const { getEmployees } = useLibraryStore();
 const filterPrepared = ref([]);
 const filterChecked = ref([]);
 const filterApproved = ref([]);
+const { getSessionStorage } = useAuthStore();
 
 const setPosition = (value, positionKey) => {
   const selected = employees.value.find((item) => item.wname === value);
@@ -114,6 +116,16 @@ onMounted(async () => {
   filterPrepared.value = employees.value;
   filterChecked.value = employees.value;
   filterApproved.value = employees.value;
+
+  const user = getSessionStorage();
+
+  if (!formdata.value.preparedby) {
+    formdata.value.preparedby = user?.wname || "";
+  }
+
+  if (!formdata.value.preparedpos) {
+    formdata.value.preparedpos = user?.Positn || "";
+  }
 });
 </script>
 

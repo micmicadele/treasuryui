@@ -6,9 +6,11 @@ import { useLibraryStore } from "src/stores/library-store/library-store";
 import { entryColumns } from "../constants/jv-initial-values";
 import OtherJvDetails from "./OtherJvDetails.vue";
 import JvGpc from "./JvGpc.vue";
+import { useQuasar } from "quasar";
 
 const notify = useNotify();
 const libStore = useLibraryStore();
+const $q = useQuasar();
 
 const props = defineProps({
   formData: {
@@ -110,7 +112,27 @@ const handleAddEntry = () => {
 };
 
 const handleDeleteEntry = (row) => {
-  rows.value = rows.value.filter((item) => item.id !== row.id);
+  const index = rows.value.indexOf(row);
+
+  if (index > -1) {
+    rows.value.splice(index, 1);
+  }
+};
+
+const confirmDeleteEntry = (row) => {
+  $q.dialog({
+    title: "Confirm Action",
+    message: "Are you sure you want to delete this account entry?",
+    cancel: true,
+    persistent: true,
+    ok: {
+      push: true,
+      label: "Yes",
+      color: "green",
+    },
+  }).onOk(() => {
+    handleDeleteEntry(row);
+  });
 };
 
 const totals = computed(() => ({
@@ -265,7 +287,7 @@ onMounted(async () => {
             icon="remove_circle"
             dense
             flat
-            @click="handleDeleteEntry(props.row)"
+            @click="confirmDeleteEntry(props.row)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Remove Account
