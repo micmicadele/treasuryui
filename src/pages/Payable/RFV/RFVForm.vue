@@ -302,10 +302,10 @@ const confirmAction = async (action, row) => {
 
 const removeRow = (row) => {
   const rowIndex = row.rowIndex;
-  if (rowIndex !== undefined) {
-    const tableData = details.value.tableData || [];
-    const accounts = details.value.Accounts || [];
+  const tableData = details.value.tableData || [];
+  const accounts = details.value.Accounts || [];
 
+  if (rowIndex !== undefined) {
     tableData.splice(rowIndex, 1);
     accounts.splice(rowIndex, 1);
 
@@ -313,11 +313,9 @@ const removeRow = (row) => {
     details.value.Accounts = [...accounts];
   }
 
-  const hasTaxAccount = accounts.some((item) => {
-    const acctname = item?.acctname?.toUpperCase() || "";
-
-    return acctname.includes("WITHHOLDING TAX");
-  });
+  const hasTaxAccount = accounts.some((item) =>
+    (item?.acctname || "").toUpperCase().includes("WITHHOLDING TAX")
+  );
 
   details.value.vatable = hasTaxAccount ? 1 : 0;
 };
