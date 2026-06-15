@@ -204,5 +204,46 @@ export const payables = {
       },
       component: () => import("pages/Payable/DV/DVEdit.vue"),
     },
+
+    // Journal Voucher Entry
+    {
+      path: "journal-voucher",
+      name: "treasury-route-jv-dashboard",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "Journal Voucher",
+        icon: "add_card",
+        title: "Journal Voucher",
+        NavCode: "002-06",
+      },
+      component: () => import("pages/Payable/JV/JVPage.vue"),
+    },
+    {
+      path: "journal-voucher/add",
+      name: "treasury-route-jv-add",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        NavCode: "002-06",
+        title: "New Journal Voucher",
+      },
+      component: () => import("pages/Payable/JV/JVAdd.vue"),
+    },
+    {
+      path: "journal-voucher/edit/:brcode/:jvnum",
+      name: "treasury-route-jv-edit",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        NavCode: "002-06",
+        title: "Edit Journal Voucher",
+      },
+      component: () => import("pages/Payable/JV/JVEdit.vue"),
+    },
   ],
 };

@@ -93,6 +93,11 @@ const SaveDetails = async () => {
       $q.notify({ type: "positive", message: response.message });
       //print rfv
       await reportStore.printRfv(details.rfvnum, details.brcode);
+
+      if (details.vatable == 1) {
+        await reportStore.print2307(details.rfvnum, details.brcode);
+      }
+
       resetForm();
     } else {
       $q.notify({

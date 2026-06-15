@@ -16,7 +16,7 @@ const { dashboard_page } = redirect();
 const { fetchData, submitForm, printReport } = useDVStore();
 const authStore = useAuthStore();
 const user = authStore.getSessionStorage();
-const { danger, success, warning } = useNotify();
+const { danger, success } = useNotify();
 
 const route = useRouter();
 const loading = ref(false);

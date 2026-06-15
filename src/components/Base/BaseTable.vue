@@ -47,7 +47,7 @@ const tableClass = computed(() =>
     :filter="filter"
     :loading="loading"
     :rows-per-page-options="[10, 20, 30, 40, 50]"
-    no-data-label="No Records available."
+    no-data-label="Try using filter on the right side of `Search`"
     :hideBottom="hideBottom"
     :pagination="hideBottom ? { rowsPerPage: 0 } : { rowsPerPage: 10 }"
   >
@@ -133,8 +133,22 @@ const tableClass = computed(() =>
         <slot name="action" :row="props.row" />
       </q-td>
     </template>
+
+    <template v-slot:body-cell-posted="props">
+      <q-td :props="props">
+        <slot name="posted" :row="props.row" :props="props">
+          {{ props.value }}
+        </slot>
+      </q-td>
+    </template>
+
     <template v-slot:bottom-row>
       <slot name="bottom" />
+    </template>
+    <template v-slot:body-cell-particulars="props">
+      <q-td>
+        <slot name="body-cell-particulars" v-bind="props" />
+      </q-td>
     </template>
   </q-table>
 </template>
