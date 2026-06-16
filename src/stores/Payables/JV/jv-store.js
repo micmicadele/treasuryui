@@ -167,6 +167,22 @@ export const useJVStore = defineStore("jvStore", () => {
     }
   };
 
+  const getDVPreview = async (formData) => {
+    const response = await api.post(`${baseURL}/dv-preview`, formData);
+
+    return response.data;
+  };
+
+  const getBanks = async (brcode) => {
+    const { data } = await api.get(`${baseURL}/bank-accounts/${brcode}`);
+
+    return data.map((item) => ({
+      label: `${item.bank} - ${item.acctnum}`,
+      value: item.bank,
+      bank: item.bank,
+      acctnum: item.acctnum,
+    }));
+  };
   return {
     fetchAlljvData,
     extractRrf,
@@ -187,7 +203,9 @@ export const useJVStore = defineStore("jvStore", () => {
     cancelJV,
     fetchJvData,
     updateJv,
+    getDVPreview,
     formdata,
     entryRows,
+    getBanks,
   };
 });

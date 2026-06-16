@@ -1,9 +1,16 @@
 <script setup>
-import { onMounted, ref, toRefs, watch } from "vue";
+import { onMounted, ref, toRefs, watch, reactive } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
+import { useNotify } from "src/hooks/useNotify";
+import { dvEntryOptions } from "src/pages/Payable/JV/composables/dv-entry-options";
+import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import DvPreview from "./DvPreview.vue";
 
 const authStore = useAuthStore();
+const { warning, danger, pageLoading } = useNotify();
+const jvStore = useJVStore();
+const { getDVPreview, getBanks } = jvStore;
 
 const emit = defineEmits([
   "extract-rrf",
@@ -48,8 +55,18 @@ const props = defineProps({
   },
 });
 
+const dvDialog = reactive({
+  show: false,
+  payee: "",
+  particulars: "",
+  details: [],
+  totalDebit: 0,
+  totalCredit: 0,
+});
+
 const { formdata } = toRefs(props);
 const lastAutoBookEntryDate = ref("");
+const bankOptions = ref([]);
 
 const today = () => {
   const date = new Date();
@@ -85,6 +102,19 @@ const syncBookEntryDate = (jvNo) => {
 };
 
 watch(
+  () => formdata.value.branch,
+  async (branch) => {
+    if (!branch) {
+      bankOptions.value = [];
+      return;
+    }
+
+    bankOptions.value = await getBanks(branch);
+  },
+  { immediate: true }
+);
+
+watch(
   () => formdata.value.jvNo,
   (jvNo) => {
     if (!jvNo || jvNo.length !== 10) return;
@@ -94,12 +124,55 @@ watch(
 );
 
 onMounted(async () => {
+  if (formdata.value.branch) {
+    bankOptions.value = await getBanks(formdata.value.branch);
+  }
+
   if (!formdata.value.datePrepared) {
     formdata.value.datePrepared = today();
   }
 
   syncBookEntryDate(formdata.value.jvNo);
 });
+
+const handleDVOkay = () => {
+  formdata.value.amount = Number(dvDialog.totalDebit).toFixed(2);
+
+  dvDialog.show = false;
+};
+
+const searchDV = async () => {
+  if (!formdata.value.dvNumber) {
+    warning("Please enter a DV Number.");
+    return;
+  }
+
+  if (!formdata.value.branch) {
+    warning("Please select a branch.");
+    return;
+  }
+
+  pageLoading.value = true;
+
+  try {
+    const res = await getDVPreview({
+      dvnumber: formdata.value.dvNumber,
+      brcode: formdata.value.branch,
+    });
+
+    dvDialog.payee = res.payee ?? "";
+    dvDialog.particulars = res.particulars ?? "";
+    dvDialog.details = res.details ?? [];
+    dvDialog.totalDebit = res.totalDebit ?? 0;
+    dvDialog.totalCredit = res.totalCredit ?? 0;
+
+    dvDialog.show = true;
+  } catch (e) {
+    danger(e?.response?.data?.message || "DV not found.");
+  } finally {
+    pageLoading.value = false;
+  }
+};
 </script>
 
 <template>
@@ -211,9 +284,10 @@ onMounted(async () => {
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="DV Number"
         v-model="formdata.dvNumber"
+        @keyup.enter="searchDV"
       >
-        <template v-slot:prepend>
-          <q-icon name="badge" />
+        <template v-slot:append>
+          <q-btn icon="search" dense color="primary" @click="searchDV" />
         </template>
       </q-input>
 
@@ -252,16 +326,22 @@ onMounted(async () => {
         </template>
       </q-input>
 
-      <q-input
+      <q-select
         outlined
+        emit-value
+        map-options
+        options-dense
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="Bank"
         v-model="formdata.bank"
+        :options="bankOptions"
+        option-label="label"
+        option-value="value"
       >
-        <template v-slot:prepend>
+        <template #prepend>
           <q-icon name="account_balance" />
         </template>
-      </q-input>
+      </q-select>
 
       <q-input
         outlined
@@ -284,6 +364,16 @@ onMounted(async () => {
           <q-icon name="history" />
         </template>
       </q-input>
+
+      <DvPreview
+        v-model="dvDialog.show"
+        :payee="dvDialog.payee"
+        :particulars="dvDialog.particulars"
+        :details="dvDialog.details"
+        :total-debit="dvDialog.totalDebit"
+        :total-credit="dvDialog.totalCredit"
+        @okay="handleDVOkay"
+      />
 
       <div class="col-12 q-px-sm q-pt-sm q-pb-md">
         <div class="row q-col-gutter-sm items-center justify-end">

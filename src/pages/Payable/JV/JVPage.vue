@@ -150,6 +150,7 @@ const handleSubmitJV = (payload) => {
   return jv_add_page({
     brcode: resolveSelectedBranchCode(payload.branch),
     jvnum: payload.jvNo,
+    // branchLocation: payload.branchLocation,  ----will fix this later, just want to move forward with the flow first
   });
 };
 
