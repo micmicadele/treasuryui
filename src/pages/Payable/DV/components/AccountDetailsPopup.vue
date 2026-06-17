@@ -123,7 +123,7 @@ const manipulateEntry = async (params, action) => {
       (item) =>
         item.acctcode !== accountCode &&
         item.tin !== tin &&
-        item.atc_code !== $atc_code
+        item.atc_code !== atc_code
     );
     return;
   }
@@ -166,7 +166,7 @@ const manipulateEntry = async (params, action) => {
     (item) =>
       item.acctcode === accountCode &&
       item.tin === tin &&
-      item.atc_code === $atc_code
+      item.atc_code === atc_code
   );
 
   if (exists) {
