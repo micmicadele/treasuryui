@@ -611,6 +611,7 @@ watch(
           color="black"
           icon="dynamic_feed"
           tooltip="Unpost JV"
+          :disable="row.posted == 0"
           @click="openUnpostDialog(row)"
         />
 
@@ -618,6 +619,7 @@ watch(
           color="black"
           icon="cancel"
           tooltip="Cancel JV"
+          :disable="row.posted == 1"
           @click="handleCancelJv(row)"
         />
       </template>

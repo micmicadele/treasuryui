@@ -7,10 +7,12 @@ import { useLibraryStore } from "src/stores/library-store/library-store";
 import { entryOtherDetails } from "../constants/jv-initial-values";
 import { purchaseTypeOptions } from "../composables/purchase-type-options";
 import CardContainer from "src/components/CardContainer.vue";
+import { useJVStore } from "src/stores/Payables/JV/jv-store";
 
 const $q = useQuasar();
 const notify = useNotify();
 const libStore = useLibraryStore();
+const jvStore = useJVStore();
 
 const emit = defineEmits(["update:show", "save"]);
 
@@ -48,6 +50,7 @@ const temp_val = reactive({
   acctcode: "",
   acctname: "",
   supplier: "",
+  tin: "",
   purchaseType: "",
   atcCode: "",
   gross: "",
@@ -56,6 +59,18 @@ const temp_val = reactive({
 });
 
 const rows = ref([]);
+
+const filterAccount = (val, update) => {
+  update(() => {
+    const needle = val.toLowerCase();
+
+    acctcodes.value = temp_acctcodes.value.filter(
+      (item) =>
+        item.acctcode?.toLowerCase().includes(needle) ||
+        item.AccountName?.toLowerCase().includes(needle)
+    );
+  });
+};
 
 const getSuppliers = async () => {
   temp_suppliers.value = await libStore.getTaxPayers();
@@ -100,13 +115,8 @@ const handleAddEntry = () => {
     return;
   }
 
-  if (!temp_val.debit && !temp_val.credit) {
-    notify.showNotify("warning", "Debit or Credit?");
-    return;
-  }
-
-  if (temp_val.debit > 0 && temp_val.credit > 0) {
-    notify.showNotify("warning", "Debit or Credit?");
+  if (Number(temp_val.debit || 0) <= 0 && Number(temp_val.credit || 0) <= 0) {
+    notify.showNotify("warning", "Debit and Credit cannot both be zero.");
     return;
   }
 
@@ -117,6 +127,7 @@ const handleAddEntry = () => {
       acctcode: temp_val.acctcode,
       acctname: temp_val.acctname,
       taxPayer: String(temp_val.supplier || ""),
+      tin: String(temp_val.tin || ""),
       purchaseType: String(temp_val.purchaseType || ""),
       atcCode: String(temp_val.atcCode || ""),
       gross: parseFloat(temp_val.gross) || 0,
@@ -138,6 +149,7 @@ const clearForm = () => {
   temp_val.acctcode = "";
   temp_val.acctname = "";
   temp_val.supplier = "";
+  temp_val.tin = "";
   temp_val.purchaseType = "";
   temp_val.atcCode = "";
   temp_val.gross = "";
@@ -145,23 +157,60 @@ const clearForm = () => {
   temp_val.credit = "";
 };
 
+const handleSupplierChange = (val) => {
+  const supplier = suppliers.value.find((item) => item.RegName === val);
+
+  temp_val.tin = supplier?.TIN || "";
+};
+
 const handleDeleteEntry = (row) => {
   rows.value = rows.value.filter((item) => item.id !== row.id);
 };
 
-const handleSave = () => {
-  emit(
-    "save",
-    rows.value.map((row) => ({
-      id: row.id,
-      acctcode: row.acctcode,
-      acctname: row.acctname,
-      debit: row.debit,
-      credit: row.credit,
-    }))
-  );
+const handleSave = async () => {
+  try {
+    if (!rows.value.length) {
+      notify.showNotify("warning", "Please add at least one detail entry.");
+      return;
+    }
 
-  emit("update:show", false);
+    const payload = {
+      brcode: props.formData.branch,
+      jvnumber: props.formData.jvNo,
+
+      entryAccountDetails: rows.value.map((row) => ({
+        acctcode: row.acctcode,
+        acctname: row.acctname,
+
+        taxpayer: row.taxPayer,
+        tin: row.tin || "",
+
+        gross: row.gross || 0,
+        debit: row.debit || 0,
+        credit: row.credit || 0,
+
+        details: row.purchaseType || null,
+        remarks: row.remarks || null,
+        atc_code: row.atcCode || null,
+      })),
+    };
+
+    const response = await jvStore.saveJvDetail(payload);
+
+    notify.showNotify(
+      "positive",
+      response.message || "JV Detail successfully saved."
+    );
+
+    emit("save", rows.value);
+
+    emit("update:show", false);
+  } catch (error) {
+    notify.showNotify(
+      "negative",
+      error?.response?.data?.message || "Failed to save JV Detail."
+    );
+  }
 };
 onMounted(async () => {
   await getAccountCodes();
@@ -206,6 +255,7 @@ onMounted(async () => {
             fill-input
             hide-selected
             input-debounce="0"
+            @filter="filterAccount"
             clearable
             behavior="menu"
             options-cover
@@ -247,6 +297,7 @@ onMounted(async () => {
             option-value="RegName"
             emit-value
             map-options
+            @update:model-value="handleSupplierChange"
           />
 
           <q-select
@@ -284,7 +335,6 @@ onMounted(async () => {
             label="Debit"
             placeholder="0"
             v-model="temp_val.debit"
-            :readonly="!!temp_val.credit"
           />
 
           <q-input
@@ -295,7 +345,6 @@ onMounted(async () => {
             label="Credit"
             placeholder="0"
             v-model="temp_val.credit"
-            :readonly="!!temp_val.debit"
           />
 
           <q-btn

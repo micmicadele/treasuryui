@@ -5,6 +5,7 @@ import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import { entryJvGpc } from "../constants/jv-initial-values";
+import { planTypeOptions } from "../composables/plan-type-options";
 
 const $q = useQuasar();
 const notify = useNotify();
@@ -45,9 +46,22 @@ const temp_val = reactive({
   acctname: "",
   debit: "",
   credit: "",
+  planType: "",
 });
 
 const rows = ref([]);
+
+const filterAccount = (val, update) => {
+  update(() => {
+    const needle = val.toLowerCase();
+
+    acctcodes.value = temp_acctcodes.value.filter(
+      (item) =>
+        item.acctcode?.toLowerCase().includes(needle) ||
+        item.AccountName?.toLowerCase().includes(needle)
+    );
+  });
+};
 
 const getAccountCodes = async () => {
   temp_acctcodes.value = await libStore.getCOA();
@@ -82,13 +96,8 @@ const handleAddEntry = () => {
     return;
   }
 
-  if (!temp_val.debit && !temp_val.credit) {
-    notify.showNotify("warning", "Debit or Credit?");
-    return;
-  }
-
-  if (temp_val.debit > 0 && temp_val.credit > 0) {
-    notify.showNotify("warning", "Debit or Credit?");
+  if (Number(temp_val.debit || 0) <= 0 && Number(temp_val.credit || 0) <= 0) {
+    notify.showNotify("warning", "Debit and Credit cannot both be zero.");
     return;
   }
 
@@ -102,7 +111,7 @@ const handleAddEntry = () => {
       credit: parseFloat(temp_val.credit) || 0,
       contractnumber: "",
       contractyear: "",
-      plantype: "",
+      planType: "",
       areaid: "",
     },
   ];
@@ -190,6 +199,7 @@ onMounted(async () => {
             fill-input
             hide-selected
             input-debounce="0"
+            @filter="filterAccount"
             clearable
             behavior="menu"
             options-cover
@@ -221,7 +231,6 @@ onMounted(async () => {
             label="Debit"
             placeholder="0"
             v-model="temp_val.debit"
-            :readonly="!!temp_val.credit"
           />
 
           <q-input
@@ -232,7 +241,6 @@ onMounted(async () => {
             label="Credit"
             placeholder="0"
             v-model="temp_val.credit"
-            :readonly="!!temp_val.debit"
           />
 
           <q-input
@@ -254,6 +262,8 @@ onMounted(async () => {
             dense
             class="col-xs-12 col-md-2"
             label="Plan Type"
+            v-model="temp_val.planType"
+            :options="planTypeOptions"
           />
 
           <q-input

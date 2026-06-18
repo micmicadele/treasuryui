@@ -183,6 +183,17 @@ export const useJVStore = defineStore("jvStore", () => {
       acctnum: item.acctnum,
     }));
   };
+
+  const saveJvDetail = async (payload) => {
+    try {
+      const response = await api.post(`${baseURL}/save/detail`, payload);
+
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  };
+
   return {
     fetchAlljvData,
     extractRrf,
@@ -207,5 +218,6 @@ export const useJVStore = defineStore("jvStore", () => {
     formdata,
     entryRows,
     getBanks,
+    saveJvDetail,
   };
 });
