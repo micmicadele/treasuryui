@@ -21,6 +21,11 @@ export const useAuthStore = defineStore(storeName, () => {
   const getUserMenu = async (EmpId, system = "treasury") => {
     const response = await api.get(`user/menu/${EmpId}/${system}`);
     // console.log(response.data);
+    return response;
+  };
+
+  const getMenu = async (system = "treasury") => {
+    const response = await api.get(`user/menu/${system}`);
     return response.data;
   };
 
@@ -74,8 +79,8 @@ export const useAuthStore = defineStore(storeName, () => {
     return SessionStorage.getItem(storeName) ? true : false;
   };
 
-  const fetchBranchAccess = async () => {
-    const EmpId = getSessionStorage()?.EmpId;
+  const fetchBranchAccess = async (id = null) => {
+    const EmpId = id ?? getSessionStorage()?.EmpId;
 
     if (!EmpId) return [];
 
@@ -107,6 +112,7 @@ export const useAuthStore = defineStore(storeName, () => {
     getBranchAccess,
     getUAC,
     getCurrentUser,
+    getMenu,
   };
 });
 
