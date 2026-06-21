@@ -1,15 +1,19 @@
 <script setup>
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, computed, onMounted, watch } from "vue";
 
 import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import { entryJvGpc } from "../constants/jv-initial-values";
 import { planTypeOptions } from "../composables/plan-type-options";
+import { useJVStore } from "src/stores/Payables/JV/jv-store";
 
 const $q = useQuasar();
 const notify = useNotify();
 const libStore = useLibraryStore();
+const jvStore = useJVStore();
+const contracts = ref([]);
+const rows = ref([]);
 
 const emit = defineEmits(["update:show", "save"]);
 
@@ -47,9 +51,38 @@ const temp_val = reactive({
   debit: "",
   credit: "",
   planType: "",
+  contractnumber: "",
+  contractyear: "",
+  areaid: "",
 });
 
-const rows = ref([]);
+const getContracts = async () => {
+  const brcode =
+    props.formData.branch || props.formData.brcode || props.formData.BrCode;
+
+  if (!brcode) return;
+
+  contracts.value = await jvStore.getContracts(brcode);
+};
+
+const handleContractChange = (contractNumber) => {
+  const contract = contracts.value.find(
+    (item) => item.ContractNumber === contractNumber
+  );
+
+  temp_val.contractyear = contract?.ContractYear || "";
+};
+
+watch(
+  () => temp_val.contractnumber,
+  (val) => {
+    const contract = contracts.value.find(
+      (item) => item.ContractNumber === val
+    );
+
+    temp_val.contractyear = contract?.ContractYear || "";
+  }
+);
 
 const filterAccount = (val, update) => {
   update(() => {
@@ -109,10 +142,10 @@ const handleAddEntry = () => {
       acctname: temp_val.acctname,
       debit: parseFloat(temp_val.debit) || 0,
       credit: parseFloat(temp_val.credit) || 0,
-      contractnumber: "",
-      contractyear: "",
-      planType: "",
-      areaid: "",
+      contractnumber: temp_val.contractnumber,
+      contractyear: temp_val.contractyear,
+      planType: temp_val.planType,
+      areaid: temp_val.areaid,
     },
   ];
 
@@ -130,6 +163,10 @@ const clearForm = () => {
   temp_val.acctname = "";
   temp_val.debit = "";
   temp_val.credit = "";
+  temp_val.contractnumber = "";
+  temp_val.contractyear = "";
+  temp_val.planType = "";
+  temp_val.areaid = "";
 };
 
 const handleDeleteEntry = (row) => {
@@ -157,6 +194,7 @@ const handleSave = () => {
 
 onMounted(async () => {
   await getAccountCodes();
+  await getContracts();
 });
 </script>
 
@@ -201,6 +239,7 @@ onMounted(async () => {
             input-debounce="0"
             @filter="filterAccount"
             clearable
+            placeholder="0"
             behavior="menu"
             options-cover
             class="col-xs-12 col-md-2"
@@ -248,6 +287,7 @@ onMounted(async () => {
             dense
             class="col-xs-12 col-md-1"
             label="Contract No."
+            v-model="temp_val.contractnumber"
           />
 
           <q-input
@@ -255,6 +295,7 @@ onMounted(async () => {
             dense
             class="col-xs-12 col-md-1"
             label="Contract Year"
+            v-model="temp_val.contractyear"
           />
 
           <q-select

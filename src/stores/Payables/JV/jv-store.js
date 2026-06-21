@@ -194,6 +194,17 @@ export const useJVStore = defineStore("jvStore", () => {
     }
   };
 
+  const getContracts = async (brcode) => {
+    try {
+      const { data } = await api.post(`${baseURL}/contract/${brcode}`);
+
+      return data?.data ?? [];
+    } catch (error) {
+      console.error("Failed to fetch contracts:", error);
+      return [];
+    }
+  };
+
   return {
     fetchAlljvData,
     extractRrf,
@@ -219,5 +230,6 @@ export const useJVStore = defineStore("jvStore", () => {
     entryRows,
     getBanks,
     saveJvDetail,
+    getContracts,
   };
 });
