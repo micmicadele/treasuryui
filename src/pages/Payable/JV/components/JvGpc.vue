@@ -16,6 +16,7 @@ const contracts = ref([]);
 const rows = ref([]);
 
 const emit = defineEmits(["update:show", "save"]);
+const { success, danger } = useNotify();
 
 const props = defineProps({
   dialog: {
@@ -50,7 +51,7 @@ const temp_val = reactive({
   acctname: "",
   debit: "",
   credit: "",
-  planType: "",
+  plantype: "",
   contractnumber: "",
   contractyear: "",
   areaid: "",
@@ -144,7 +145,7 @@ const handleAddEntry = () => {
       credit: parseFloat(temp_val.credit) || 0,
       contractnumber: temp_val.contractnumber,
       contractyear: temp_val.contractyear,
-      planType: temp_val.planType,
+      plantype: temp_val.plantype,
       areaid: temp_val.areaid,
     },
   ];
@@ -165,7 +166,7 @@ const clearForm = () => {
   temp_val.credit = "";
   temp_val.contractnumber = "";
   temp_val.contractyear = "";
-  temp_val.planType = "";
+  temp_val.plantype = "";
   temp_val.areaid = "";
 };
 
@@ -173,23 +174,48 @@ const handleDeleteEntry = (row) => {
   rows.value = rows.value.filter((item) => item.id !== row.id);
 };
 
-const handleSave = () => {
-  emit(
-    "save",
-    rows.value.map((row) => ({
-      id: row.id,
-      acctcode: row.acctcode,
-      acctname: row.acctname,
-      debit: row.debit,
-      credit: row.credit,
-      contractnumber: row.contractnumber,
-      contractyear: row.contractyear,
-      plantype: row.plantype,
-      areaid: row.areaid,
-    }))
-  );
+const handleSave = async () => {
+  try {
+    if (!rows.value.length) {
+      notify.warning("No entries to save.");
+      return;
+    }
 
-  emit("update:show", false);
+    if (Number(totals.value.debit) !== Number(totals.value.credit)) {
+      notify.warning("Total debit must be equal to total credit!");
+      return;
+    }
+
+    const payload = {
+      jvnumber: props.formData.jvNo,
+      brcode:
+        props.formData.branch || props.formData.brcode || props.formData.BrCode,
+
+      entryArDetails: rows.value.map((row) => ({
+        acctcode: row.acctcode,
+        acctname: row.acctname,
+        debit: row.debit,
+        credit: row.credit,
+        contractnumber: row.contractnumber,
+        contractyear: row.contractyear,
+        plantype: row.plantype,
+        areaid: row.areaid,
+      })),
+    };
+
+    await jvStore.saveJvDvAr(payload);
+
+    notify.success("JV GPC details saved successfully!");
+
+    emit("save", rows.value);
+    emit("update:show", false);
+  } catch (error) {
+    console.error(error);
+
+    notify.danger(
+      error?.response?.data?.message || "Failed to save JV GPC details."
+    );
+  }
 };
 
 onMounted(async () => {
@@ -303,7 +329,7 @@ onMounted(async () => {
             dense
             class="col-xs-12 col-md-2"
             label="Plan Type"
-            v-model="temp_val.planType"
+            v-model="temp_val.plantype"
             :options="planTypeOptions"
           />
 
@@ -313,6 +339,7 @@ onMounted(async () => {
             type="number"
             class="col-xs-12 col-md-1"
             label="Area"
+            v-model="temp_val.areaid"
           />
 
           <q-btn

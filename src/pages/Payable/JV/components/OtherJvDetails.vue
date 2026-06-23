@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, computed, onMounted, watch } from "vue";
 
 import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
@@ -45,6 +45,7 @@ const acctcodes = ref([]);
 const temp_acctcodes = ref([]);
 const temp_suppliers = ref([]);
 const suppliers = ref([]);
+const atcCodes = ref([]);
 
 const temp_val = reactive({
   acctcode: "",
@@ -73,10 +74,41 @@ const filterAccount = (val, update) => {
 };
 
 const getSuppliers = async () => {
-  temp_suppliers.value = await libStore.getTaxPayers();
-  console.log(temp_suppliers.value);
+  try {
+    const response = await jvStore.searchTaxPayers("a");
 
-  suppliers.value = temp_suppliers.value || [];
+    suppliers.value = response.tax_payers || [];
+    temp_suppliers.value = [...suppliers.value];
+  } catch (error) {
+    console.error(error);
+  }
+};
+
+const filterSupplier = async (val, update) => {
+  update(async () => {
+    if (!val) {
+      suppliers.value = [...temp_suppliers.value];
+      return;
+    }
+
+    const needle = val.toLowerCase();
+
+    suppliers.value = temp_suppliers.value.filter(
+      (item) =>
+        item.RegName?.toLowerCase().includes(needle) ||
+        item.TIN?.toLowerCase().includes(needle)
+    );
+
+    if (!suppliers.value.length) {
+      try {
+        const response = await jvStore.searchTaxPayers(val);
+
+        suppliers.value = response.tax_payers || [];
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  });
 };
 
 const getAccountCodes = async () => {
@@ -160,7 +192,21 @@ const clearForm = () => {
 const handleSupplierChange = (val) => {
   const supplier = suppliers.value.find((item) => item.RegName === val);
 
-  temp_val.tin = supplier?.TIN || "";
+  if (!supplier) {
+    temp_val.tin = "";
+    temp_val.atcCode = "";
+    atcCodes.value = [];
+    return;
+  }
+
+  temp_val.tin = supplier.TIN || "";
+
+  atcCodes.value = (supplier.atc_code || []).map((code) => ({
+    label: code,
+    value: code,
+  }));
+
+  temp_val.atcCode = "";
 };
 
 const handleDeleteEntry = (row) => {
@@ -171,6 +217,11 @@ const handleSave = async () => {
   try {
     if (!rows.value.length) {
       notify.showNotify("warning", "Please add at least one detail entry.");
+      return;
+    }
+
+    if (Number(totals.value.debit) !== Number(totals.value.credit)) {
+      notify.warning("Total debit must be equal to total credit!");
       return;
     }
 
@@ -284,9 +335,8 @@ onMounted(async () => {
             dense
             use-input
             fill-input
-            hide-selected
-            input-debounce="0"
             clearable
+            input-debounce="300"
             behavior="menu"
             options-cover
             class="col-xs-12 col-md-2"
@@ -297,6 +347,8 @@ onMounted(async () => {
             option-value="RegName"
             emit-value
             map-options
+            @popup-show="getSuppliers"
+            @filter="filterSupplier"
             @update:model-value="handleSupplierChange"
           />
 
@@ -309,12 +361,17 @@ onMounted(async () => {
             :options="purchaseTypeOptions"
           />
 
-          <q-input
+          <q-select
             outlined
             dense
             class="col-md-1"
             label="ATC Code"
             v-model="temp_val.atcCode"
+            :options="atcCodes"
+            option-label="label"
+            option-value="value"
+            emit-value
+            map-options
           />
 
           <q-input
@@ -393,6 +450,16 @@ onMounted(async () => {
               }}
             </q-td>
           </template>
+          <template v-slot:body-cell-gross="props">
+            <q-td :props="props" class="text-right">
+              {{
+                Number(props.row.gross || 0).toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                })
+              }}
+            </q-td>
+          </template>
+
           <template v-slot:body-cell-action="props">
             <q-td :props="props" align="center">
               <q-btn

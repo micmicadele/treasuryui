@@ -32,33 +32,31 @@ const filterChecked = ref([]);
 const filterApproved = ref([]);
 const { getSessionStorage } = useAuthStore();
 
-const setPosition = (value, positionKey) => {
-  const selected = employees.value.find((item) => item.wname === value);
-
-  formdata.value[positionKey] =
-    selected?.Positn || selected?.position || selected?.Position || "";
+const getEmployeePosition = (employee) => {
+  return (
+    employee?.Positn ||
+    employee?.position ||
+    employee?.Position ||
+    employee?.posdesc ||
+    employee?.PosDesc ||
+    ""
+  );
 };
 
-watch(
-  () => formdata.value.preparedby,
-  (val) => {
-    setPosition(val, "preparedpos");
+const setPosition = (value, positionKey) => {
+  if (!value) {
+    formdata.value[positionKey] = "";
+    return;
   }
-);
 
-watch(
-  () => formdata.value.checkedby,
-  (val) => {
-    setPosition(val, "checkedpos");
-  }
-);
+  const selected = employees.value.find(
+    (item) => item?.wname?.trim().toLowerCase() === value?.trim().toLowerCase()
+  );
 
-watch(
-  () => formdata.value.approvedby,
-  (val) => {
-    setPosition(val, "approvedpos");
-  }
-);
+  console.log("Selected Employee:", selected);
+
+  formdata.value[positionKey] = getEmployeePosition(selected);
+};
 
 const filterFn = (val, update, type) => {
   update(() => {
@@ -112,6 +110,19 @@ const optionApprovedBy = reactive({
 
 onMounted(async () => {
   employees.value = await getEmployees();
+  if (formdata.value.preparedby) {
+    setPosition(formdata.value.preparedby, "preparedpos");
+  }
+
+  if (formdata.value.checkedby) {
+    setPosition(formdata.value.checkedby, "checkedpos");
+  }
+
+  if (formdata.value.approvedby) {
+    setPosition(formdata.value.approvedby, "approvedpos");
+  }
+
+  console.log("Employees:", employees.value);
 
   filterPrepared.value = employees.value;
   filterChecked.value = employees.value;
@@ -147,6 +158,7 @@ onMounted(async () => {
         map-options
         label="Prepared By"
         :hint="formdata.preparedpos"
+        @update:model-value="(val) => setPosition(val, 'preparedpos')"
         @filter="(val, update) => filterFn(val, update, 'prepared')"
       />
 
@@ -165,6 +177,7 @@ onMounted(async () => {
         map-options
         label="Checked By"
         :hint="formdata.checkedpos"
+        @update:model-value="(val) => setPosition(val, 'checkedpos')"
         @filter="(val, update) => filterFn(val, update, 'checked')"
       />
 
@@ -183,6 +196,7 @@ onMounted(async () => {
         map-options
         label="Approved By"
         :hint="formdata.approvedpos"
+        @update:model-value="(val) => setPosition(val, 'approvedpos')"
         @filter="(val, update) => filterFn(val, update, 'approved')"
       />
     </div>

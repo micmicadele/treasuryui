@@ -205,6 +205,24 @@ export const useJVStore = defineStore("jvStore", () => {
     }
   };
 
+  const saveJvDvAr = async (payload) => {
+    try {
+      const response = await api.post(`${baseURL}/save/jvdvar`, payload);
+
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  };
+
+  const searchTaxPayers = async (search) => {
+    const { data } = await api.get(
+      `utilities/libraries/fetch-tax-payers/search-${search}`
+    );
+    console.log("Store Data:", data);
+    return data;
+  };
+
   return {
     fetchAlljvData,
     extractRrf,
@@ -231,5 +249,7 @@ export const useJVStore = defineStore("jvStore", () => {
     getBanks,
     saveJvDetail,
     getContracts,
+    saveJvDvAr,
+    searchTaxPayers,
   };
 });
