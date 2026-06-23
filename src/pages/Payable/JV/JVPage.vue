@@ -8,6 +8,7 @@ import BaseButton from "src/components/Base/BaseButton.vue";
 import SelectDialog from "./components/SelectDialog.vue";
 import TableFilter from "../AL/components/TableFilter.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
+import LoadingComponent from "src/components/LoadingComponent.vue";
 
 import { jv_dashboardcolumns } from "./constants/jv-index";
 import { useNotify } from "src/hooks/useNotify";
@@ -397,7 +398,6 @@ const dialogBranchOptions = computed(() =>
 
 const getJvData = async () => {
   loading.value = true;
-  pageLoading(true);
 
   try {
     const brcode = normalizeBrcode(filter.brcode);
@@ -428,7 +428,6 @@ const getJvData = async () => {
     danger("Failed to fetch Journal Voucher data!");
   } finally {
     loading.value = false;
-    pageLoading(false);
   }
 };
 
@@ -612,6 +611,7 @@ watch(
           color="black"
           icon="dynamic_feed"
           tooltip="Unpost JV"
+          :disable="row.posted == 0"
           @click="openUnpostDialog(row)"
         />
 
@@ -619,12 +619,14 @@ watch(
           color="black"
           icon="cancel"
           tooltip="Cancel JV"
+          :disable="row.posted == 1"
           @click="handleCancelJv(row)"
         />
       </template>
     </BaseTable>
   </PageContainer>
   <ConfirmationDialog v-if="dialog.type === 'confirm'" :dialog="dialog" />
+  <LoadingComponent :isSubmitting="loading" />
   <SelectDialog
     v-if="dialog.type === 'select'"
     :dialog="dialog"

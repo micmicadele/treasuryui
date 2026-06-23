@@ -183,6 +183,46 @@ export const useJVStore = defineStore("jvStore", () => {
       acctnum: item.acctnum,
     }));
   };
+
+  const saveJvDetail = async (payload) => {
+    try {
+      const response = await api.post(`${baseURL}/save/detail`, payload);
+
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  };
+
+  const getContracts = async (brcode) => {
+    try {
+      const { data } = await api.post(`${baseURL}/contract/${brcode}`);
+
+      return data?.data ?? [];
+    } catch (error) {
+      console.error("Failed to fetch contracts:", error);
+      return [];
+    }
+  };
+
+  const saveJvDvAr = async (payload) => {
+    try {
+      const response = await api.post(`${baseURL}/save/jvdvar`, payload);
+
+      return response.data;
+    } catch (error) {
+      throw error;
+    }
+  };
+
+  const searchTaxPayers = async (search) => {
+    const { data } = await api.get(
+      `utilities/libraries/fetch-tax-payers/search-${search}`
+    );
+    console.log("Store Data:", data);
+    return data;
+  };
+
   return {
     fetchAlljvData,
     extractRrf,
@@ -207,5 +247,9 @@ export const useJVStore = defineStore("jvStore", () => {
     formdata,
     entryRows,
     getBanks,
+    saveJvDetail,
+    getContracts,
+    saveJvDvAr,
+    searchTaxPayers,
   };
 });

@@ -1,25 +1,44 @@
 <script setup>
-import { ref } from "vue";
+import { ref, reactive } from "vue";
 import { useRoute } from "vue-router";
 import JVForm from "./JVForm.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import { useNotify } from "src/hooks/useNotify";
 import { redirect } from "./constants/jv-route-names";
+import LoadingComponent from "src/components/LoadingComponent.vue";
+import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
+import { usePrintPopup } from "./composables/usePrintPopup";
 
 const route = useRoute();
-const { success, danger, warning, pageLoading } = useNotify();
+const { success, danger, warning } = useNotify();
 const { jv_dashboard_page } = redirect();
 const jvStore = useJVStore();
 const jvFormRef = ref(null);
+const loading = ref(false);
+const { openPrintWindow, showPrintWindow } = usePrintPopup({ danger });
+
+const saveDialog = reactive({
+  show: false,
+  icon: "help",
+  title: "",
+  action: () => {},
+});
+
+const confirmSave = () => {
+  saveDialog.title = `Are you sure you want to save this JV?`;
+
+  saveDialog.action = async () => {
+    await handleSubmit();
+  };
+  saveDialog.show = true;
+};
 
 const handleSubmit = async () => {
+  loading.value = true;
+
   try {
-    pageLoading(true);
-
     const payload = jvFormRef.value?.submitJV();
-
-    console.log(JSON.stringify(payload, null, 2));
 
     if (!payload) {
       warning("No JV data found.");
@@ -33,15 +52,41 @@ const handleSubmit = async () => {
 
     const response = await jvStore.saveJV(payload);
 
+    console.log("PAYLOAD:", payload);
+    console.log("RESPONSE:", response);
+
     success(response.message || "JV saved successfully.");
 
-    jv_dashboard_page();
+    try {
+      const formData = {
+        jvnumber: payload.jvnumber || payload.jvNo,
+        brcode: payload.brcode,
+      };
+
+      const popup = openPrintWindow(
+        `JV_${formData.jvnumber}`,
+        "width=1200,height=800,left=100,top=50"
+      );
+
+      const pdfUrl = await jvStore.printJV(formData);
+
+      showPrintWindow(popup, `JV_${formData.jvnumber}`, pdfUrl);
+
+      setTimeout(() => {
+        jv_dashboard_page();
+      }, 1000);
+    } catch (printError) {
+      console.error("Print failed:", printError);
+      warning("JV saved successfully, but unable to generate print preview.");
+
+      jv_dashboard_page();
+    }
   } catch (error) {
     console.log(error);
 
     danger(error?.response?.data?.message || "Failed to save JV.");
   } finally {
-    pageLoading(false);
+    loading.value = false;
   }
 };
 </script>
@@ -54,7 +99,9 @@ const handleSubmit = async () => {
       :jvnum="route.params.jvnum || route.query.jvnum || ''"
     />
     <div align="right" class="q-py-md q-px-md">
-      <q-btn label="Submit" color="primary" icon="save" @click="handleSubmit" />
+      <q-btn label="Submit" color="primary" icon="save" @click="confirmSave" />
     </div>
   </PageContainer>
+  <ConfirmationDialog :dialog="saveDialog" />
+  <LoadingComponent :isSubmitting="loading" />
 </template>

@@ -6,11 +6,13 @@ import { useNotify } from "src/hooks/useNotify";
 import { dvEntryOptions } from "src/pages/Payable/JV/composables/dv-entry-options";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import DvPreview from "./DvPreview.vue";
+import LoadingComponent from "src/components/LoadingComponent.vue";
 
 const authStore = useAuthStore();
 const { warning, danger, pageLoading } = useNotify();
 const jvStore = useJVStore();
 const { getDVPreview, getBanks } = jvStore;
+const loading = ref(false);
 
 const emit = defineEmits([
   "extract-rrf",
@@ -57,6 +59,7 @@ const props = defineProps({
 
 const dvDialog = reactive({
   show: false,
+  dvNumber: "",
   payee: "",
   particulars: "",
   details: [],
@@ -152,7 +155,7 @@ const searchDV = async () => {
     return;
   }
 
-  pageLoading.value = true;
+  loading.value = true;
 
   try {
     const res = await getDVPreview({
@@ -162,6 +165,10 @@ const searchDV = async () => {
 
     dvDialog.payee = res.payee ?? "";
     dvDialog.particulars = res.particulars ?? "";
+    dvDialog.dvNumber = res.dvnumber ?? "";
+
+    formdata.value.dvNumber = dvDialog.dvNumber;
+
     dvDialog.details = res.details ?? [];
     dvDialog.totalDebit = res.totalDebit ?? 0;
     dvDialog.totalCredit = res.totalCredit ?? 0;
@@ -170,7 +177,7 @@ const searchDV = async () => {
   } catch (e) {
     danger(e?.response?.data?.message || "DV not found.");
   } finally {
-    pageLoading.value = false;
+    loading.value = false;
   }
 };
 </script>
@@ -198,10 +205,6 @@ const searchDV = async () => {
         readonly
       >
         <template v-slot:prepend>
-          <q-icon name="event" />
-        </template>
-
-        <template v-slot:append>
           <q-icon name="calendar_month" class="cursor-pointer">
             <q-popup-proxy cover transition-show="scale">
               <q-date v-model="formdata.bookEntryDate" mask="MM/DD/YYYY" />
@@ -364,10 +367,11 @@ const searchDV = async () => {
           <q-icon name="history" />
         </template>
       </q-input>
-
+      <LoadingComponent :isSubmitting="loading" />
       <DvPreview
         v-model="dvDialog.show"
         :payee="dvDialog.payee"
+        :dv-number="dvDialog.dvNumber"
         :particulars="dvDialog.particulars"
         :details="dvDialog.details"
         :total-debit="dvDialog.totalDebit"

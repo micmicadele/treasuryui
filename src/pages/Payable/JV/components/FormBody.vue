@@ -60,6 +60,18 @@ const getAccountCodes = async () => {
   acctcodes.value = temp_acctcodes.value;
 };
 
+const filterAccount = (val, update) => {
+  update(() => {
+    const needle = val.toLowerCase();
+
+    acctcodes.value = temp_acctcodes.value.filter(
+      (item) =>
+        item.acctcode?.toLowerCase().includes(needle) ||
+        item.AccountName?.toLowerCase().includes(needle)
+    );
+  });
+};
+
 const handleAcctCodeOnChange = (val) => {
   if (!val) {
     temp_val.acctcode = "";
@@ -87,20 +99,15 @@ const handleAddEntry = () => {
     return;
   }
 
-  if (!temp_val.debit && !temp_val.credit) {
-    notify.showNotify("warning", "Debit or Credit?");
-    return;
-  }
-
-  if (temp_val.debit > 0 && temp_val.credit > 0) {
-    notify.showNotify("warning", "Debit or Credit?");
+  if (Number(temp_val.debit || 0) <= 0 && Number(temp_val.credit || 0) <= 0) {
+    notify.showNotify("warning", "Debit and Credit cannot both be zero.");
     return;
   }
 
   rows.value = [
     ...rows.value,
     {
-      id: Date.now(), // unique row id
+      id: Date.now(),
       acctcode: temp_val.acctcode,
       acctname: temp_val.acctname,
       debit: Number(temp_val.debit || 0),
@@ -195,6 +202,7 @@ onMounted(async () => {
         hide-selected
         input-debounce="0"
         clearable
+        @filter="filterAccount"
         class="col-xs-12 col-md-3"
         v-model="temp_val.acctcode"
         :options="acctcodes"
@@ -221,7 +229,6 @@ onMounted(async () => {
         label="Debit"
         placeholder="0"
         v-model="temp_val.debit"
-        :readonly="!!temp_val.credit"
       />
 
       <q-input
@@ -231,7 +238,6 @@ onMounted(async () => {
         label="Credit"
         placeholder="0"
         v-model="temp_val.credit"
-        :readonly="!!temp_val.debit"
       />
 
       <q-btn

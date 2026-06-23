@@ -1,16 +1,22 @@
 <script setup>
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, computed, onMounted, watch } from "vue";
 
 import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import { entryJvGpc } from "../constants/jv-initial-values";
+import { planTypeOptions } from "../composables/plan-type-options";
+import { useJVStore } from "src/stores/Payables/JV/jv-store";
 
 const $q = useQuasar();
 const notify = useNotify();
 const libStore = useLibraryStore();
+const jvStore = useJVStore();
+const contracts = ref([]);
+const rows = ref([]);
 
 const emit = defineEmits(["update:show", "save"]);
+const { success, danger } = useNotify();
 
 const props = defineProps({
   dialog: {
@@ -45,9 +51,51 @@ const temp_val = reactive({
   acctname: "",
   debit: "",
   credit: "",
+  plantype: "",
+  contractnumber: "",
+  contractyear: "",
+  areaid: "",
 });
 
-const rows = ref([]);
+const getContracts = async () => {
+  const brcode =
+    props.formData.branch || props.formData.brcode || props.formData.BrCode;
+
+  if (!brcode) return;
+
+  contracts.value = await jvStore.getContracts(brcode);
+};
+
+const handleContractChange = (contractNumber) => {
+  const contract = contracts.value.find(
+    (item) => item.ContractNumber === contractNumber
+  );
+
+  temp_val.contractyear = contract?.ContractYear || "";
+};
+
+watch(
+  () => temp_val.contractnumber,
+  (val) => {
+    const contract = contracts.value.find(
+      (item) => item.ContractNumber === val
+    );
+
+    temp_val.contractyear = contract?.ContractYear || "";
+  }
+);
+
+const filterAccount = (val, update) => {
+  update(() => {
+    const needle = val.toLowerCase();
+
+    acctcodes.value = temp_acctcodes.value.filter(
+      (item) =>
+        item.acctcode?.toLowerCase().includes(needle) ||
+        item.AccountName?.toLowerCase().includes(needle)
+    );
+  });
+};
 
 const getAccountCodes = async () => {
   temp_acctcodes.value = await libStore.getCOA();
@@ -82,13 +130,8 @@ const handleAddEntry = () => {
     return;
   }
 
-  if (!temp_val.debit && !temp_val.credit) {
-    notify.showNotify("warning", "Debit or Credit?");
-    return;
-  }
-
-  if (temp_val.debit > 0 && temp_val.credit > 0) {
-    notify.showNotify("warning", "Debit or Credit?");
+  if (Number(temp_val.debit || 0) <= 0 && Number(temp_val.credit || 0) <= 0) {
+    notify.showNotify("warning", "Debit and Credit cannot both be zero.");
     return;
   }
 
@@ -100,10 +143,10 @@ const handleAddEntry = () => {
       acctname: temp_val.acctname,
       debit: parseFloat(temp_val.debit) || 0,
       credit: parseFloat(temp_val.credit) || 0,
-      contractnumber: "",
-      contractyear: "",
-      plantype: "",
-      areaid: "",
+      contractnumber: temp_val.contractnumber,
+      contractyear: temp_val.contractyear,
+      plantype: temp_val.plantype,
+      areaid: temp_val.areaid,
     },
   ];
 
@@ -121,33 +164,63 @@ const clearForm = () => {
   temp_val.acctname = "";
   temp_val.debit = "";
   temp_val.credit = "";
+  temp_val.contractnumber = "";
+  temp_val.contractyear = "";
+  temp_val.plantype = "";
+  temp_val.areaid = "";
 };
 
 const handleDeleteEntry = (row) => {
   rows.value = rows.value.filter((item) => item.id !== row.id);
 };
 
-const handleSave = () => {
-  emit(
-    "save",
-    rows.value.map((row) => ({
-      id: row.id,
-      acctcode: row.acctcode,
-      acctname: row.acctname,
-      debit: row.debit,
-      credit: row.credit,
-      contractnumber: row.contractnumber,
-      contractyear: row.contractyear,
-      plantype: row.plantype,
-      areaid: row.areaid,
-    }))
-  );
+const handleSave = async () => {
+  try {
+    if (!rows.value.length) {
+      notify.warning("No entries to save.");
+      return;
+    }
 
-  emit("update:show", false);
+    if (Number(totals.value.debit) !== Number(totals.value.credit)) {
+      notify.warning("Total debit must be equal to total credit!");
+      return;
+    }
+
+    const payload = {
+      jvnumber: props.formData.jvNo,
+      brcode:
+        props.formData.branch || props.formData.brcode || props.formData.BrCode,
+
+      entryArDetails: rows.value.map((row) => ({
+        acctcode: row.acctcode,
+        acctname: row.acctname,
+        debit: row.debit,
+        credit: row.credit,
+        contractnumber: row.contractnumber,
+        contractyear: row.contractyear,
+        plantype: row.plantype,
+        areaid: row.areaid,
+      })),
+    };
+
+    await jvStore.saveJvDvAr(payload);
+
+    notify.success("JV GPC details saved successfully!");
+
+    emit("save", rows.value);
+    emit("update:show", false);
+  } catch (error) {
+    console.error(error);
+
+    notify.danger(
+      error?.response?.data?.message || "Failed to save JV GPC details."
+    );
+  }
 };
 
 onMounted(async () => {
   await getAccountCodes();
+  await getContracts();
 });
 </script>
 
@@ -190,7 +263,9 @@ onMounted(async () => {
             fill-input
             hide-selected
             input-debounce="0"
+            @filter="filterAccount"
             clearable
+            placeholder="0"
             behavior="menu"
             options-cover
             class="col-xs-12 col-md-2"
@@ -221,7 +296,6 @@ onMounted(async () => {
             label="Debit"
             placeholder="0"
             v-model="temp_val.debit"
-            :readonly="!!temp_val.credit"
           />
 
           <q-input
@@ -232,7 +306,6 @@ onMounted(async () => {
             label="Credit"
             placeholder="0"
             v-model="temp_val.credit"
-            :readonly="!!temp_val.debit"
           />
 
           <q-input
@@ -240,6 +313,7 @@ onMounted(async () => {
             dense
             class="col-xs-12 col-md-1"
             label="Contract No."
+            v-model="temp_val.contractnumber"
           />
 
           <q-input
@@ -247,6 +321,7 @@ onMounted(async () => {
             dense
             class="col-xs-12 col-md-1"
             label="Contract Year"
+            v-model="temp_val.contractyear"
           />
 
           <q-select
@@ -254,6 +329,8 @@ onMounted(async () => {
             dense
             class="col-xs-12 col-md-2"
             label="Plan Type"
+            v-model="temp_val.plantype"
+            :options="planTypeOptions"
           />
 
           <q-input
@@ -262,6 +339,7 @@ onMounted(async () => {
             type="number"
             class="col-xs-12 col-md-1"
             label="Area"
+            v-model="temp_val.areaid"
           />
 
           <q-btn

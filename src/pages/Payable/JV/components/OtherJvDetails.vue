@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, computed, onMounted, watch } from "vue";
 
 import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
@@ -7,10 +7,12 @@ import { useLibraryStore } from "src/stores/library-store/library-store";
 import { entryOtherDetails } from "../constants/jv-initial-values";
 import { purchaseTypeOptions } from "../composables/purchase-type-options";
 import CardContainer from "src/components/CardContainer.vue";
+import { useJVStore } from "src/stores/Payables/JV/jv-store";
 
 const $q = useQuasar();
 const notify = useNotify();
 const libStore = useLibraryStore();
+const jvStore = useJVStore();
 
 const emit = defineEmits(["update:show", "save"]);
 
@@ -43,11 +45,13 @@ const acctcodes = ref([]);
 const temp_acctcodes = ref([]);
 const temp_suppliers = ref([]);
 const suppliers = ref([]);
+const atcCodes = ref([]);
 
 const temp_val = reactive({
   acctcode: "",
   acctname: "",
   supplier: "",
+  tin: "",
   purchaseType: "",
   atcCode: "",
   gross: "",
@@ -57,11 +61,54 @@ const temp_val = reactive({
 
 const rows = ref([]);
 
-const getSuppliers = async () => {
-  temp_suppliers.value = await libStore.getTaxPayers();
-  console.log(temp_suppliers.value);
+const filterAccount = (val, update) => {
+  update(() => {
+    const needle = val.toLowerCase();
 
-  suppliers.value = temp_suppliers.value || [];
+    acctcodes.value = temp_acctcodes.value.filter(
+      (item) =>
+        item.acctcode?.toLowerCase().includes(needle) ||
+        item.AccountName?.toLowerCase().includes(needle)
+    );
+  });
+};
+
+const getSuppliers = async () => {
+  try {
+    const response = await jvStore.searchTaxPayers("a");
+
+    suppliers.value = response.tax_payers || [];
+    temp_suppliers.value = [...suppliers.value];
+  } catch (error) {
+    console.error(error);
+  }
+};
+
+const filterSupplier = async (val, update) => {
+  update(async () => {
+    if (!val) {
+      suppliers.value = [...temp_suppliers.value];
+      return;
+    }
+
+    const needle = val.toLowerCase();
+
+    suppliers.value = temp_suppliers.value.filter(
+      (item) =>
+        item.RegName?.toLowerCase().includes(needle) ||
+        item.TIN?.toLowerCase().includes(needle)
+    );
+
+    if (!suppliers.value.length) {
+      try {
+        const response = await jvStore.searchTaxPayers(val);
+
+        suppliers.value = response.tax_payers || [];
+      } catch (error) {
+        console.error(error);
+      }
+    }
+  });
 };
 
 const getAccountCodes = async () => {
@@ -100,13 +147,8 @@ const handleAddEntry = () => {
     return;
   }
 
-  if (!temp_val.debit && !temp_val.credit) {
-    notify.showNotify("warning", "Debit or Credit?");
-    return;
-  }
-
-  if (temp_val.debit > 0 && temp_val.credit > 0) {
-    notify.showNotify("warning", "Debit or Credit?");
+  if (Number(temp_val.debit || 0) <= 0 && Number(temp_val.credit || 0) <= 0) {
+    notify.showNotify("warning", "Debit and Credit cannot both be zero.");
     return;
   }
 
@@ -117,6 +159,7 @@ const handleAddEntry = () => {
       acctcode: temp_val.acctcode,
       acctname: temp_val.acctname,
       taxPayer: String(temp_val.supplier || ""),
+      tin: String(temp_val.tin || ""),
       purchaseType: String(temp_val.purchaseType || ""),
       atcCode: String(temp_val.atcCode || ""),
       gross: parseFloat(temp_val.gross) || 0,
@@ -138,6 +181,7 @@ const clearForm = () => {
   temp_val.acctcode = "";
   temp_val.acctname = "";
   temp_val.supplier = "";
+  temp_val.tin = "";
   temp_val.purchaseType = "";
   temp_val.atcCode = "";
   temp_val.gross = "";
@@ -145,23 +189,79 @@ const clearForm = () => {
   temp_val.credit = "";
 };
 
+const handleSupplierChange = (val) => {
+  const supplier = suppliers.value.find((item) => item.RegName === val);
+
+  if (!supplier) {
+    temp_val.tin = "";
+    temp_val.atcCode = "";
+    atcCodes.value = [];
+    return;
+  }
+
+  temp_val.tin = supplier.TIN || "";
+
+  atcCodes.value = (supplier.atc_code || []).map((code) => ({
+    label: code,
+    value: code,
+  }));
+
+  temp_val.atcCode = "";
+};
+
 const handleDeleteEntry = (row) => {
   rows.value = rows.value.filter((item) => item.id !== row.id);
 };
 
-const handleSave = () => {
-  emit(
-    "save",
-    rows.value.map((row) => ({
-      id: row.id,
-      acctcode: row.acctcode,
-      acctname: row.acctname,
-      debit: row.debit,
-      credit: row.credit,
-    }))
-  );
+const handleSave = async () => {
+  try {
+    if (!rows.value.length) {
+      notify.showNotify("warning", "Please add at least one detail entry.");
+      return;
+    }
 
-  emit("update:show", false);
+    if (Number(totals.value.debit) !== Number(totals.value.credit)) {
+      notify.warning("Total debit must be equal to total credit!");
+      return;
+    }
+
+    const payload = {
+      brcode: props.formData.branch,
+      jvnumber: props.formData.jvNo,
+
+      entryAccountDetails: rows.value.map((row) => ({
+        acctcode: row.acctcode,
+        acctname: row.acctname,
+
+        taxpayer: row.taxPayer,
+        tin: row.tin || "",
+
+        gross: row.gross || 0,
+        debit: row.debit || 0,
+        credit: row.credit || 0,
+
+        details: row.purchaseType || null,
+        remarks: row.remarks || null,
+        atc_code: row.atcCode || null,
+      })),
+    };
+
+    const response = await jvStore.saveJvDetail(payload);
+
+    notify.showNotify(
+      "positive",
+      response.message || "JV Detail successfully saved."
+    );
+
+    emit("save", rows.value);
+
+    emit("update:show", false);
+  } catch (error) {
+    notify.showNotify(
+      "negative",
+      error?.response?.data?.message || "Failed to save JV Detail."
+    );
+  }
 };
 onMounted(async () => {
   await getAccountCodes();
@@ -206,6 +306,7 @@ onMounted(async () => {
             fill-input
             hide-selected
             input-debounce="0"
+            @filter="filterAccount"
             clearable
             behavior="menu"
             options-cover
@@ -234,9 +335,8 @@ onMounted(async () => {
             dense
             use-input
             fill-input
-            hide-selected
-            input-debounce="0"
             clearable
+            input-debounce="300"
             behavior="menu"
             options-cover
             class="col-xs-12 col-md-2"
@@ -247,6 +347,9 @@ onMounted(async () => {
             option-value="RegName"
             emit-value
             map-options
+            @popup-show="getSuppliers"
+            @filter="filterSupplier"
+            @update:model-value="handleSupplierChange"
           />
 
           <q-select
@@ -258,12 +361,17 @@ onMounted(async () => {
             :options="purchaseTypeOptions"
           />
 
-          <q-input
+          <q-select
             outlined
             dense
             class="col-md-1"
             label="ATC Code"
             v-model="temp_val.atcCode"
+            :options="atcCodes"
+            option-label="label"
+            option-value="value"
+            emit-value
+            map-options
           />
 
           <q-input
@@ -284,7 +392,6 @@ onMounted(async () => {
             label="Debit"
             placeholder="0"
             v-model="temp_val.debit"
-            :readonly="!!temp_val.credit"
           />
 
           <q-input
@@ -295,7 +402,6 @@ onMounted(async () => {
             label="Credit"
             placeholder="0"
             v-model="temp_val.credit"
-            :readonly="!!temp_val.debit"
           />
 
           <q-btn
@@ -344,6 +450,16 @@ onMounted(async () => {
               }}
             </q-td>
           </template>
+          <template v-slot:body-cell-gross="props">
+            <q-td :props="props" class="text-right">
+              {{
+                Number(props.row.gross || 0).toLocaleString(undefined, {
+                  minimumFractionDigits: 2,
+                })
+              }}
+            </q-td>
+          </template>
+
           <template v-slot:body-cell-action="props">
             <q-td :props="props" align="center">
               <q-btn
