@@ -10,6 +10,8 @@ import RadioTable from "src/components/Base/RadioTable.vue";
 import { menu_columns, branch_columns } from "./constants/columns";
 import { useNotify } from "src/hooks/useNotify";
 import UACTabs from "./components/UACTabs.vue";
+import { createModalInstance } from "src/composables/dialogs/createModalInstance";
+import ConfirmationDialog from "src/components/Dialog/ConfirmationDialog.vue";
 
 const {
   getSessionStorage,
@@ -24,6 +26,7 @@ const { getBranches } = useLibraryStore();
 
 const currentUser = getSessionStorage();
 const { danger, pageLoading, success } = useNotify();
+const { dialog, showConfirmationDialog } = createModalInstance();
 
 const userAccess = reactive({
   emp_id: null,
@@ -43,6 +46,13 @@ const columns = ref([]);
 const loading = ref(true);
 const rowKey = ref("child_code");
 const tab = ref("Menu");
+const accessType = ref("3");
+
+const accessTypeOptions = [
+  { label: "Super Admin", value: "1" },
+  { label: "Admin", value: "2" },
+  { label: "User", value: "3" },
+];
 
 const activeSelected = computed(() =>
   tab.value === "Menu" ? selectedMenu : selectedBranch
@@ -126,7 +136,7 @@ const handleEmployeeChange = async (value) => {
   await setSelectedData();
 };
 
-const handleSave = async () => {
+const saveUserData = async () => {
   try {
     const formData = {
       Employee: userAccess.emp_id,
@@ -135,6 +145,7 @@ const handleSave = async () => {
           ? selectedMenu.data.map((menu) => menu.child_code).join(",")
           : [],
       branches: selectedBranch.data.map((branch) => branch.BrCode),
+      user_access: accessType.value,
       program: "treasury",
       company: "EGMPC",
     };
@@ -157,10 +168,21 @@ const optionAgentProps = reactive({
   key: "emp_id",
   model: userAccess,
 });
+
+const handleSave = () => {
+  showConfirmationDialog({
+    title: "Are you sure you want to save the changes?",
+
+    confirmAction: async () => {
+      await saveUserData();
+    },
+  });
+};
 </script>
 
 <template>
   <PageContainer>
+    <ConfirmationDialog :dialogData="dialog" />
     <CardContainer>
       <div class="row">
         <SelectFilter
@@ -183,6 +205,16 @@ const optionAgentProps = reactive({
     </CardContainer>
     <CardContainer>
       <UACTabs v-model:tab="tab" />
+
+      <div class="q-px-md q-py-sm">
+        <div class="text-subtitle1 text-weight-medium q-mb-xs">Access Type</div>
+        <q-option-group
+          v-model="accessType"
+          :options="accessTypeOptions"
+          color="primary"
+          inline
+        />
+      </div>
 
       <RadioTable
         :rows="rows"
