@@ -207,6 +207,8 @@ const handleSave = async () => {
 
     notify.success("JV GPC details saved successfully!");
 
+    console.log("JV GPC SAVE", rows.value);
+
     emit("save", rows.value);
     emit("update:show", false);
   } catch (error) {

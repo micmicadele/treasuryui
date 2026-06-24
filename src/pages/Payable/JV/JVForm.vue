@@ -12,6 +12,7 @@ import SignatoriesJV from "./components/SignatoriesJV.vue";
 import { onMounted } from "vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store.js";
+import LoadingComponent from "src/components/LoadingComponent.vue";
 
 import {
   buildTransferExpensePayload,
@@ -37,6 +38,7 @@ const props = defineProps({
 });
 
 const { fetchLibrary } = useLibrariesStore();
+const loading = ref(false);
 
 const today = () => {
   const date = new Date();
@@ -311,6 +313,8 @@ const loadData = ({ head, entryAccounts }) => {
 const loadBranchLocation = async () => {
   if (!formData.branch) return;
 
+  loading.value = true;
+
   try {
     const response = await fetchLibrary({}, "branches");
 
@@ -321,6 +325,8 @@ const loadBranchLocation = async () => {
     formData.branchLocation = branch?.branch_location || "";
   } catch (error) {
     console.error(error);
+  } finally {
+    loading.value = false;
   }
 };
 
@@ -338,6 +344,7 @@ defineExpose({
 });
 </script>
 <template>
+  <LoadingComponent :isSubmitting="loading" />
   <FormHeaderJV
     :formdata="formData"
     :transfer-expense-loading="transferExpenseLoading"

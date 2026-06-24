@@ -53,6 +53,10 @@ const setPosition = (value, positionKey) => {
     (item) => item?.wname?.trim().toLowerCase() === value?.trim().toLowerCase()
   );
 
+  if (!selected) {
+    return;
+  }
+
   console.log("Selected Employee:", selected);
 
   formdata.value[positionKey] = getEmployeePosition(selected);
@@ -138,6 +142,28 @@ onMounted(async () => {
     formdata.value.preparedpos = user?.Positn || "";
   }
 });
+
+watch(
+  () => [
+    formdata.value.preparedby,
+    formdata.value.checkedby,
+    formdata.value.approvedby,
+  ],
+  ([prepared, checked, approved]) => {
+    if (prepared) {
+      setPosition(prepared, "preparedpos");
+    }
+
+    if (checked) {
+      setPosition(checked, "checkedpos");
+    }
+
+    if (approved) {
+      setPosition(approved, "approvedpos");
+    }
+  },
+  { immediate: true }
+);
 </script>
 
 <template>

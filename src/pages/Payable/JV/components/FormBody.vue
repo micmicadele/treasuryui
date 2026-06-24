@@ -156,11 +156,42 @@ const clearForm = () => {
 };
 
 const handleSaveOtherDetails = (entries) => {
-  rows.value = [...rows.value, ...entries];
+  if (rows.value.length) {
+    $q.dialog({
+      title: "Replace Entries",
+      message:
+        "Existing entries will be replaced by this detail entries. Continue?",
+      cancel: true,
+      persistent: true,
+    }).onOk(() => {
+      rows.value = [...entries];
+
+      notify.showNotify("positive", "Replaced successfully.");
+    });
+
+    return;
+  }
+
+  rows.value = [...entries];
 };
 
 const handleSaveJvGpcDetails = (entries) => {
-  rows.value = [...rows.value, ...entries];
+  console.log("JV GPC SAVE", rows.value);
+  if (rows.value.length) {
+    $q.dialog({
+      message: "Existing entries will be replaced by JV AR entries. Continue?",
+      cancel: true,
+      persistent: true,
+    }).onOk(() => {
+      rows.value = [...entries];
+
+      notify.showNotify("positive", "Replaced successfully.");
+    });
+
+    return;
+  }
+
+  rows.value = [...entries];
 };
 
 onMounted(async () => {
