@@ -280,6 +280,7 @@ const handlePrintJv = async (row) => {
     jvnumber: row.jvnumber,
     brcode: normalizeBrcode(row.brcode),
     posted: Number(row.posted) === 1 ? 1 : 0,
+    cancelled: Number(row.cancelled) === 1 ? 1 : 0,
     isDraft: Number(row.posted) !== 1,
     empid: currentUser?.EmpId,
   };
@@ -580,11 +581,23 @@ watch(
         <q-chip
           dense
           size="12px"
-          :color="Number(row.posted) === 1 ? 'green' : 'orange'"
+          :color="
+            Number(row.cancelled) === 1
+              ? 'red'
+              : Number(row.posted) === 1
+              ? 'green'
+              : 'orange'
+          "
           text-color="white"
           class="text-uppercase q-px-sm q-py-xs"
         >
-          {{ Number(row.posted) === 1 ? "Posted" : "Pending" }}
+          {{
+            Number(row.cancelled) === 1
+              ? "Cancelled"
+              : Number(row.posted) === 1
+              ? "Posted"
+              : "Pending"
+          }}
         </q-chip>
       </template>
 
@@ -620,7 +633,7 @@ watch(
           color="black"
           icon="edit"
           tooltip="Edit"
-          :disable="row.posted == 1"
+          :disable="row.posted == 1 || Number(row.cancelled) === 1"
           @click="handleEditJV(row)"
         />
 
@@ -635,7 +648,7 @@ watch(
           color="black"
           icon="send"
           tooltip="Post JV"
-          :disable="Number(row.posted) === 1"
+          :disable="Number(row.posted) === 1 || Number(row.cancelled) === 1"
           @click="openPostDialog(row)"
         />
 
