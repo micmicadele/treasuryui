@@ -256,6 +256,22 @@ const handleCancelJv = (row) => {
   };
 };
 
+const openPrintDialog = (row) => {
+  dialog.show = true;
+  dialog.type = "confirm";
+  dialog.selected = row;
+  dialog.jvNo = row.jvnumber;
+
+  dialog.title = `Are you sure you want to print JV# <b>${row.jvnumber}</b>?`;
+  dialog.icon = "print";
+
+  dialog.action = async () => {
+    dialog.show = false;
+
+    await handlePrintJv(row);
+  };
+};
+
 const handlePrintJv = async (row) => {
   loading.value = true;
   pageLoading(true);
@@ -395,6 +411,22 @@ const dialogBranchOptions = computed(() =>
   }))
 );
 // };
+
+const handleEditJV = (row) => {
+  dialog.show = true;
+  dialog.type = "confirm";
+  dialog.selected = row;
+  dialog.jvNo = row.jvnumber;
+
+  dialog.title = `Are you sure you want to edit JV# <b>${row.jvnumber}</b>?`;
+  dialog.icon = "edit";
+
+  dialog.action = async () => {
+    dialog.show = false;
+
+    jv_edit_page(row.jvnumber, row.brcode);
+  };
+};
 
 const getJvData = async () => {
   loading.value = true;
@@ -589,14 +621,14 @@ watch(
           icon="edit"
           tooltip="Edit"
           :disable="row.posted == 1"
-          @click="jv_edit_page(row.jvnumber, row.brcode)"
+          @click="handleEditJV(row)"
         />
 
         <BaseButton
           color="black"
           icon="print"
           tooltip="Print"
-          @click="handlePrintJv(row)"
+          @click="openPrintDialog(row)"
         />
 
         <BaseButton
@@ -621,6 +653,13 @@ watch(
           tooltip="Cancel JV"
           :disable="row.posted == 1"
           @click="handleCancelJv(row)"
+        />
+
+        <BaseButton
+          color="black"
+          icon="delete"
+          tooltip="Delete JV"
+          :disable="row.posted == 1"
         />
       </template>
     </BaseTable>
