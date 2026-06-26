@@ -3,11 +3,13 @@ import { toRefs, reactive, ref, watch } from "vue";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import { useNotify } from "src/hooks/useNotify";
 import { useQuasar } from "quasar";
+import { useJVStore } from "src/stores/Payables/JV/jv-store";
 
 const emit = defineEmits(["submit-jv"]);
 const $q = useQuasar();
 const { warning } = useNotify();
 const jvNumberInput = ref(null);
+const jvStore = useJVStore();
 
 const props = defineProps({
   dialog: {
@@ -122,6 +124,17 @@ const handleOkay = async () => {
   const valid = await validateJvNumber(dialog.value.jvNo);
 
   if (!valid) return;
+
+  const result = await jvStore.checkCutOffPosted({
+    brcode: selectedBranch.value,
+    jvnumber: dialog.value.jvNo,
+  });
+
+  if (!result.success) {
+    warning(result.message);
+    focusJvNumber();
+    return;
+  }
 
   emit("submit-jv", {
     jvNo: dialog.value.jvNo,

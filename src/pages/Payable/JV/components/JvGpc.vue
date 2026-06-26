@@ -57,22 +57,22 @@ const temp_val = reactive({
   areaid: "",
 });
 
-const getContracts = async () => {
-  const brcode =
-    props.formData.branch || props.formData.brcode || props.formData.BrCode;
+// const getContracts = async () => {
+//   const brcode =
+//     props.formData.branch || props.formData.brcode || props.formData.BrCode;
 
-  if (!brcode) return;
+//   if (!brcode) return;
 
-  contracts.value = await jvStore.getContracts(brcode);
-};
+//   contracts.value = await jvStore.getContracts(brcode);
+// };
 
-const handleContractChange = (contractNumber) => {
-  const contract = contracts.value.find(
-    (item) => item.ContractNumber === contractNumber
-  );
+// const handleContractChange = (contractNumber) => {
+//   const contract = contracts.value.find(
+//     (item) => item.ContractNumber === contractNumber
+//   );
 
-  temp_val.contractyear = contract?.ContractYear || "";
-};
+//   temp_val.contractyear = contract?.ContractYear || "";
+// };
 
 watch(
   () => temp_val.contractnumber,
