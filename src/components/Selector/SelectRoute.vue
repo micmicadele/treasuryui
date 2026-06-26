@@ -29,9 +29,10 @@ const populateMenus = async () => {
   let targetMenu = routes[0].children.filter(
     (route) => route.meta?.role.indexOf(userStore.role) > -1
   );
-  menus.value = targetMenu.filter((item) => item.children !== undefined);
 
-  filtered_menu.value = menus.value.filter(
+  // menus.value = targetMenu.filter((item) => item.children !== undefined);
+
+  filtered_menu.value = targetMenu.filter(
     (item) =>
       item.meta.NavCode !== undefined &&
       item.meta.NavCode !== null &&
@@ -50,6 +51,7 @@ const getUAC = async () => {
   await populateMenus();
 
   const arr = await authStore.getUAC(user.value.EmpId);
+  console.log(arr);
 
   arr.forEach((existing) => {
     const matchingItem = rows.value.find(

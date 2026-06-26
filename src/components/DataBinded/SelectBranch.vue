@@ -2,7 +2,9 @@
 import { useBankProfilingStore } from "src/stores/bank-store/bank-store";
 import BaseSelectFilter from "../Base/BaseSelectFilter.vue";
 import { reactive, onMounted, ref } from "vue";
+import useAuthStore from "src/stores/auth-user/auth-store.js";
 const { getBranch } = useBankProfilingStore();
+const { fetchBranchAccess } = useAuthStore();
 const props = defineProps({
   branch: {
     type: Object,
@@ -15,6 +17,7 @@ const props = defineProps({
 });
 
 const branches = ref([]);
+const userBranchAccess = ref([]);
 const fetching = ref(true);
 
 const optionUserProps = reactive({
@@ -27,7 +30,21 @@ const optionUserProps = reactive({
 });
 
 onMounted(async () => {
-  branches.value = await getBranch();
+  const [branchList, branchAccess] = await Promise.all([
+    getBranch(),
+    fetchBranchAccess(),
+  ]);
+
+  userBranchAccess.value = branchAccess;
+
+  const accessibleBranchCodes = new Set(
+    userBranchAccess.value.map(({ value }) => String(value).trim()),
+  );
+
+  branches.value = branchList.filter(({ BrCode }) =>
+    accessibleBranchCodes.has(String(BrCode).trim()),
+  );
+
   fetching.value = false;
 });
 </script>
