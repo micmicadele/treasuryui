@@ -41,12 +41,17 @@ export const jv_dashboardcolumns = [
   {
     name: "posted",
     required: true,
-    label: "Posted",
+    label: "Status",
     field: "posted",
     align: /** @type {"left"} */ ("left"),
-    format: (val) => (val == 1 ? "POSTED" : "PENDING"),
-    align: "left",
     sortable: true,
+    format: (row) => {
+      if (row.cancelled == 1) {
+        return "CANCELLED";
+      }
+
+      return row.posted == 1 ? "POSTED" : "PENDING";
+    },
   },
   {
     name: "action",

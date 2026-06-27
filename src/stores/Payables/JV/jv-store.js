@@ -40,6 +40,7 @@ export const useJVStore = defineStore("jvStore", () => {
           particulars: info.particulars,
           branchLocation: info.branchLocation,
           posted: info.posted,
+          cancelled: info.cancelled,
         };
       });
     } catch (e) {
@@ -194,16 +195,16 @@ export const useJVStore = defineStore("jvStore", () => {
     }
   };
 
-  const getContracts = async (brcode) => {
-    try {
-      const { data } = await api.post(`${baseURL}/contract/${brcode}`);
+  // const getContracts = async (brcode) => {
+  //   try {
+  //     const { data } = await api.post(`${baseURL}/contract/${brcode}`);
 
-      return data?.data ?? [];
-    } catch (error) {
-      console.error("Failed to fetch contracts:", error);
-      return [];
-    }
-  };
+  //     return data?.data ?? [];
+  //   } catch (error) {
+  //     console.error("Failed to fetch contracts:", error);
+  //     return [];
+  //   }
+  // };
 
   const saveJvDvAr = async (payload) => {
     try {
@@ -221,6 +222,20 @@ export const useJVStore = defineStore("jvStore", () => {
     );
     console.log("Store Data:", data);
     return data;
+  };
+
+  const checkCutOffPosted = async (payload) => {
+    try {
+      const { data } = await api.post(`${baseURL}/check-cutoff`, payload);
+      return data;
+    } catch (error) {
+      return (
+        error.response?.data ?? {
+          success: false,
+          message: "Unable to validate JV Number.",
+        }
+      );
+    }
   };
 
   return {
@@ -248,8 +263,9 @@ export const useJVStore = defineStore("jvStore", () => {
     entryRows,
     getBanks,
     saveJvDetail,
-    getContracts,
+    // getContracts,
     saveJvDvAr,
     searchTaxPayers,
+    checkCutOffPosted,
   };
 });
