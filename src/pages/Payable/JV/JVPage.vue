@@ -99,7 +99,7 @@ const normalizeBrcode = (value) =>
   String(value?.branch_code ?? value?.brcode ?? value ?? "").trim();
 
 const shouldPrintTransferSummary = (brcode) =>
-  normalizeBrcode(brcode) === "011";
+  normalizeBrcode(brcode) === "003";
 
 const resolveSelectedBranchCode = (value) => {
   const normalized = normalizeBrcode(value);

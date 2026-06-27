@@ -36,7 +36,7 @@ const notify = useNotify();
 const jvStore = useJVStore();
 
 const form = reactive({
-  baesaJvNo: "",
+  lipaJvNo: "",
 });
 
 const loading = ref(false);
@@ -50,7 +50,7 @@ const isBlockedBranch = computed(() =>
 );
 
 const sourceJvNo = computed(() =>
-  usesCurrentJvNo.value ? props.jvNo : form.baesaJvNo
+  usesCurrentJvNo.value ? props.jvNo : form.lipaJvNo
 );
 
 const previewRows = computed(() => previewPayload.value?.entries || []);
@@ -223,7 +223,7 @@ watch(
     }
 
     resetPreview();
-    form.baesaJvNo = "";
+    form.lipaJvNo = "";
     confirmExtractTakeUpSharing();
   }
 );
@@ -256,12 +256,12 @@ watch(
             class="row q-col-gutter-sm items-start q-mb-md"
           >
             <q-input
-              v-model.trim="form.baesaJvNo"
+              v-model.trim="form.lipaJvNo"
               outlined
               dense
               class="col"
-              label="Baesa JV No."
-              :rules="[(val) => !!val || 'Baesa JV No. is required']"
+              label="Lipa JV No."
+              :rules="[(val) => !!val || 'Lipa JV No. is required']"
             />
 
             <div class="col-auto">
