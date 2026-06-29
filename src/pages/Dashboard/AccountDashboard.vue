@@ -189,7 +189,7 @@ onMounted(async () => {
   pageLoading(true, "Loading Account Dashboard...");
 
   rows.value = await getReports(currentUser.brcode);
-  console.log(rows.value);
+
   loading.value = false;
   pageLoading(false);
 

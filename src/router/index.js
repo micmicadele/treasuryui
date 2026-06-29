@@ -78,6 +78,7 @@ export default route(() => {
 
     // Fetch and check user access
     const menuCodes = await ensureUserAccess(authStore, empId);
+    console.log("User Menu Codes:", menuCodes);
 
     // If user has menu access, verify allowed route
     if (menuCodes.length > 0) {

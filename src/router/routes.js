@@ -45,7 +45,7 @@ const routes = [
         name: "treasury-route-notification-dashboard",
         meta: {
           requiresAuth: true,
-          role: "marketing",
+          role: "treasury",
           title: "Notification Dashboard",
           NavCode: "000-02",
         },
