@@ -9,6 +9,7 @@ import { redirect } from "./constants/jv-route-names";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
 import { usePrintPopup } from "./composables/usePrintPopup";
+import useAuthStore from "src/stores/auth-user/auth-store";
 
 const route = useRoute();
 const { success, danger, warning } = useNotify();
@@ -17,6 +18,8 @@ const jvStore = useJVStore();
 const jvFormRef = ref(null);
 const loading = ref(false);
 const { openPrintWindow, showPrintWindow } = usePrintPopup({ danger });
+const authStore = useAuthStore();
+const currentUser = authStore.getSessionStorage();
 
 const saveDialog = reactive({
   show: false,
@@ -50,7 +53,12 @@ const handleSubmit = async () => {
       return;
     }
 
-    const response = await jvStore.saveJV(payload);
+    const savePayload = {
+      ...payload,
+      empid: currentUser?.EmpId,
+    };
+
+    const response = await jvStore.saveJV(savePayload);
 
     console.log("PAYLOAD:", payload);
     console.log("RESPONSE:", response);

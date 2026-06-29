@@ -125,6 +125,17 @@ const handleOkay = async () => {
 
   if (!valid) return;
 
+  const existsResult = await jvStore.checkJvExists({
+    brcode: selectedBranch.value,
+    jvnumber: dialog.value.jvNo,
+  });
+
+  if (!existsResult.success) {
+    warning(existsResult.message);
+    focusJvNumber();
+    return;
+  }
+
   const result = await jvStore.checkCutOffPosted({
     brcode: selectedBranch.value,
     jvnumber: dialog.value.jvNo,

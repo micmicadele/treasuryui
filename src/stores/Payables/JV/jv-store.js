@@ -131,10 +131,10 @@ export const useJVStore = defineStore("jvStore", () => {
     return response;
   };
 
-  // const deleteJv = async (formData) => {
-  //   const response = await api.post(`${baseURL}/delete`, formData);
-  //   return response;
-  // };
+  const deleteJV = async (formData) => {
+    const response = await api.post(`${baseURL}/delete`, formData);
+    return response;
+  };
 
   const cancelJV = async (formData) => {
     const response = await api.post(`${baseURL}/cancel`, formData);
@@ -238,6 +238,37 @@ export const useJVStore = defineStore("jvStore", () => {
     }
   };
 
+  const checkJvExists = async (payload) => {
+    try {
+      const { data } = await api.post(`${baseURL}/check-jv-exists`, payload);
+
+      return data;
+    } catch (error) {
+      return (
+        error.response?.data || {
+          success: false,
+          message: "Unable to validate JV Number.",
+        }
+      );
+    }
+  };
+
+  const getDefaultSignatories = async (brcode) => {
+    console.log("Sending brcode:", brcode);
+
+    const response = await api.get(`${baseURL}/default-signatories/${brcode}`);
+
+    console.log("Response:", response.data);
+
+    return response.data;
+  };
+
+  const saveDefaultSignatories = async (formData) => {
+    const response = await api.post(`${baseURL}/default-signatories`, formData);
+
+    return response.data;
+  };
+
   return {
     fetchAlljvData,
     extractRrf,
@@ -254,7 +285,7 @@ export const useJVStore = defineStore("jvStore", () => {
     saveJV,
     postJV,
     unpostJV,
-    // deleteJv,
+    deleteJV,
     cancelJV,
     fetchJvData,
     updateJv,
@@ -267,5 +298,8 @@ export const useJVStore = defineStore("jvStore", () => {
     saveJvDvAr,
     searchTaxPayers,
     checkCutOffPosted,
+    checkJvExists,
+    getDefaultSignatories,
+    saveDefaultSignatories,
   };
 });

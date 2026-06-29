@@ -222,7 +222,6 @@ const handleSave = async () => {
 
 onMounted(async () => {
   await getAccountCodes();
-  await getContracts();
 });
 </script>
 
