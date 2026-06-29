@@ -49,6 +49,7 @@ const {
   cancelJV,
   postJV,
   unpostJV,
+  deleteJV,
   printJV,
   printJvAr,
   printJvDetail,
@@ -135,6 +136,13 @@ const getDetails = async () => {
   }
 };
 
+const dialogBranchOptions = computed(() =>
+  branchOptions.value.map((branch) => ({
+    label: branch.branch_location,
+    value: branch.branch_code,
+  }))
+);
+
 const handleNewJv = () => {
   dialog.jvNo = "";
   dialog.selected = null;
@@ -172,6 +180,7 @@ const openPostDialog = (row) => {
       const response = await postJV({
         brcode: row.brcode,
         jvnumber: row.jvnumber,
+        empid: currentUser?.EmpId,
       });
 
       await getJvData();
@@ -205,6 +214,7 @@ const openUnpostDialog = (row) => {
       const response = await unpostJV({
         brcode: row.brcode,
         jvnumber: row.jvnumber,
+        empid: currentUser?.EmpId,
       });
 
       await getJvData();
@@ -387,31 +397,44 @@ const handlePrintJv = async (row) => {
   }
 };
 
-// delete function soon, will ask it first
-// const handleDeleteJv = async (row) => {
-//   loading.value = true;
-//   pageLoading(loading.value);
-//   try {
-//     console.log(row);
-//     const response = await cancelJV({ ...row, empid: currentUser?.EmpId });
+// Delete JV
+const handleDeleteJv = (row) => {
+  dialog.show = true;
+  dialog.type = "confirm";
+  dialog.selected = row;
+  dialog.jvNo = row.jvnumber;
 
-//     rows.value = await getJvData(filter);
-//     success(response?.data?.message ?? "Successfully deleted.");
-//   } catch (e) {
-//     console.log(e);
-//     warning(e?.response?.data?.message ?? "Failed to cancel.");
-//   }
-//   loading.value = false;
-//   pageLoading(loading.value);
-// });
+  dialog.title = `Are you sure you want to delete JV# <b>${row.jvnumber}</b>?`;
+  dialog.icon = "delete";
 
-const dialogBranchOptions = computed(() =>
-  branchOptions.value.map((branch) => ({
-    label: branch.branch_location,
-    value: branch.branch_code,
-  }))
-);
-// };
+  dialog.action = async () => {
+    loading.value = true;
+
+    try {
+      const response = await deleteJV({
+        brcode: row.brcode,
+        jvnumber: row.jvnumber,
+        empid: currentUser?.EmpId,
+      });
+
+      await getJvData();
+
+      success(response?.data?.message ?? "JV deleted successfully.");
+    } catch (e) {
+      console.log(e.response);
+
+      danger(
+        e?.response?.data?.message ??
+          e?.response?.data?.error ??
+          e?.message ??
+          "Failed to delete JV."
+      );
+    } finally {
+      loading.value = false;
+      dialog.show = false;
+    }
+  };
+};
 
 const handleEditJV = (row) => {
   dialog.show = true;
@@ -673,6 +696,7 @@ watch(
           icon="delete"
           tooltip="Delete JV"
           :disable="row.posted == 1"
+          @click="handleDeleteJv(row)"
         />
       </template>
     </BaseTable>

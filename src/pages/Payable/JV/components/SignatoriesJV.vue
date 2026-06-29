@@ -4,11 +4,13 @@ import { useLibraryStore } from "src/stores/library-store/library-store";
 import SignatoryFilter from "../../PCV/components/SignatoryFilter.vue";
 import CardContainer from "src/components/CardContainer.vue";
 import useAuthStore from "src/stores/auth-user/auth-store.js";
+import { useJVStore } from "src/stores/Payables/JV/jv-store.js";
 
 const props = defineProps({
   formdata: {
     type: Object,
     default: () => ({
+      brcode: "",
       preparedby: "",
       checkedby: "",
       approvedby: "",
@@ -26,6 +28,7 @@ const { formdata } = toRefs(props);
 const employees = ref([]);
 
 const { getEmployees } = useLibraryStore();
+const { getDefaultSignatories } = useJVStore();
 
 const filterPrepared = ref([]);
 const filterChecked = ref([]);
@@ -163,6 +166,28 @@ watch(
     }
   },
   { immediate: true }
+);
+
+watch(
+  () => formdata.value.branch,
+  async (brcode) => {
+    if (!brcode) return;
+
+    const signatories = await getDefaultSignatories(brcode);
+
+    console.log(signatories);
+
+    formdata.value.preparedby = signatories.preparedby ?? "";
+    formdata.value.checkedby = signatories.checkedby ?? "";
+    formdata.value.approvedby = signatories.approvedby ?? "";
+
+    setPosition(formdata.value.preparedby, "preparedpos");
+    setPosition(formdata.value.checkedby, "checkedpos");
+    setPosition(formdata.value.approvedby, "approvedpos");
+  },
+  {
+    immediate: true,
+  }
 );
 </script>
 
