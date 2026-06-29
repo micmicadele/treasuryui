@@ -15,6 +15,16 @@ export const depositColumns = [
   },
 
   {
+    name: "BrLoc",
+    required: true,
+    label: "Company",
+    align: "left",
+    field: "BrLoc",
+    format: (val) => `${val}`,
+    sortable: true,
+  },
+
+  {
     name: "bankname",
     required: true,
     label: "Account Name",

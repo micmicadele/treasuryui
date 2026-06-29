@@ -15,13 +15,19 @@ export const useNotifiActions = (responseData) => {
     }
   };
 
-  const approveDepositRequest = async (transaction_id, confirm) => {
+  const approveDepositRequest = async (
+    transaction_id,
+    confirm,
+    amount = null
+  ) => {
     if (confirm) {
       try {
         const formData = {
           id: transaction_id,
           approved_by: getSessionStorage()?.EmpId,
+          amount,
         };
+
         const response = await approveDeposit(formData);
 
         if (response.status === 200) {
