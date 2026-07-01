@@ -161,7 +161,7 @@ export const useDepositStore = defineStore(storeName, () => {
   return {
     getDeposits,
     storeDeposit,
-    getDeposit,
+    getDeposit, 
     updateDeposit,
     getReports,
     approveDeposit,

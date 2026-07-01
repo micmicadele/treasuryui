@@ -44,7 +44,7 @@ const menus = ref([]);
 const rows = ref([]);
 const columns = ref([]);
 const loading = ref(true);
-const rowKey = ref("child_code");
+const rowKey = ref("code");
 const tab = ref("Menu");
 const accessType = ref("3");
 
@@ -58,27 +58,32 @@ const activeSelected = computed(() =>
   tab.value === "Menu" ? selectedMenu : selectedBranch
 );
 
+const normalizeMenu = (menu) => ({
+  ...menu,
+  code: menu.code ?? menu.child_code,
+});
+
 const setSelectedData = async () => {
   loading.value = true;
   const selectedUser = userAccess.emp_id;
 
-  console.log(await getUAC(selectedUser));
   try {
-    const response = await getUserMenu(selectedUser);
-    console.log("User Menu Response:", response);
-    if (response.status === 200) {
-      selectedMenu.data = response.data;
-      selectedBranch.data = await fetchBranchAccess(selectedUser);
+    const response = await getUAC(selectedUser);
+    const menuCodes = response.map((menu) => String(menu.code));
 
-      const mappedBranchData = selectedBranch.data.map((branch) => {
-        return {
-          BrLoc: String(branch.label),
-          BrCode: String(branch.value),
-        };
-      });
-      selectedBranch.data = [...mappedBranchData];
-      success("User access data fetched successfully.");
-    }
+    selectedMenu.data = menus.value.filter((menu) =>
+      menuCodes.includes(String(menu.code ?? menu.child_code))
+    );
+    selectedBranch.data = await fetchBranchAccess(selectedUser);
+
+    const mappedBranchData = selectedBranch.data.map((branch) => {
+      return {
+        BrLoc: String(branch.label),
+        BrCode: String(branch.value),
+      };
+    });
+    selectedBranch.data = [...mappedBranchData];
+    success("User access data fetched successfully.");
   } catch (error) {
     selectedMenu.data = [];
     selectedBranch.data = [];
@@ -88,7 +93,7 @@ const setSelectedData = async () => {
   if (tab.value === "Menu") {
     rows.value = [...menus.value];
     columns.value = menu_columns;
-    rowKey.value = "child_code";
+    rowKey.value = "code";
   } else {
     rows.value = [...branches.value];
     columns.value = branch_columns;
@@ -103,7 +108,7 @@ onMounted(async () => {
   branches.value = await getBranches();
 
   //set the default rows and columns to menu access
-  rows.value = await getMenu();
+  rows.value = (await getMenu()).map(normalizeMenu);
   columns.value = menu_columns;
   menus.value = [...rows.value];
 
@@ -122,7 +127,7 @@ watch(
     if (newVal === "Menu") {
       rows.value = [...menus.value];
       columns.value = menu_columns;
-      rowKey.value = "child_code";
+      rowKey.value = "code";
     } else {
       rows.value = [...branches.value];
       columns.value = branch_columns;
@@ -142,7 +147,7 @@ const saveUserData = async () => {
       Employee: userAccess.emp_id,
       codes:
         selectedMenu.data.length > 0
-          ? selectedMenu.data.map((menu) => menu.child_code).join(",")
+          ? selectedMenu.data.map((menu) => menu.code ?? menu.child_code).join(",")
           : [],
       branches: selectedBranch.data.map((branch) => branch.BrCode),
       user_access: accessType.value,
