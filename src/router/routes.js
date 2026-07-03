@@ -4,6 +4,7 @@ import { payables } from "./Payables/payables.routes";
 import { libraries } from "./Libraries/libraries.routes";
 import { dcmemo } from "./DCMemo/dcmemo.routes";
 import { transaction } from "./Transactions/transactions.routes";
+import { iaps_routes } from "./IAPSReports/iaps-reports.routes";
 
 const routes = [
   {
@@ -77,6 +78,8 @@ const routes = [
       ...(dcmemo.routes ?? []),
       //transactions
       ...(transaction.routes ?? []),
+      // IAPS Reports
+      ...(iaps_routes.routes ?? []),
       // USER
       {
         path: "user/:id",
