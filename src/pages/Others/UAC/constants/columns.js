@@ -9,11 +9,11 @@ export const menu_columns = [
     sortable: true,
   },
   {
-    name: "child_code",
+    name: "code",
     required: true,
     label: "Code",
     align: "left",
-    field: "child_code",
+    field: "code",
     format: (val) => `${val}`,
     sortable: true,
   },

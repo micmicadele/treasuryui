@@ -84,6 +84,25 @@ export const libraries = {
       },
       component: () => import("pages/Libraries/Bank/AccountEdit.vue"),
     },
+
+    {
+      path: "approvers",
+      name: "treasury-route-approvers",
+
+      meta: {
+        role: "treasury",
+        groupName: "Library",
+        show: true,
+        linkLabel: "Approver Profiling",
+        icon: "library_books",
+        title: "Approver Profiling",
+        NavCode: "004-02",
+      },
+
+      component: () =>
+        import("src/pages/Libraries/Approvers/ApproversPage.vue"),
+    },
+
     //or
     {
       path: "or-series",
