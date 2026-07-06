@@ -39,7 +39,7 @@ const updateDeposit = async () => {
 
 onMounted(async () => {
   const response = await depositStore.getDeposit(deposit_id);
-  console.log(response);
+  //add fecth of approver data here
   Object.assign(deposit, response);
   deposit.acctcode = response.acctcode;
 });
