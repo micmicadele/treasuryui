@@ -18,6 +18,6 @@ export const depositInitialValue = {
   branch: "",
   files: [],
   removed_files: [],
-  users: ["1348"],
+  users: [],
   notification_type: 1,
 };
