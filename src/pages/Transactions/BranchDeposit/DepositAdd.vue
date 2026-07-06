@@ -1,7 +1,6 @@
 <script setup>
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
-import { useQuasar } from "quasar";
 import { useDepositStore } from "src/stores/deposit-store/deposit-store";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
 import { redirect } from "./constants/branch-deposit-routes";
@@ -14,9 +13,11 @@ import {
   useNotificationUpdate,
   NOTIFICATION_TYPES,
 } from "src/pages/Dashboard/composables/useNotificationUpdate";
+import { useApproversStore } from "src/stores/approvers-store/approvers-store";
 
 const { danger, success, pageLoading } = useNotify();
-const $q = useQuasar();
+const { showApprover } = useApproversStore();
+
 const depositStore = useDepositStore();
 const authStore = useAuthStore();
 const current_user = authStore.getSessionStorage();
@@ -24,6 +25,14 @@ const { dashboard_page } = redirect();
 
 const deposit = reactive({ ...depositInitialValue });
 const isSubmitting = ref(false);
+
+onMounted(async () => {
+  const approvers = await showApprover(1);
+  deposit.users.push(...approvers); // meaning deposit approver type
+  console.log(deposit.users, "approver data");
+
+  //add fecth of approver data here
+});
 
 const storeDeposit = async () => {
   // Prevent multiple submissions
