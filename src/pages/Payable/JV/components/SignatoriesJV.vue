@@ -115,6 +115,14 @@ const optionApprovedBy = reactive({
   key: "approvedby",
 });
 
+watch(
+  () => formdata.value,
+  (val) => {
+    console.log("Incoming formdata:", JSON.parse(JSON.stringify(val)));
+  },
+  { immediate: true, deep: true }
+);
+
 onMounted(async () => {
   employees.value = await getEmployees();
   if (formdata.value.preparedby) {
@@ -137,11 +145,12 @@ onMounted(async () => {
 
   const user = getSessionStorage();
 
-  if (!formdata.value.preparedby) {
+  if (
+    !formdata.value.preparedby &&
+    !formdata.value.checkedby &&
+    !formdata.value.approvedby
+  ) {
     formdata.value.preparedby = user?.wname || "";
-  }
-
-  if (!formdata.value.preparedpos) {
     formdata.value.preparedpos = user?.Positn || "";
   }
 });
@@ -153,15 +162,15 @@ watch(
     formdata.value.approvedby,
   ],
   ([prepared, checked, approved]) => {
-    if (prepared) {
+    if (prepared && !formdata.value.preparedpos) {
       setPosition(prepared, "preparedpos");
     }
 
-    if (checked) {
+    if (checked && !formdata.value.checkedpos) {
       setPosition(checked, "checkedpos");
     }
 
-    if (approved) {
+    if (approved && !formdata.value.approvedpos) {
       setPosition(approved, "approvedpos");
     }
   },
@@ -173,9 +182,15 @@ watch(
   async (brcode) => {
     if (!brcode) return;
 
-    const signatories = await getDefaultSignatories(brcode);
+    if (
+      formdata.value.preparedby ||
+      formdata.value.checkedby ||
+      formdata.value.approvedby
+    ) {
+      return;
+    }
 
-    console.log(signatories);
+    const signatories = await getDefaultSignatories(brcode);
 
     formdata.value.preparedby = signatories.preparedby ?? "";
     formdata.value.checkedby = signatories.checkedby ?? "";
