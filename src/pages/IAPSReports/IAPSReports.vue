@@ -19,6 +19,7 @@ import {
   dvmCols,
   drsimCols,
   cfrCols,
+  cfrSumm,
   rfvsumCols,
   rfvCrbCols,
   vrb1Cols,
@@ -583,6 +584,11 @@ const handleExcelDownload = async () => {
     const summary2Data = rowsFromColumns(saSummCols, advances2Res.Summary);
     const ws5 = XLSX.utils.json_to_sheet(summary2Data);
     XLSX.utils.book_append_sheet(wb, ws5, "Summary2");
+  }
+  if (iapsData.rpType == "CFR") {
+    const summaryData = rowsFromColumns(cfrSumm, response.Summary);
+    const ws2 = XLSX.utils.json_to_sheet(summaryData);
+    XLSX.utils.book_append_sheet(wb, ws2, "Summary1");
   }
 
   // Export
