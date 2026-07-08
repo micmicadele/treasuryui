@@ -147,12 +147,15 @@ const saveUserData = async () => {
       Employee: userAccess.emp_id,
       codes:
         selectedMenu.data.length > 0
-          ? selectedMenu.data.map((menu) => menu.code ?? menu.child_code).join(",")
+          ? selectedMenu.data
+              .map((menu) => menu.code ?? menu.child_code)
+              .join(",")
           : [],
       branches: selectedBranch.data.map((branch) => branch.BrCode),
       user_access: accessType.value,
       program: "treasury",
       company: "EGMPC",
+      modified_by: currentUser.EmpId,
     };
     console.log("Form Data to Save:", formData);
     const response = await saveMenu(formData);
