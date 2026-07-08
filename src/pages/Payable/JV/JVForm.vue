@@ -80,10 +80,13 @@ const formData = reactive({
   transferExpenseDetails: [],
   takeUpSharingDetails: [],
   preparedby: "",
+  preparedpos: "",
   checkedby: "",
+  checkedpos: "",
+  approvedby: "",
+  approvedpos: "",
   auditedby: "",
   recommendapp: "",
-  approvedby: "",
 });
 
 const showRrfExtractDialog = ref(false);
@@ -127,8 +130,8 @@ const submitJV = () => {
     supplier: formData.supplier || null,
 
     entryAccounts: formData.entries.map((entry) => ({
-      acctcode: String(entry.acctcode || ""),
-      acctname: String(entry.acctname || ""),
+      acctcode: String(entry.acctcode || entry.accountCode || ""),
+      acctname: String(entry.acctname || entry.accountName || ""),
 
       debit: Number(entry.debit || 0),
       credit: Number(entry.credit || 0),
@@ -294,16 +297,21 @@ const loadData = ({ head, entryAccounts }) => {
     previousJV: head.prevjv || "",
 
     preparedby: head.preparedby || "",
+    preparedpos: head.preparedpos || "",
+
     checkedby: head.checkedby || "",
+    checkedpos: head.checkedpos || "",
+
     approvedby: head.approvedby || "",
+    approvedpos: head.approvedpos || "",
 
     auditedby: head.auditedby || "",
     recommendapp: head.recommendapp || "",
   });
 
   formData.entries = (entryAccounts || []).map((entry) => ({
-    acctcode: entry.acctcode,
-    acctname: entry.acctname,
+    acctcode: entry.acctcode || entry.accountCode || "",
+    acctname: entry.acctname || entry.accountName || "",
     debit: entry.debit,
     credit: entry.credit,
     remarks: entry.remarks,
