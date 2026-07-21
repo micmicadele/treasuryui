@@ -1,13 +1,11 @@
 <script setup>
-import { onMounted, ref, reactive, toRefs, watch, computed } from "vue";
-
 import SelectFilter from "./components/SelectFilter.vue";
-import InputForm from "src/components/QForms/InputForm.vue";
 import DialogForm from "src/components/QForms/DialogForm.vue";
 import CardContainer from "src/components/CardContainer.vue";
-import DatePicker from "src/components/QForms/DatePicker.vue";
 import TaxPayersDialog from "./components/TaxPayersDialog.vue";
 import FilterTaxPayer from "./components/FilterTaxPayer.vue";
+import SignatoryFilter from "./components/SignatoryFilter.vue";
+import { onMounted, ref, reactive, toRefs, watch, computed } from "vue";
 import { ptype } from "./constants/options";
 import { acct_columns, pcv_columns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
@@ -15,12 +13,9 @@ import { tempval } from "./constants/intialval";
 import { redirect } from "./constants/route-names";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
 import { useNotify } from "src/hooks/useNotify";
-import { formatData } from "src/hooks/DataFormatter";
-import SignatoryFilter from "./components/SignatoryFilter.vue";
 
 const temp_acctcodes = ref([]);
 const disable_atccodes = ref(true);
-const { ParseCurrency } = formatData();
 const notify = useNotify();
 const company = ref("");
 const temp_val = reactive({ ...tempval });
@@ -29,11 +24,8 @@ const brcode = get_params().brcode;
 const libStore = useLibraryStore();
 const pcvStore = usePCVStore();
 const emps = ref([]);
-const rows = ref([]);
 const acctcodes = ref([]);
-const ho_accounts = ref([]);
 const loading = ref(false);
-const taxpayers = ref([]);
 const branches = ref([]);
 const dump_emps = ref([]);
 const focus_gross_field = ref(false);
@@ -370,18 +362,6 @@ const handlePaidToOnBlur = async () => {
     temp_val.paidtin = padded;
     atc_codes.value = await pcvStore.getATC(padded);
     disable_atccodes.value = false;
-  }
-};
-
-const handleTaxCodeOnBlur = () => {
-  if (
-    data.value.acctcode == temp_val.WTPC ||
-    data.value.acctcode == temp_val.WTPE
-  ) {
-    if (data.value.paidto == "") {
-      notify.showNotify("warning", "Please select a Supplier!");
-      data.value.taxcode = "";
-    }
   }
 };
 
