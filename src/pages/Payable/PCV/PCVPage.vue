@@ -129,8 +129,6 @@ const confirmAction = async (type, brcode, id, row = null) => {
       dialog.action = () => cancelPCV(id, brcode);
       break;
     case "pre-post":
-      // Skip the generic confirm; the signatory dialog (with its own Confirm/Cancel)
-      // is the confirmation step and lets the user review signatories before committing.
       dialog.show = false;
       openSignatoryDialog();
       break;
@@ -208,7 +206,6 @@ const prePostAndPrint = async (signatories) => {
 
   const post = await pcvStore.posting("pre-post1", formData);
 
-  // posting() returns undefined on error (validation / server) after notifying the user.
   if (!post) {
     utility.loading = false;
     return;
