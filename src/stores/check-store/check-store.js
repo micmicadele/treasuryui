@@ -227,6 +227,7 @@ export const useCheckStore = defineStore(storeName, () => {
             // checkamount: parseFloat(check.checkamount).toLocaleString(),
             newRecord: isNewRecord, // mark true if match found
             checkamount: check.checkamount,
+            particulars: check.particulars,
           };
         });
         console.log(result);
