@@ -115,6 +115,18 @@ export const usePCVStore = defineStore(storeName, () => {
     }
   };
 
+  const getRrfSignatory = async (brcode, empid) => {
+    try {
+      const response = await api.get(
+        `${baseUrl}/utilities/rrf-signatory/brcode-${brcode}/emp-${empid}`
+      );
+      return response.data;
+    } catch (error) {
+      handleApiError(error, "Error fetching RRF signatories");
+      return null;
+    }
+  };
+
   const getTaxPayers = async (filter, search) => {
     try {
       const response = await api.get(
@@ -212,6 +224,7 @@ export const usePCVStore = defineStore(storeName, () => {
     getPCVNumber,
     getTaxPayers,
     getPreviousSignatory,
+    getRrfSignatory,
     posting,
     printing,
     cancelPCV,
