@@ -211,6 +211,7 @@ export const disbursementColumn = [
 
 export const fundReceiptColumns = [
   ...disbursementColumn,
+
   {
     name: "from_acctname",
     required: true,

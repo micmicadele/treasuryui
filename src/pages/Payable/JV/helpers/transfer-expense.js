@@ -1,14 +1,14 @@
-const HO_TRANSFER_BRANCHES = ["011"];
+const HO_TRANSFER_BRANCHES = ["003"];
 
 export const isHoTransferBranch = (branch) =>
   HO_TRANSFER_BRANCHES.includes(String(branch || "").trim());
 
 export const transferShareBranches = [
-  "003",
   "004",
   "005",
   "009",
   "010",
+  "011",
   "018",
   "019",
   "020",
@@ -93,7 +93,7 @@ const distributeTransferShare = ({ branch, jvNo, expense, netAmount }) => {
   return [
     {
       source: branch,
-      brcode: "011",
+      brcode: "003",
       jvnumber: jvNo,
       acctcode: expense.accountCode,
       acctname: expense.accountName,
