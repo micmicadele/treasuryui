@@ -284,7 +284,6 @@ const openPrintDialog = (row) => {
 
 const handlePrintJv = async (row) => {
   loading.value = true;
-  pageLoading(true);
 
   const formData = {
     jvnumber: row.jvnumber,
@@ -393,7 +392,6 @@ const handlePrintJv = async (row) => {
     danger(message);
   } finally {
     loading.value = false;
-    pageLoading(false);
   }
 };
 
