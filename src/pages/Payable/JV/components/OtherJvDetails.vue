@@ -3,7 +3,7 @@ import { ref, reactive, computed, onMounted, watch } from "vue";
 
 import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
-import { useLibraryStore } from "src/stores/library-store/library-store";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { entryOtherDetails } from "../constants/jv-initial-values";
 import { purchaseTypeOptions } from "../composables/purchase-type-options";
 import CardContainer from "src/components/CardContainer.vue";
@@ -11,7 +11,7 @@ import { useJVStore } from "src/stores/Payables/JV/jv-store";
 
 const $q = useQuasar();
 const notify = useNotify();
-const libStore = useLibraryStore();
+const { fetchLibrary } = useLibrariesStore();
 const jvStore = useJVStore();
 
 const emit = defineEmits(["update:show", "save"]);
@@ -68,7 +68,8 @@ const filterAccount = (val, update) => {
     acctcodes.value = temp_acctcodes.value.filter(
       (item) =>
         item.acctcode?.toLowerCase().includes(needle) ||
-        item.AccountName?.toLowerCase().includes(needle)
+        item.acctname?.toLowerCase().includes(needle) ||
+        item.custom_value?.toLowerCase().includes(needle)
     );
   });
 };
@@ -112,10 +113,9 @@ const filterSupplier = async (val, update) => {
 };
 
 const getAccountCodes = async () => {
-  temp_acctcodes.value = await libStore.getCOA();
+  const response = await fetchLibrary({ brcode: props.formData.branch }, "accounts");
 
-  console.log(temp_acctcodes.value);
-
+  temp_acctcodes.value = response.data || [];
   acctcodes.value = temp_acctcodes.value || [];
 };
 
@@ -131,7 +131,7 @@ const handleAcctCodeOnChange = (val) => {
   if (!selected) return;
 
   temp_val.acctcode = selected.acctcode;
-  temp_val.acctname = selected.acctname || selected.AccountName || "";
+  temp_val.acctname = selected.acctname || "";
 
   temp_val.debit = "";
   temp_val.credit = "";
@@ -313,7 +313,7 @@ onMounted(async () => {
             class="col-xs-12 col-md-2"
             v-model="temp_val.acctcode"
             :options="acctcodes"
-            option-label="AccountName"
+            option-label="custom_value"
             option-value="acctcode"
             emit-value
             map-options
