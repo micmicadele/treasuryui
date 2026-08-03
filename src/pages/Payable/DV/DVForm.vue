@@ -374,6 +374,8 @@ const consoAction = (params, action) => {
     cancel: true,
     persistent: true,
   }).onOk(async (data) => {
+    utility.loading = true;
+
     const extractParams = {
       dvnumber: formData.value.dvnumber,
       brcode: formData.value.brcode,
@@ -382,7 +384,6 @@ const consoAction = (params, action) => {
       type: action,
       subtype: data,
     };
-    utility.loading = true;
     try {
       const res = await fetchData(extractParams, "util-fetch-consolidated");
 
