@@ -12,7 +12,7 @@ const firstValue = (...values) =>
   values.find((value) => value !== undefined && value !== null) ?? "";
 
 export const isMainTakeUpSharingBranch = (branch) =>
-  ["011", "001"].includes(String(branch || "").trim());
+  ["003", "001"].includes(String(branch || "").trim());
 
 export const normalizeTakeUpSharingRows = (rows) =>
   normalizeJvEntries(firstArray(rows), "take-up-sharing");

@@ -6,6 +6,7 @@ import SelectDialog from "./components/SelectDialog.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
 import ChipStatus from "./components/ChipStatus.vue";
+import SignatoriesDialog from "./components/SignatoriesDialog.vue";
 import { SessionStorage, useQuasar } from "quasar";
 import { onMounted, ref, reactive, watch, computed } from "vue";
 import { pcv_columns, wout_action } from "./constants/columns";
@@ -47,6 +48,8 @@ const options = reactive({
 
 const open_selection = ref(false);
 const no_post = ref(null);
+const sig_dialog = ref(false);
+const sig_brcode = ref("");
 
 const dialog = reactive({
   show: false,
@@ -126,9 +129,8 @@ const confirmAction = async (type, brcode, id, row = null) => {
       dialog.action = () => cancelPCV(id, brcode);
       break;
     case "pre-post":
-      dialog.icon = "print";
-      dialog.title = "Do you want to pre-post this PCV?";
-      dialog.action = () => prePostAndPrint();
+      dialog.show = false;
+      openSignatoryDialog();
       break;
     case "edit":
       dialog.icon = "edit";
@@ -178,7 +180,20 @@ const cancelPCV = async (id, brcode) => {
   utility.loading = false;
 };
 
-const prePostAndPrint = async () => {
+const openSignatoryDialog = () => {
+  if (!data.selected.length) {
+    notify.showNotify("warning", "Please select at least one PCV.");
+    return;
+  }
+  sig_brcode.value = data.selected[0].brcode.trim();
+  sig_dialog.value = true;
+};
+
+const onSignatoriesConfirmed = (signatories) => {
+  prePostAndPrint(signatories);
+};
+
+const prePostAndPrint = async (signatories) => {
   utility.loading = true;
   const mapped = data.selected.map((element) => element.pcvnum);
   const brcode = data.selected[0].brcode.trim();
@@ -186,9 +201,16 @@ const prePostAndPrint = async () => {
     EmpId: auth_user.EmpId,
     pcvnumbers: mapped,
     brcode: brcode,
+    signatories,
   };
 
   const post = await pcvStore.posting("pre-post1", formData);
+
+  if (!post) {
+    utility.loading = false;
+    return;
+  }
+
   notify.showNotify("positive", `${post.data.message}`);
 
   if (post.status == 200) {
@@ -197,6 +219,7 @@ const prePostAndPrint = async () => {
       brcode: brcode,
       pcvnumbers: mapped,
       temp_rrfnumber: post.data.temp_rrfnumber,
+      signatories,
     };
 
     await pcvStore.printing("pre-print1", formPrint);
@@ -649,6 +672,12 @@ onMounted(async () => {
     :dialog="dialog"
     :options="options.branch"
     v-if="!is_new"
+  />
+  <SignatoriesDialog
+    v-model="sig_dialog"
+    :brcode="sig_brcode"
+    :empid="String(auth_user.EmpId)"
+    @confirm="onSignatoriesConfirmed"
   />
   <LoadingComponent :isSubmitting="utility.loading" />
 </template>

@@ -100,7 +100,7 @@ const normalizeBrcode = (value) =>
   String(value?.branch_code ?? value?.brcode ?? value ?? "").trim();
 
 const shouldPrintTransferSummary = (brcode) =>
-  normalizeBrcode(brcode) === "011";
+  ["003", "011"].includes(normalizeBrcode(brcode));
 
 const resolveSelectedBranchCode = (value) => {
   const normalized = normalizeBrcode(value);
@@ -284,7 +284,6 @@ const openPrintDialog = (row) => {
 
 const handlePrintJv = async (row) => {
   loading.value = true;
-  pageLoading(true);
 
   const formData = {
     jvnumber: row.jvnumber,
@@ -393,7 +392,6 @@ const handlePrintJv = async (row) => {
     danger(message);
   } finally {
     loading.value = false;
-    pageLoading(false);
   }
 };
 
