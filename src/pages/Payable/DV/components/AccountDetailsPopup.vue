@@ -121,10 +121,10 @@ const manipulateEntry = async (params, action) => {
   if (action === "remove") {
     dialog.value.data.accounts = dialog.value.data.accounts.filter(
       (item) =>
-        item.acctcode !== accountCode &&
-        item.tin !== tin &&
-        item.atc_code !== atc_code &&
-        item.details !== details
+        item.acctcode != accountCode &&
+        item.tin != tin &&
+        item.atc_code != atc_code &&
+        item.details != details
     );
     return;
   }
@@ -165,10 +165,10 @@ const manipulateEntry = async (params, action) => {
   //add entry (check if exists first then add amounts)
   const exists = dialog.value.data.accounts.find(
     (item) =>
-      item.acctcode === accountCode &&
-      item.tin === tin &&
-      item.atc_code === atc_code &&
-      item.details === details
+      item.acctcode == accountCode &&
+      item.tin == tin &&
+      item.atc_code == atc_code &&
+      item.details == details
   );
 
   if (exists) {
