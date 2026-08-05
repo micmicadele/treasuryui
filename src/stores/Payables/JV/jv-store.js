@@ -15,6 +15,11 @@ const JV_PRINT_ENDPOINTS = {
   transferSummary: "jvdvtransfersummary-print",
 };
 
+export const JV_APPROVAL_ACTIONS = {
+  DELETE: "Delete",
+  UNPOST: "Unpost",
+};
+
 export const useJVStore = defineStore("jvStore", () => {
   const { FullDate } = formatData();
   const baseURL = "accounts-payable/jv";
@@ -131,13 +136,62 @@ export const useJVStore = defineStore("jvStore", () => {
     return response;
   };
 
-  const deleteJV = async (formData) => {
-    const response = await api.post(`${baseURL}/delete`, formData);
-    return response;
-  };
+  // Delete JV uses the cancellation flow for voiding JV transactions.
 
   const cancelJV = async (formData) => {
     const response = await api.post(`${baseURL}/cancel`, formData);
+    return response;
+  };
+
+  const createApprovalRequest = async (formData) => {
+    const response = await api.post(`${baseURL}/approval-requests`, formData);
+    return response;
+  };
+
+  const fetchApprovalRequests = async (formData = {}) => {
+    const { data } = await api.get(`${baseURL}/approval-requests`, {
+      params: formData,
+    });
+
+    const rows = Array.isArray(data) ? data : data?.data ?? [];
+
+    return rows.map((info, index) => ({
+      No: index + 1,
+      id: info.id ?? info.request_id ?? info.uid,
+      brcode: info.brcode ?? info.branch_code ?? info.BrCode,
+      branch: info.branch ?? info.branchLocation ?? info.BrLoc,
+      jvnumber: info.jvnumber ?? info.jv_no ?? info.jvnum,
+      requested_by:
+        info.requested_by_name ??
+        info.requestedByName ??
+        info.requested_by_display ??
+        info.requested_by ??
+        info.requestedBy,
+      requested_by_id:
+        info.requested_by_id ?? info.requested_by_empid ?? info.empid,
+      reason: info.reason ?? info.request_reason ?? "",
+      requested_action:
+        info.requested_action ?? info.action ?? info.action_type ?? "",
+      status: String(info.status ?? "pending").toLowerCase(),
+      requested_at:
+        info.requested_at ?? info.created_at ?? info.request_date ?? "",
+      raw: info,
+    }));
+  };
+
+  const approveApprovalRequest = async (id, formData) => {
+    const response = await api.post(
+      `${baseURL}/approval-requests/${id}/approve`,
+      formData
+    );
+    return response;
+  };
+
+  const disapproveApprovalRequest = async (id, formData) => {
+    const response = await api.post(
+      `${baseURL}/approval-requests/${id}/disapprove`,
+      formData
+    );
     return response;
   };
 
@@ -285,8 +339,11 @@ export const useJVStore = defineStore("jvStore", () => {
     saveJV,
     postJV,
     unpostJV,
-    deleteJV,
     cancelJV,
+    createApprovalRequest,
+    fetchApprovalRequests,
+    approveApprovalRequest,
+    disapproveApprovalRequest,
     fetchJvData,
     updateJv,
     getDVPreview,
