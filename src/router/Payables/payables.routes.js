@@ -245,5 +245,19 @@ export const payables = {
       },
       component: () => import("pages/Payable/JV/JVEdit.vue"),
     },
+    {
+      path: "journal-voucher/approval-requests",
+      name: "treasury-route-jv-approval-requests",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "JV Approval Requests",
+        icon: "approval",
+        title: "JV Approval Requests",
+        NavCode: "002-07",
+      },
+      component: () => import("pages/Payable/JV/JVApprovalRequests.vue"),
+    },
   ],
 };
