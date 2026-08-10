@@ -12,7 +12,7 @@ import useAuthStore from "src/stores/auth-user/auth-store";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import { jvApprovalRequestColumns } from "./constants/jv-approval-requests";
 
-const { danger, success, truncateData } = useNotify();
+const { danger, success, truncateData, warning } = useNotify();
 const { getSessionStorage } = useAuthStore();
 const currentUser = getSessionStorage();
 const {
@@ -24,7 +24,11 @@ const {
 const rows = ref([]);
 const loading = ref(false);
 const selectedRequest = ref(null);
+const selectedRequests = ref([]);
 const disapprovalReason = ref("");
+const bulkApproving = ref(false);
+const bulkDisapproving = ref(false);
+const disapprovalMode = ref("single");
 
 const { dialog, showConfirmationDialog } = createModalInstance();
 const {
@@ -55,6 +59,16 @@ const getRequestId = (row) => row?.id ?? row?.raw?.id ?? row?.raw?.request_id;
 
 const getRequestTypeLabel = (action) => action;
 
+const selectedPendingRequests = computed(() =>
+  selectedRequests.value.filter((row) => isPending(row) && getRequestId(row))
+);
+
+const selectedPendingCount = computed(() => selectedPendingRequests.value.length);
+
+const bulkActionLoading = computed(
+  () => bulkApproving.value || bulkDisapproving.value
+);
+
 const getRequests = async () => {
   loading.value = true;
 
@@ -63,6 +77,7 @@ const getRequests = async () => {
       status: filters.status,
       approver_id: currentUser?.EmpId,
     });
+    selectedRequests.value = [];
   } catch (error) {
     console.log(error);
     rows.value = [];
@@ -71,6 +86,128 @@ const getRequests = async () => {
     );
   } finally {
     loading.value = false;
+  }
+};
+
+const approveSelectedRequests = async () => {
+  const requests = [...selectedPendingRequests.value];
+
+  if (!requests.length) {
+    warning("Select at least one pending JV request to approve.");
+    return;
+  }
+
+  bulkApproving.value = true;
+
+  const failedRequests = [];
+
+  try {
+    for (const row of requests) {
+      const id = getRequestId(row);
+
+      try {
+        await approveApprovalRequest(id, {
+          approved_by: String(currentUser?.EmpId ?? ""),
+        });
+      } catch (error) {
+        console.log(error);
+        failedRequests.push({
+          row,
+          message:
+            error?.response?.data?.message || "Failed to approve JV request.",
+        });
+      }
+    }
+
+    const successCount = requests.length - failedRequests.length;
+
+    if (successCount) {
+      success(`${successCount} JV request(s) approved successfully.`);
+    }
+
+    if (failedRequests.length) {
+      const failedJvNumbers = failedRequests
+        .map(({ row }) => row.jvnumber)
+        .filter(Boolean)
+        .join(", ");
+
+      danger(
+        failedJvNumbers
+          ? `Failed to approve ${failedRequests.length} JV request(s): ${failedJvNumbers}.`
+          : `Failed to approve ${failedRequests.length} JV request(s).`
+      );
+    }
+
+    selectedRequest.value = null;
+    await getRequests();
+  } finally {
+    bulkApproving.value = false;
+  }
+};
+
+const disapproveSelectedRequests = async () => {
+  const requests = [...selectedPendingRequests.value];
+  const reason = disapprovalReason.value.trim();
+
+  if (!requests.length) {
+    warning("Select at least one pending JV request to disapprove.");
+    return;
+  }
+
+  if (!reason) {
+    danger("Disapproval reason is required.");
+    return;
+  }
+
+  bulkDisapproving.value = true;
+
+  const failedRequests = [];
+
+  try {
+    for (const row of requests) {
+      const id = getRequestId(row);
+
+      try {
+        await disapproveApprovalRequest(id, {
+          disapproved_by: String(currentUser?.EmpId ?? ""),
+          reason,
+        });
+      } catch (error) {
+        console.log(error);
+        failedRequests.push({
+          row,
+          message:
+            error?.response?.data?.message ||
+            "Failed to disapprove JV request.",
+        });
+      }
+    }
+
+    const successCount = requests.length - failedRequests.length;
+
+    if (successCount) {
+      success(`${successCount} JV request(s) disapproved successfully.`);
+    }
+
+    if (failedRequests.length) {
+      const failedJvNumbers = failedRequests
+        .map(({ row }) => row.jvnumber)
+        .filter(Boolean)
+        .join(", ");
+
+      danger(
+        failedJvNumbers
+          ? `Failed to disapprove ${failedRequests.length} JV request(s): ${failedJvNumbers}.`
+          : `Failed to disapprove ${failedRequests.length} JV request(s).`
+      );
+    }
+
+    disapprovalReason.value = "";
+    disapprovalMode.value = "single";
+    selectedRequest.value = null;
+    await getRequests();
+  } finally {
+    bulkDisapproving.value = false;
   }
 };
 
@@ -119,6 +256,7 @@ const disapproveRequest = async () => {
 
     success(response?.data?.message || "JV request disapproved successfully.");
     disapprovalReason.value = "";
+    disapprovalMode.value = "single";
     selectedRequest.value = null;
     await getRequests();
   } catch (error) {
@@ -127,6 +265,46 @@ const disapproveRequest = async () => {
       error?.response?.data?.message || "Failed to disapprove JV request."
     );
   }
+};
+
+const handleApproveSelected = () => {
+  const count = selectedPendingRequests.value.length;
+
+  if (!count) {
+    warning("Select at least one pending JV request to approve.");
+    return;
+  }
+
+  showConfirmationDialog({
+    title: `Approve <b>${count}</b> selected JV request(s)?`,
+    body: "Only pending selected requests will be submitted for approval.",
+    confirmIcon: "done_all",
+    confirmColor: "positive",
+    confirmLabel: "Approve Selected",
+    closeLabel: "Close",
+    confirmAction: approveSelectedRequests,
+  });
+};
+
+const handleDisapproveSelected = () => {
+  const count = selectedPendingRequests.value.length;
+
+  if (!count) {
+    warning("Select at least one pending JV request to disapprove.");
+    return;
+  }
+
+  selectedRequest.value = null;
+  disapprovalReason.value = "";
+  disapprovalMode.value = "bulk";
+
+  showDisapprovalDialog({
+    title: `Disapprove ${count} JV Request(s)`,
+    icon: "block",
+    confirmLabel: "Disapprove Selected",
+    closeLabel: "Close",
+    confirmAction: disapproveSelectedRequests,
+  });
 };
 
 const handleApprove = (row) => {
@@ -146,6 +324,7 @@ const handleApprove = (row) => {
 const handleDisapprove = (row) => {
   selectedRequest.value = row;
   disapprovalReason.value = "";
+  disapprovalMode.value = "single";
 
   showDisapprovalDialog({
     title: "Disapprove JV Request",
@@ -162,8 +341,20 @@ onMounted(getRequests);
 <template>
   <ConfirmationDialog :dialogData="dialog" />
   <FormDialog :dialogData="disapprovalDialog">
-    <div v-if="selectedRequest" class="q-gutter-md">
-      <div class="request-review">
+    <div
+      v-if="selectedRequest || disapprovalMode === 'bulk'"
+      class="q-gutter-md"
+    >
+      <div v-if="disapprovalMode === 'bulk'" class="request-review">
+        <div class="request-review__item request-review__item--full">
+          <div class="request-review__label">Selected Requests</div>
+          <div class="request-review__value">
+            {{ selectedPendingCount }} pending JV request(s)
+          </div>
+        </div>
+      </div>
+
+      <div v-else class="request-review">
         <div
           v-for="item in requestDetails"
           :key="item.label"
@@ -192,7 +383,38 @@ onMounted(getRequests);
       :rows="rows"
       :columns="jvApprovalRequestColumns"
       :loading="loading"
+      v-model:selected="selectedRequests"
+      selection="multiple"
     >
+      <template #top>
+        <div class="bulk-actions">
+          <div class="bulk-actions__buttons">
+            <q-btn
+              dense
+              unelevated
+              class="bulk-action-btn bulk-action-btn--approve"
+              color="positive"
+              icon="done_all"
+              label="Approve"
+              :loading="bulkApproving"
+              :disable="bulkActionLoading || selectedPendingCount === 0"
+              @click="handleApproveSelected"
+            />
+            <q-btn
+              dense
+              unelevated
+              class="bulk-action-btn bulk-action-btn--disapprove"
+              color="negative"
+              icon="block"
+              label="Disapprove"
+              :loading="bulkDisapproving"
+              :disable="bulkActionLoading || selectedPendingCount === 0"
+              @click="handleDisapproveSelected"
+            />
+          </div>
+        </div>
+      </template>
+
       <template #reason="{ row }">
         <q-td>
           <span class="reason-cell">
@@ -240,28 +462,26 @@ onMounted(getRequests);
       </template>
 
       <template #action="{ row }">
-        <q-td class="action-td">
-          <div class="action-cell">
-            <BaseIconButton
-              icon="check"
-              tooltip="Approve"
-              color="positive"
-              size="sm"
-              :flat="false"
-              :disable="!isPending(row)"
-              :onClick="() => handleApprove(row)"
-            />
-            <BaseIconButton
-              icon="block"
-              tooltip="Disapprove"
-              color="negative"
-              size="sm"
-              :flat="false"
-              :disable="!isPending(row)"
-              :onClick="() => handleDisapprove(row)"
-            />
-          </div>
-        </q-td>
+        <div class="action-cell">
+          <BaseIconButton
+            icon="check"
+            tooltip="Approve"
+            color="positive"
+            size="sm"
+            :flat="false"
+            :disable="bulkActionLoading || !isPending(row)"
+            :onClick="() => handleApprove(row)"
+          />
+          <BaseIconButton
+            icon="block"
+            tooltip="Disapprove"
+            color="negative"
+            size="sm"
+            :flat="false"
+            :disable="bulkActionLoading || !isPending(row)"
+            :onClick="() => handleDisapprove(row)"
+          />
+        </div>
       </template>
     </BaseTable>
   </PageContainer>
@@ -287,6 +507,35 @@ onMounted(getRequests);
 
 .request-type-chip {
   border: 1px solid #cfd8dc;
+}
+
+.bulk-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bulk-actions__buttons {
+  align-items: center;
+  display: flex;
+  gap: 6px;
+}
+
+.bulk-action-btn {
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 700;
+  min-height: 28px;
+  padding: 0 10px;
+}
+
+.bulk-action-btn--approve {
+  box-shadow: 0 1px 2px rgba(46, 125, 50, 0.22);
+}
+
+.bulk-action-btn--disapprove {
+  box-shadow: 0 1px 2px rgba(198, 40, 40, 0.22);
 }
 
 .action-cell {
@@ -339,6 +588,15 @@ onMounted(getRequests);
 @media (max-width: 599px) {
   .request-review {
     grid-template-columns: 1fr;
+  }
+
+  .bulk-actions,
+  .bulk-actions__buttons {
+    width: 100%;
+  }
+
+  .bulk-action-btn {
+    flex: 1;
   }
 }
 </style>

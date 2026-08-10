@@ -1,18 +1,15 @@
 <script setup>
-import { ref, reactive, computed, onMounted, watch } from "vue";
+import { ref, reactive, computed, onMounted } from "vue";
 
-import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { entryJvGpc } from "../constants/jv-initial-values";
 import { planTypeOptions } from "../composables/plan-type-options";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
 
-const $q = useQuasar();
 const notify = useNotify();
 const { fetchLibrary } = useLibrariesStore();
 const jvStore = useJVStore();
-const contracts = ref([]);
 const rows = ref([]);
 
 const emit = defineEmits(["update:show", "save"]);
@@ -56,34 +53,6 @@ const temp_val = reactive({
   contractyear: "",
   areaid: "",
 });
-
-// const getContracts = async () => {
-//   const brcode =
-//     props.formData.branch || props.formData.brcode || props.formData.BrCode;
-
-//   if (!brcode) return;
-
-//   contracts.value = await jvStore.getContracts(brcode);
-// };
-
-// const handleContractChange = (contractNumber) => {
-//   const contract = contracts.value.find(
-//     (item) => item.ContractNumber === contractNumber
-//   );
-
-//   temp_val.contractyear = contract?.ContractYear || "";
-// };
-
-watch(
-  () => temp_val.contractnumber,
-  (val) => {
-    const contract = contracts.value.find(
-      (item) => item.ContractNumber === val
-    );
-
-    temp_val.contractyear = contract?.ContractYear || "";
-  }
-);
 
 const filterAccount = (val, update) => {
   update(() => {

@@ -45,12 +45,20 @@ export const jv_dashboardcolumns = [
     field: "posted",
     align: /** @type {"left"} */ ("left"),
     sortable: true,
-    format: (row) => {
-      if (row.cancelled == 1) {
-        return "CANCELLED";
+    format: (value, row) => {
+      if (Number(row.cancelled) === 1) {
+        return "Cancelled";
       }
 
-      return row.posted == 1 ? "POSTED" : "PENDING";
+      if (Number(row.posted) === 1) {
+        return "Posted";
+      }
+
+      if (Number(row.temporaryjv) !== 1) {
+        return "Posted by HO";
+      }
+
+      return "Pending";
     },
   },
   {
