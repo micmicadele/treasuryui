@@ -46,6 +46,8 @@ export const useJVStore = defineStore("jvStore", () => {
           branchLocation: info.branchLocation,
           posted: info.posted,
           cancelled: info.cancelled,
+          temporaryjv: info.temporaryjv ?? info.temporaryJV,
+          status: info.status,
         };
       });
     } catch (e) {

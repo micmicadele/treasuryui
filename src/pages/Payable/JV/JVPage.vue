@@ -107,6 +107,29 @@ const filterFn = (val, update) => {
 const normalizeBrcode = (value) =>
   String(value?.branch_code ?? value?.brcode ?? value ?? "").trim();
 
+const isStatusOne = (value) => Number(value) === 1;
+
+const getJvPostingStatus = (row) => {
+  if (isStatusOne(row.cancelled)) return "Cancelled";
+  if (isStatusOne(row.posted)) return "Posted";
+  if (!isStatusOne(row.temporaryjv)) return "Posted by HO";
+
+  return "Pending";
+};
+
+const getJvPostingStatusColor = (row) => {
+  if (isStatusOne(row.cancelled)) return "red";
+  if (isStatusOne(row.posted)) return "green";
+  if (!isStatusOne(row.temporaryjv)) return "blue-grey";
+
+  return "orange";
+};
+
+const canPostJv = (row) =>
+  isStatusOne(row.temporaryjv) &&
+  !isStatusOne(row.posted) &&
+  !isStatusOne(row.cancelled);
+
 const shouldPrintTransferSummary = (brcode) =>
   ["003", "011"].includes(normalizeBrcode(brcode));
 
@@ -137,7 +160,12 @@ const getDetails = async () => {
     const response = await fetchLibrary({}, "branches");
     const branches = response?.data ?? [];
 
-    branchOptions.value = branches;
+    branchOptions.value = branches.filter(
+      (branch, index, self) =>
+        self.findIndex(
+          (item) => normalizeBrcode(item.branch_code) === normalizeBrcode(branch.branch_code)
+        ) === index
+    );
   } catch (error) {
     console.log(error);
     branchOptions.value = [];
@@ -563,23 +591,11 @@ watch(
         <q-chip
           dense
           size="12px"
-          :color="
-            Number(row.cancelled) === 1
-              ? 'red'
-              : Number(row.posted) === 1
-              ? 'green'
-              : 'orange'
-          "
+          :color="getJvPostingStatusColor(row)"
           text-color="white"
           class="text-uppercase q-px-sm q-py-xs"
         >
-          {{
-            Number(row.cancelled) === 1
-              ? "Cancelled"
-              : Number(row.posted) === 1
-              ? "Posted"
-              : "Pending"
-          }}
+          {{ getJvPostingStatus(row) }}
         </q-chip>
       </template>
 
@@ -626,13 +642,18 @@ watch(
           @click="openPrintDialog(row)"
         />
 
-        <BaseButton
+        <q-btn
+          dense
+          flat
           color="black"
           icon="send"
-          tooltip="Post JV"
-          :disable="Number(row.posted) === 1 || Number(row.cancelled) === 1"
+          :disable="!canPostJv(row)"
           @click="openPostDialog(row)"
-        />
+        >
+          <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+            Post JV
+          </q-tooltip>
+        </q-btn>
 
         <BaseButton
           color="black"
@@ -703,7 +724,7 @@ watch(
         <q-btn
           dense
           flat
-          label="Delete"
+          label="Close"
           color="red"
           :disable="approvalRequest.submitting"
           @click="closeApprovalRequestDialog"
