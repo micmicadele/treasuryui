@@ -27,6 +27,9 @@ const visibleTransferEntry = (recno, accountCode, accountName) => ({
   credit: "",
 });
 
+const hasTransferEntryAmount = (entry = {}) =>
+  Number(entry.debit || 0) > 0 || Number(entry.credit || 0) > 0;
+
 const LOCAL_TRANSFER_ENTRY_DEFINITIONS = [
   [1, "100 900-03", "ADVANCES TO EGMPC LIPA"],
   [2, "900 000", "HEAD OFFICE EXPENSE"],
@@ -196,7 +199,7 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
   }
 
   return {
-    entries,
+    entries: entries.filter(hasTransferEntryAmount),
     shareArray,
     details,
   };
