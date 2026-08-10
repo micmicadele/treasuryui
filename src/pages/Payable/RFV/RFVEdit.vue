@@ -59,6 +59,13 @@ const updateRFV = async () => {
 
     if (response?.message === "RFV updated successfully!") {
       $q.notify({ type: "positive", message: response.message });
+      ///Print rfv after update
+      await reportStore.printRfv(rfvDetails.rfvnum, rfvDetails.brcode);
+
+      if (rfvDetails.vatable == 1) {
+        await reportStore.print2307(rfvDetails.rfvnum, rfvDetails.brcode);
+      }
+      console.log(rfvDetails);
     } else {
       $q.notify({
         type: "negative",
