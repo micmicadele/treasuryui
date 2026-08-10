@@ -253,7 +253,7 @@ export const payables = {
         groupName: "Accounts Payable",
         show: true,
         linkLabel: "JV Approval Requests",
-        icon: "approval",
+        icon: "add_card",
         title: "JV Approval Requests",
         NavCode: "002-07",
       },
