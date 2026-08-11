@@ -533,10 +533,16 @@ watch(
 
       const acct = selected.acctname.trim();
       if (acct.includes("REVOLVING FUND")) {
-        newAccount.credit = details.value.tableData?.reduce(
+        const totalDebit = details.value.tableData?.reduce(
           (a, b) => parseFloat(a) + parseFloat(b.debit),
           0
         );
+
+        const totalCredit = details.value.tableData?.reduce(
+          (a, b) => parseFloat(a) + parseFloat(b.credit),
+          0
+        );
+        newAccount.credit = totalDebit - totalCredit;
         newAccount.debit = 0;
       }
     } else {
