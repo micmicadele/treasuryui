@@ -111,7 +111,7 @@ export const useJVStore = defineStore("jvStore", () => {
 
   const getBranches = async (id) => {
     try {
-      const response = await api.get(`/user/branch-access/${id}`);
+      const response = await api.get(`/user/branch-access/${id}/treasury`);
       return response.data;
     } catch (error) {
       return [];
