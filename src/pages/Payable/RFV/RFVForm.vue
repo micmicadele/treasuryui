@@ -226,14 +226,6 @@ const addDetails = () => {
   details.value.tableData.push(accountEntry);
   details.value.Accounts.push(accountEntry);
 
-  const hasTaxAccount = details.value.Accounts.some((item) => {
-    const acctname = item?.acctname?.toUpperCase() || "";
-
-    return acctname.includes("WITHHOLDING TAX");
-  });
-
-  details.value.vatable = hasTaxAccount ? 1 : 0;
-
   Object.keys(newAccount).forEach((key) => (newAccount[key] = ""));
 };
 
@@ -312,12 +304,6 @@ const removeRow = (row) => {
     details.value.tableData = [...tableData];
     details.value.Accounts = [...accounts];
   }
-
-  const hasTaxAccount = accounts.some((item) =>
-    (item?.acctname || "").toUpperCase().includes("WITHHOLDING TAX")
-  );
-
-  details.value.vatable = hasTaxAccount ? 1 : 0;
 };
 
 const validateDetailsBeforeSave = () => {
@@ -454,6 +440,18 @@ const filterPaidTo = (val, update) => {
       .slice(0, 20);
   });
 };
+
+watch(
+  () => details.value.Accounts,
+  (accounts) => {
+    const hasTaxAccount = (accounts || []).some((item) =>
+      (item?.acctname || "").toUpperCase().includes("WITHHOLDING TAX")
+    );
+
+    details.value.vatable = hasTaxAccount ? 1 : 0;
+  },
+  { deep: true, immediate: true }
+);
 
 watch(
   () => details.value.payto,
