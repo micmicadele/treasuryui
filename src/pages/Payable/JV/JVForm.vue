@@ -161,10 +161,34 @@ const applyRrfEntries = (entries) => {
   formData.entries = normalizeJvEntries(entries, "rrf");
 };
 
-const applyReverseJvEntries = (entries) => {
+const applyReverseJvEntries = (payload) => {
   clearTransferExpenseState();
 
+  const entries = Array.isArray(payload)
+    ? payload
+    : payload?.entries || payload?.data || [];
+  const details = Array.isArray(payload?.details) ? payload.details : [];
+  const meta = payload?.meta || {};
+  const sourceLocation = meta.branch_location || "";
+  const reversedJvNos = Array.isArray(meta.jv_numbers)
+    ? meta.jv_numbers.join(",")
+    : payload?.jvnos || "";
+
   formData.entries = normalizeJvEntries(entries, "reverse");
+
+  formData.entryDetails = normalizeJvEntries(details, "reverse-detail");
+
+  if (payload?.transferTakeup || meta.sharing_mode) {
+    formData.transferTakeup = payload?.transferTakeup || "reversalsharing";
+  }
+
+  if (payload?.particulars) {
+    formData.particulars = payload.particulars;
+  } else if (reversedJvNos) {
+    formData.particulars = `To reverse entry made in JV#${reversedJvNos}${
+      sourceLocation ? ` (${sourceLocation})` : ""
+    }`;
+  }
 };
 
 const transferExpenseParticulars = () => {
