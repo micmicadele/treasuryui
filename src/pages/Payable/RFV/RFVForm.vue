@@ -115,6 +115,19 @@ const formatDecimal = (val) => {
   if (val === null || val === undefined || val === "") return null;
   return parseFloat(val).toFixed(2); // always 2 decimal places
 };
+const autoTax = (val) => {
+  const gross = parseFloat(val);
+  if (isNaN(gross)) {
+    newAccount.gross = 0;
+    return;
+  }
+  newAccount.gross = Number(gross.toFixed(2));
+  if (newAccount.accountcode.trim() === "100 500-01") {
+    const tax = gross / 1.12;
+
+    newAccount.debit = Number((gross - tax).toFixed(2));
+  }
+};
 
 ///Accounts
 const newAccount = reactive({
@@ -1000,7 +1013,7 @@ onMounted(async () => {
         type="number"
         step="0.01"
         v-model.number="newAccount.gross"
-        @blur="newAccount.gross = formatDecimal(newAccount.gross)"
+        @blur="autoTax(newAccount.gross)"
       />
 
       <q-input
