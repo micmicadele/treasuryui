@@ -85,6 +85,36 @@ const syncRowsFromDetails = () => {
   rows.value = mapDetailRows(props.details);
 };
 
+const fetchRowsFromPayload = async () => {
+  if (props.details?.length || !props.formData.branch || !props.formData.jvNo) {
+    syncRowsFromDetails();
+    return;
+  }
+
+  try {
+    const response = await jvStore.fetchJvDetails({
+      brcode: props.formData.branch,
+      jvnumber: props.formData.jvNo,
+    });
+
+    const details =
+      response.entryAccountDetails ||
+      response.bodyDetail ||
+      response.jvbodyDetails ||
+      response.details ||
+      response.account ||
+      [];
+
+    rows.value = mapDetailRows(details);
+  } catch (error) {
+    console.error(error);
+    notify.showNotify(
+      "negative",
+      error?.response?.data?.message || "Failed to fetch JV Detail."
+    );
+  }
+};
+
 const filterAccount = (val, update) => {
   update(() => {
     const needle = val.toLowerCase();
@@ -303,9 +333,9 @@ watch(
 
 watch(
   () => props.dialog.show,
-  (show) => {
+  async (show) => {
     if (show) {
-      syncRowsFromDetails();
+      await fetchRowsFromPayload();
     }
   }
 );

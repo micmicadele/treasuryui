@@ -77,6 +77,35 @@ const syncRowsFromDetails = () => {
   rows.value = mapDetailRows(props.details);
 };
 
+const fetchRowsFromPayload = async () => {
+  if (props.details?.length || !props.formData.branch || !props.formData.jvNo) {
+    syncRowsFromDetails();
+    return;
+  }
+
+  try {
+    const response = await jvStore.fetchJvArDetails({
+      brcode: props.formData.branch,
+      jvnumber: props.formData.jvNo,
+    });
+
+    const details =
+      response.entryArDetails ||
+      response.jvdvarDetails ||
+      response.contractDetails ||
+      response.ugpDetails ||
+      response.arDetails ||
+      [];
+
+    rows.value = mapDetailRows(details);
+  } catch (error) {
+    console.error(error);
+    notify.danger(
+      error?.response?.data?.message || "Failed to fetch JV GPC details."
+    );
+  }
+};
+
 const filterAccount = (val, update) => {
   update(() => {
     const needle = val.toLowerCase();
@@ -229,9 +258,9 @@ watch(
 
 watch(
   () => props.dialog.show,
-  (show) => {
+  async (show) => {
     if (show) {
-      syncRowsFromDetails();
+      await fetchRowsFromPayload();
     }
   }
 );
