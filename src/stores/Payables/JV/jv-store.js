@@ -209,14 +209,32 @@ export const useJVStore = defineStore("jvStore", () => {
     }
   };
 
-  const fetchJvDetails = async (payload) => {
+  const fetchJvBodyDetails = async (payload) => {
     const { data } = await api.post(`${baseURL}/fetch-detail`, payload);
+
+    return data;
+  };
+
+  const fetchCompleteJvDetails = async (payload) => {
+    const { data } = await api.post(
+      `${baseURL}/fetch-complete-jv-details`,
+      payload
+    );
 
     return data;
   };
 
   const fetchJvArDetails = async (payload) => {
     const { data } = await api.post(`${baseURL}/fetch-ar-detail`, payload);
+
+    return data;
+  };
+
+  const fetchCompleteJvArDetails = async (payload) => {
+    const { data } = await api.post(
+      `${baseURL}/fetch-complete-jv-ar-details`,
+      payload
+    );
 
     return data;
   };
@@ -359,8 +377,10 @@ export const useJVStore = defineStore("jvStore", () => {
     approveApprovalRequest,
     disapproveApprovalRequest,
     fetchJvData,
-    fetchJvDetails,
+    fetchJvBodyDetails,
+    fetchCompleteJvDetails,
     fetchJvArDetails,
+    fetchCompleteJvArDetails,
     updateJv,
     getDVPreview,
     formdata,
