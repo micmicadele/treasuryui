@@ -92,7 +92,7 @@ const fetchRowsFromPayload = async () => {
   }
 
   try {
-    const response = await jvStore.fetchJvDetails({
+    const response = await jvStore.fetchJvBodyDetails({
       brcode: props.formData.branch,
       jvnumber: props.formData.jvNo,
     });
