@@ -74,6 +74,8 @@ const formData = reactive({
   checkNo: "",
   previousJV: "",
   entries: [],
+  entryAccountDetails: [],
+  entryArDetails: [],
   transferTakeup: "",
   shareArray: [],
   entryDetails: [],
@@ -297,7 +299,17 @@ const applyTakeUpExpenseEntries = (payload) => {
   }
 };
 
-const loadData = ({ head, entryAccounts }) => {
+const loadData = ({
+  head,
+  entryAccounts,
+  entryAccountDetails,
+  bodyDetail,
+  jvbodyDetails,
+  entryArDetails,
+  contractDetails,
+  ugpDetails,
+  jvdvarDetails,
+}) => {
   Object.assign(formData, {
     jvNo: head.jvnumber || "",
     branch: head.brcode || "",
@@ -339,6 +351,39 @@ const loadData = ({ head, entryAccounts }) => {
     debit: entry.debit,
     credit: entry.credit,
     remarks: entry.remarks,
+  }));
+
+  const details =
+    entryAccountDetails || bodyDetail || jvbodyDetails || [];
+
+  formData.entryAccountDetails = details.map((entry, index) => ({
+    id: entry.id || entry.uid || `${entry.acctcode || "detail"}-${index}`,
+    acctcode: entry.acctcode || entry.accountCode || "",
+    acctname: entry.acctname || entry.accountName || "",
+    taxPayer: entry.taxPayer || entry.taxpayer || entry.supplier || "",
+    tin: entry.tin || "",
+    purchaseType: entry.purchaseType || entry.details || entry.purchase_type || "",
+    atcCode: entry.atcCode || entry.atc_code || "",
+    gross: Number(entry.gross || 0),
+    debit: Number(entry.debit || 0),
+    credit: Number(entry.credit || 0),
+    remarks: entry.remarks || null,
+  }));
+
+  const arDetails =
+    entryArDetails || contractDetails || ugpDetails || jvdvarDetails || [];
+
+  formData.entryArDetails = arDetails.map((entry, index) => ({
+    id: entry.id || entry.uid || `${entry.acctcode || "ar"}-${index}`,
+    acctcode: entry.acctcode || entry.accountCode || "",
+    acctname: entry.acctname || entry.accountName || "",
+    debit: Number(entry.debit || 0),
+    credit: Number(entry.credit || 0),
+    contractnumber: entry.contractnumber || "",
+    contractyear: entry.contractyear || "",
+    plantype: entry.plantype || "",
+    areaid: entry.areaid || "",
+    remarks: entry.remarks || null,
   }));
 };
 
