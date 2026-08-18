@@ -209,6 +209,18 @@ export const useJVStore = defineStore("jvStore", () => {
     }
   };
 
+  const fetchJvDetails = async (payload) => {
+    const { data } = await api.post(`${baseURL}/fetch-detail`, payload);
+
+    return data;
+  };
+
+  const fetchJvArDetails = async (payload) => {
+    const { data } = await api.post(`${baseURL}/fetch-ar-detail`, payload);
+
+    return data;
+  };
+
   const updateJv = async (brcode, jvnumber, formData) => {
     try {
       const response = await api.put(
@@ -347,6 +359,8 @@ export const useJVStore = defineStore("jvStore", () => {
     approveApprovalRequest,
     disapproveApprovalRequest,
     fetchJvData,
+    fetchJvDetails,
+    fetchJvArDetails,
     updateJv,
     getDVPreview,
     formdata,
