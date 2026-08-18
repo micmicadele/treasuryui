@@ -219,7 +219,7 @@ const handleSave = async () => {
         acctname: row.acctname,
         debit: row.debit,
         credit: row.credit,
-        contractnumber: row.contractnumber,
+        contractnumber: row.contractnumber || "",
         contractyear: row.contractyear,
         plantype: row.plantype,
         areaid: row.areaid,
