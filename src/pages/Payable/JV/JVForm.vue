@@ -130,6 +130,9 @@ const submitJV = () => {
     referenceNo: formData.referenceNumber || null,
 
     supplier: formData.supplier || null,
+    transtype: formData.transferTakeup || null,
+    transferTakeup: formData.transferTakeup || null,
+    shareArray: Array.isArray(formData.shareArray) ? formData.shareArray : [],
 
     entryAccounts: formData.entries.map((entry) => ({
       acctcode: String(entry.acctcode || entry.accountCode || ""),

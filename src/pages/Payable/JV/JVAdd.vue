@@ -56,7 +56,7 @@ const handleSubmit = async () => {
     const savePayload = {
       ...payload,
       empid: currentUser?.EmpId,
-      temporaryJV: String(currentUser?.brcode || "").trim() === "001" ? 0 : 1,
+      temporaryjv: String(currentUser?.brcode || "").trim() === "001" ? 0 : 1,
     };
 
     const response = await jvStore.saveJV(savePayload);
