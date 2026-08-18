@@ -159,6 +159,8 @@ const clearForm = () => {
 };
 
 const handleSaveOtherDetails = (entries) => {
+  formData.value.entryAccountDetails = [...entries];
+
   if (rows.value.length) {
     $q.dialog({
       title: "Replace Entries",
@@ -179,6 +181,8 @@ const handleSaveOtherDetails = (entries) => {
 };
 
 const handleSaveJvGpcDetails = (entries) => {
+  formData.value.entryArDetails = [...entries];
+
   console.log("JV GPC SAVE", rows.value);
   if (rows.value.length) {
     $q.dialog({
@@ -363,12 +367,14 @@ onMounted(async () => {
     <OtherJvDetails
       :dialog="otherJvDialog"
       :form-data="formData"
+      :details="formData.entryAccountDetails"
       @update:show="otherJvDialog.show = $event"
       @save="handleSaveOtherDetails"
     />
     <JvGpc
       :dialog="jvGpc"
       :form-data="formData"
+      :details="formData.entryArDetails"
       @update:show="jvGpc.show = $event"
       @save="handleSaveJvGpcDetails"
     />

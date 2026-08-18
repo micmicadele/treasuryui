@@ -39,6 +39,11 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+
+  details: {
+    type: Array,
+    default: () => [],
+  },
 });
 
 const acctcodes = ref([]);
@@ -60,6 +65,25 @@ const temp_val = reactive({
 });
 
 const rows = ref([]);
+
+const mapDetailRows = (details = []) =>
+  details.map((entry, index) => ({
+    id: entry.id || entry.uid || `${entry.acctcode || "detail"}-${index}`,
+    acctcode: entry.acctcode || entry.accountCode || "",
+    acctname: entry.acctname || entry.accountName || "",
+    taxPayer: entry.taxPayer || entry.taxpayer || entry.supplier || "",
+    tin: entry.tin || "",
+    purchaseType: entry.purchaseType || entry.details || entry.purchase_type || "",
+    atcCode: entry.atcCode || entry.atc_code || "",
+    gross: Number(entry.gross || 0),
+    debit: Number(entry.debit || 0),
+    credit: Number(entry.credit || 0),
+    remarks: entry.remarks || null,
+  }));
+
+const syncRowsFromDetails = () => {
+  rows.value = mapDetailRows(props.details);
+};
 
 const filterAccount = (val, update) => {
   update(() => {
@@ -266,7 +290,25 @@ const handleSave = async () => {
 onMounted(async () => {
   await getAccountCodes();
   await getSuppliers();
+  syncRowsFromDetails();
 });
+
+watch(
+  () => props.details,
+  () => {
+    syncRowsFromDetails();
+  },
+  { deep: true }
+);
+
+watch(
+  () => props.dialog.show,
+  (show) => {
+    if (show) {
+      syncRowsFromDetails();
+    }
+  }
+);
 </script>
 
 <template>

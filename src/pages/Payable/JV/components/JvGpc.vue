@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, computed, onMounted } from "vue";
+import { ref, reactive, computed, onMounted, watch } from "vue";
 
 import { useNotify } from "src/hooks/useNotify";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
@@ -38,6 +38,11 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+
+  details: {
+    type: Array,
+    default: () => [],
+  },
 });
 
 const acctcodes = ref([]);
@@ -53,6 +58,24 @@ const temp_val = reactive({
   contractyear: "",
   areaid: "",
 });
+
+const mapDetailRows = (details = []) =>
+  details.map((entry, index) => ({
+    id: entry.id || entry.uid || `${entry.acctcode || "ar"}-${index}`,
+    acctcode: entry.acctcode || entry.accountCode || "",
+    acctname: entry.acctname || entry.accountName || "",
+    debit: Number(entry.debit || 0),
+    credit: Number(entry.credit || 0),
+    contractnumber: entry.contractnumber || "",
+    contractyear: entry.contractyear || "",
+    plantype: entry.plantype || "",
+    areaid: entry.areaid || "",
+    remarks: entry.remarks || null,
+  }));
+
+const syncRowsFromDetails = () => {
+  rows.value = mapDetailRows(props.details);
+};
 
 const filterAccount = (val, update) => {
   update(() => {
@@ -193,7 +216,25 @@ const handleSave = async () => {
 
 onMounted(async () => {
   await getAccountCodes();
+  syncRowsFromDetails();
 });
+
+watch(
+  () => props.details,
+  () => {
+    syncRowsFromDetails();
+  },
+  { deep: true }
+);
+
+watch(
+  () => props.dialog.show,
+  (show) => {
+    if (show) {
+      syncRowsFromDetails();
+    }
+  }
+);
 </script>
 
 <template>
