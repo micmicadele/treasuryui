@@ -4,7 +4,7 @@ import { useLibraryStore } from "src/stores/library-store/library-store";
 import SignatoryFilter from "../../PCV/components/SignatoryFilter.vue";
 import CardContainer from "src/components/CardContainer.vue";
 import useAuthStore from "src/stores/auth-user/auth-store.js";
-import { useJVStore } from "src/stores/Payables/JV/jv-store.js";
+// import { useJVStore } from "src/stores/Payables/JV/jv-store.js";
 
 const props = defineProps({
   formdata: {
@@ -28,7 +28,7 @@ const { formdata } = toRefs(props);
 const employees = ref([]);
 
 const { getEmployees } = useLibraryStore();
-const { getDefaultSignatories } = useJVStore();
+// const { getDefaultSignatories } = useJVStore();
 
 const filterPrepared = ref([]);
 const filterChecked = ref([]);
@@ -125,6 +125,23 @@ watch(
 
 onMounted(async () => {
   employees.value = await getEmployees();
+
+  filterPrepared.value = employees.value;
+  filterChecked.value = employees.value;
+  filterApproved.value = employees.value;
+
+  const user = getSessionStorage();
+
+  // prepared by is the currently logged-in user
+  if (!formdata.value.preparedby) {
+    formdata.value.preparedby = user?.wname || "";
+  }
+
+  if (!formdata.value.preparedpos) {
+    formdata.value.preparedpos =
+      user?.Positn || user?.position || user?.Position || "";
+  }
+
   if (formdata.value.preparedby) {
     setPosition(formdata.value.preparedby, "preparedpos");
   }
@@ -138,21 +155,6 @@ onMounted(async () => {
   }
 
   console.log("Employees:", employees.value);
-
-  filterPrepared.value = employees.value;
-  filterChecked.value = employees.value;
-  filterApproved.value = employees.value;
-
-  const user = getSessionStorage();
-
-  if (
-    !formdata.value.preparedby &&
-    !formdata.value.checkedby &&
-    !formdata.value.approvedby
-  ) {
-    formdata.value.preparedby = user?.wname || "";
-    formdata.value.preparedpos = user?.Positn || "";
-  }
 });
 
 watch(
@@ -177,39 +179,48 @@ watch(
   { immediate: true }
 );
 
-watch(
-  () => formdata.value.branch,
-  async (brcode) => {
-    if (!brcode) return;
+// watch(
+//   () => formdata.value.branch,
+//   async (brcode) => {
+//     if (!brcode) return;
 
-    if (
-      formdata.value.preparedby ||
-      formdata.value.checkedby ||
-      formdata.value.approvedby
-    ) {
-      return;
-    }
+//     if (
+//       formdata.value.preparedby ||
+//       formdata.value.checkedby ||
+//       formdata.value.approvedby
+//     ) {
+//       return;
+//     }
 
-    const signatories = await getDefaultSignatories(brcode);
+//     const signatories = await getDefaultSignatories(brcode);
 
-    formdata.value.preparedby = signatories.preparedby ?? "";
-    formdata.value.checkedby = signatories.checkedby ?? "";
-    formdata.value.approvedby = signatories.approvedby ?? "";
+//     formdata.value.preparedby = signatories.preparedby ?? "";
+//     formdata.value.checkedby = signatories.checkedby ?? "";
+//     formdata.value.approvedby = signatories.approvedby ?? "";
 
-    setPosition(formdata.value.preparedby, "preparedpos");
-    setPosition(formdata.value.checkedby, "checkedpos");
-    setPosition(formdata.value.approvedby, "approvedpos");
-  },
-  {
-    immediate: true,
-  }
-);
+//     setPosition(formdata.value.preparedby, "preparedpos");
+//     setPosition(formdata.value.checkedby, "checkedpos");
+//     setPosition(formdata.value.approvedby, "approvedpos");
+//   },
+//   {
+//     immediate: true,
+//   }
+// );
 </script>
 
 <template>
   <CardContainer>
     <div class="row">
       <q-select
+        outlined
+        readonly
+        class="col-xs-12 col-md-4 q-px-sm q-py-md"
+        v-model="formdata.preparedby"
+        label="Prepared By"
+        :hint="formdata.preparedpos"
+      />
+
+      <!-- <q-select
         outlined
         use-input
         fill-input
@@ -226,7 +237,7 @@ watch(
         :hint="formdata.preparedpos"
         @update:model-value="(val) => setPosition(val, 'preparedpos')"
         @filter="(val, update) => filterFn(val, update, 'prepared')"
-      />
+      /> -->
 
       <q-select
         outlined
