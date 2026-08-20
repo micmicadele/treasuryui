@@ -109,13 +109,13 @@ const normalizeDetailPayload = (detail) => ({
   gross: Number(detail.gross || 0),
   debit: Number(detail.debit || 0),
   credit: Number(detail.credit || 0),
-  details: detail.details || detail.purchaseType || detail.purchase_type || null,
+  details:
+    detail.details || detail.purchaseType || detail.purchase_type || null,
   remarks: detail.remarks || null,
   atc_code: detail.atc_code || detail.atcCode || null,
 });
 
 const submitJV = () => {
-  console.log(formData);
   const entryAccountDetails = [
     ...(Array.isArray(formData.entryAccountDetails)
       ? formData.entryAccountDetails
@@ -379,8 +379,7 @@ const loadData = ({
     remarks: entry.remarks,
   }));
 
-  const details =
-    entryAccountDetails || bodyDetail || jvbodyDetails || [];
+  const details = entryAccountDetails || bodyDetail || jvbodyDetails || [];
 
   formData.entryAccountDetails = details.map((entry, index) => ({
     id: entry.id || entry.uid || `${entry.acctcode || "detail"}-${index}`,
@@ -388,7 +387,8 @@ const loadData = ({
     acctname: entry.acctname || entry.accountName || "",
     taxPayer: entry.taxPayer || entry.taxpayer || entry.supplier || "",
     tin: entry.tin || "",
-    purchaseType: entry.purchaseType || entry.details || entry.purchase_type || "",
+    purchaseType:
+      entry.purchaseType || entry.details || entry.purchase_type || "",
     atcCode: entry.atcCode || entry.atc_code || "",
     gross: Number(entry.gross || 0),
     debit: Number(entry.debit || 0),
