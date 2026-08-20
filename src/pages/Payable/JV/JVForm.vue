@@ -101,8 +101,30 @@ const transferExpenseLoading = ref(false);
 const takeUpSharingLoading = ref(false);
 const takeUpExpenseLoading = ref(false);
 
+const normalizeDetailPayload = (detail) => ({
+  acctcode: String(detail.acctcode || detail.accountCode || ""),
+  acctname: String(detail.acctname || detail.accountName || ""),
+  taxpayer: detail.taxpayer || detail.taxPayer || detail.supplier || "",
+  tin: detail.tin || "",
+  gross: Number(detail.gross || 0),
+  debit: Number(detail.debit || 0),
+  credit: Number(detail.credit || 0),
+  details: detail.details || detail.purchaseType || detail.purchase_type || null,
+  remarks: detail.remarks || null,
+  atc_code: detail.atc_code || detail.atcCode || null,
+});
+
 const submitJV = () => {
   console.log(formData);
+  const entryAccountDetails = [
+    ...(Array.isArray(formData.entryAccountDetails)
+      ? formData.entryAccountDetails
+      : []),
+    ...(Array.isArray(formData.entryDetails) ? formData.entryDetails : []),
+  ]
+    .map(normalizeDetailPayload)
+    .filter((detail) => detail.acctcode && detail.acctname);
+
   return {
     brcode: String(formData.branch || ""),
     branchLocation: String(formData.branchLocation || ""),
@@ -133,6 +155,7 @@ const submitJV = () => {
     transtype: formData.transferTakeup || null,
     transferTakeup: formData.transferTakeup || null,
     shareArray: Array.isArray(formData.shareArray) ? formData.shareArray : [],
+    entryAccountDetails,
 
     entryAccounts: formData.entries.map((entry) => ({
       acctcode: String(entry.acctcode || entry.accountCode || ""),
