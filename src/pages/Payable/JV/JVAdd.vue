@@ -8,7 +8,7 @@ import { useNotify } from "src/hooks/useNotify";
 import { redirect } from "./constants/jv-route-names";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
-import { usePrintPopup } from "./composables/usePrintPopup";
+import { useJvPostSavePrint } from "./composables/useJvPostSavePrint";
 import useAuthStore from "src/stores/auth-user/auth-store";
 
 const route = useRoute();
@@ -17,9 +17,9 @@ const { jv_dashboard_page } = redirect();
 const jvStore = useJVStore();
 const jvFormRef = ref(null);
 const loading = ref(false);
-const { openPrintWindow, showPrintWindow } = usePrintPopup({ danger });
 const authStore = useAuthStore();
 const currentUser = authStore.getSessionStorage();
+const { printAfterSave } = useJvPostSavePrint({ danger });
 
 const saveDialog = reactive({
   show: false,
@@ -67,20 +67,7 @@ const handleSubmit = async () => {
     success(response.message || "JV saved successfully.");
 
     try {
-      const formData = {
-        jvnumber: payload.jvnumber || payload.jvNo,
-        brcode: payload.brcode,
-      };
-
-      const popup = openPrintWindow(
-        `JV_${formData.jvnumber}`,
-        "width=1200,height=800,left=100,top=50"
-      );
-
-      const pdfUrl = await jvStore.printJV(formData);
-
-      showPrintWindow(popup, `JV_${formData.jvnumber}`, pdfUrl);
-
+      await printAfterSave({ payload, empid: currentUser?.EmpId });
       setTimeout(() => {
         jv_dashboard_page();
       }, 1000);
