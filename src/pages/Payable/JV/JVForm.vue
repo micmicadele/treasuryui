@@ -116,12 +116,15 @@ const normalizeDetailPayload = (detail) => ({
 });
 
 const submitJV = () => {
-  const entryAccountDetails = [
-    ...(Array.isArray(formData.entryAccountDetails)
+  const detailSource =
+    Array.isArray(formData.entryAccountDetails) &&
+    formData.entryAccountDetails.length
       ? formData.entryAccountDetails
-      : []),
-    ...(Array.isArray(formData.entryDetails) ? formData.entryDetails : []),
-  ]
+      : Array.isArray(formData.entryDetails)
+        ? formData.entryDetails
+        : [];
+
+  const entryAccountDetails = detailSource
     .map(normalizeDetailPayload)
     .filter((detail) => detail.acctcode && detail.acctname);
 

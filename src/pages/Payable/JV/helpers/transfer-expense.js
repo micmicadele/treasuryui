@@ -152,6 +152,8 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
       ...distributeTransferShare({ branch, jvNo, expense, netAmount })
     );
 
+    // Transfer detail rows carry the reversed net expense so the JV detail
+    // total stays aligned with the transfer JV body total.
     details.push({
       id: transferRecno(index + 1),
       accountCode: expense.accountCode,
@@ -160,8 +162,8 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
       tin: "",
       particulars: "",
       gross: "",
-      debit: credit,
-      credit: debit,
+      debit: 0,
+      credit: moneyValue(netAmount),
     });
   });
 
