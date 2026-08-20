@@ -1,7 +1,6 @@
 <script setup>
 import { computed, onMounted, reactive, ref } from "vue";
 
-import BaseIconButton from "src/components/Base/BaseIconButton.vue";
 import BaseTable from "src/components/Base/BaseTable.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import ConfirmationDialog from "src/components/Dialog/ConfirmationDialog.vue";
@@ -463,140 +462,32 @@ onMounted(getRequests);
 
       <template #action="{ row }">
         <div class="action-cell">
-          <BaseIconButton
-            icon="check"
-            tooltip="Approve"
-            color="positive"
-            size="sm"
-            :flat="false"
-            :disable="bulkActionLoading || !isPending(row)"
-            :onClick="() => handleApprove(row)"
-          />
-          <BaseIconButton
-            icon="block"
-            tooltip="Disapprove"
-            color="negative"
-            size="sm"
-            :flat="false"
-            :disable="bulkActionLoading || !isPending(row)"
-            :onClick="() => handleDisapprove(row)"
-          />
+          <button
+            type="button"
+            class="row-action-btn row-action-btn--approve"
+            :disabled="bulkActionLoading || !isPending(row)"
+            @click="handleApprove(row)"
+          >
+            <q-icon name="done" />
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Approve
+            </q-tooltip>
+          </button>
+          <button
+            type="button"
+            class="row-action-btn row-action-btn--disapprove"
+            :disabled="bulkActionLoading || !isPending(row)"
+            @click="handleDisapprove(row)"
+          >
+            <q-icon name="close" />
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Disapprove
+            </q-tooltip>
+          </button>
         </div>
       </template>
     </BaseTable>
   </PageContainer>
 </template>
 
-<style scoped>
-.reason-cell {
-  color: #37474f;
-  display: inline-block;
-  font-size: 12px;
-  line-height: 1.35;
-  max-width: 360px;
-  overflow-wrap: anywhere;
-}
-
-.status-chip,
-.request-type-chip {
-  border-radius: 4px;
-  font-weight: 700;
-  min-height: 20px;
-  text-transform: capitalize;
-}
-
-.request-type-chip {
-  border: 1px solid #cfd8dc;
-}
-
-.bulk-actions {
-  align-items: center;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.bulk-actions__buttons {
-  align-items: center;
-  display: flex;
-  gap: 6px;
-}
-
-.bulk-action-btn {
-  border-radius: 4px;
-  font-size: 11px;
-  font-weight: 700;
-  min-height: 28px;
-  padding: 0 10px;
-}
-
-.bulk-action-btn--approve {
-  box-shadow: 0 1px 2px rgba(46, 125, 50, 0.22);
-}
-
-.bulk-action-btn--disapprove {
-  box-shadow: 0 1px 2px rgba(198, 40, 40, 0.22);
-}
-
-.action-cell {
-  align-items: center;
-  display: flex;
-  gap: 6px;
-  justify-content: center;
-  margin: 0 auto;
-  width: fit-content;
-}
-
-.action-td {
-  text-align: center;
-  vertical-align: middle;
-  width: 78px;
-}
-
-.request-review {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.request-review__item {
-  background: #f8fafc;
-  border: 1px solid #dde6ee;
-  border-radius: 4px;
-  padding: 7px 9px;
-}
-
-.request-review__item--full {
-  grid-column: 1 / -1;
-}
-
-.request-review__label {
-  color: #607d8b;
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.request-review__value {
-  color: #263238;
-  font-size: 12px;
-  line-height: 1.3;
-  margin-top: 2px;
-  overflow-wrap: anywhere;
-}
-
-@media (max-width: 599px) {
-  .request-review {
-    grid-template-columns: 1fr;
-  }
-
-  .bulk-actions,
-  .bulk-actions__buttons {
-    width: 100%;
-  }
-
-  .bulk-action-btn {
-    flex: 1;
-  }
-}
-</style>
+<style scoped src="./styles/jv-approval-requests.css"></style>
