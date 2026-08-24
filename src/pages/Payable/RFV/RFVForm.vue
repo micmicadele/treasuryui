@@ -41,6 +41,7 @@ const acctDetails = ref([]);
 const filteredAcctDetails = ref([]);
 const VARIOUS_PAYEE = "VARIOUS";
 const VARIOUS_TIN = "xxx";
+
 const dialog = reactive({
   show: false,
   type: "",
@@ -868,7 +869,7 @@ onMounted(async () => {
           outlined
           v-model="details.chkdate"
         />
-        <q-select
+        <!-- <q-select
           :hint="details.payto ? `TIN #: ${details.tin}` : ''"
           class="col-xs-4 col-md-4 q-pa-sm"
           label="Pay To"
@@ -910,9 +911,56 @@ onMounted(async () => {
               </q-tooltip>
             </q-btn>
           </template>
-        </q-select>
+        </q-select> -->
+        <datalist id="payees">
+          <option v-for="payees in filteredPayTo" :key="payees">
+            {{ payees.RegName }}
+          </option>
+        </datalist>
         <q-input
-          class="col-xs-4 col-md-4 q-pa-sm"
+          :hint="details.payto ? `TIN #: ${details.tin}` : ''"
+          class="col-xs-4 col-md-3 q-pa-sm"
+          label="Pay To"
+          outlined
+          clearable
+          list="payees"
+          input-debounce="0"
+          popup-content-class="text-h6"
+          v-model="details.payto"
+        >
+          <template v-slot:append>
+            <q-btn
+              flat
+              dense
+              :icon="
+                dialog.show == true || dialog.data.payees?.length > 0
+                  ? 'check_box'
+                  : 'check_box_outline_blank'
+              "
+              size="16px"
+              color="blue"
+              @click.stop="openVariousPayeePopup"
+            >
+              VARIOUS
+              <q-tooltip
+                anchor="top middle"
+                self="bottom middle"
+                class="bg-white text-black text-caption shadow-2"
+              >
+                Encode various payees
+              </q-tooltip>
+            </q-btn>
+          </template>
+        </q-input>
+        <q-input
+          class="col-xs-4 col-md-3 q-pa-sm"
+          label="TIN Number"
+          outlined
+          v-model="details.tin"
+        />
+
+        <q-input
+          class="col-xs-4 col-md-3 q-pa-sm"
           label="CV Number"
           placeholder="###-######"
           outlined
@@ -920,7 +968,7 @@ onMounted(async () => {
         />
 
         <q-input
-          class="col-xs-4 col-sm-4 q-pa-sm"
+          class="col-xs-4 col-sm-3 q-pa-sm"
           label="Total"
           outlined
           readonly

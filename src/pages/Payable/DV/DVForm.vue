@@ -249,7 +249,7 @@ watch(
   () => {
     if (formData.value.payee) {
       const selected = options.taxpayers.main.find(
-        (item) => item.TIN === formData.value.payee
+        (item) => item.RegName === formData.value.payee
       );
       formData.value.tin = selected ? selected.TIN : "xxx";
       return;
@@ -612,7 +612,7 @@ onMounted(() => {
     </div>
 
     <div class="row">
-      <q-select
+      <!-- <q-select
         outlined
         :disable="dialog.show == true"
         clearable
@@ -662,7 +662,52 @@ onMounted(() => {
             </q-tooltip>
           </q-btn>
         </template>
-      </q-select>
+      </q-select> -->
+      <q-input
+        outlined
+        :disable="dialog.show == true"
+        clearable
+        list="payees"
+        class="col-xs-12 col-md-4 q-pa-md"
+        v-model="formData.payee"
+        label="Pay To"
+        :null-value="null"
+      >
+        <template v-slot:append>
+          <q-btn
+            flat
+            dense
+            :icon="
+              dialog.show == true || dialog.data.payees?.length > 0
+                ? 'check_box'
+                : 'check_box_outline_blank'
+            "
+            size="16px"
+            @click="
+              () => {
+                dialog.show = true;
+                dialog.type = 'payee';
+                dialog.action = null;
+              }
+            "
+            color="blue"
+          >
+            VARIOUS
+            <q-tooltip
+              anchor="top middle"
+              self="bottom middle"
+              class="bg-white text-black text-caption shadow-2"
+            >
+              Encode various payees
+            </q-tooltip>
+          </q-btn>
+        </template>
+      </q-input>
+      <datalist id="payees">
+        <option v-for="payees in options.taxpayers['main']" :key="payees">
+          {{ payees.RegName }}
+        </option>
+      </datalist>
       <q-input
         outlined
         class="col-xs-12 col-md-4 q-pa-md"
