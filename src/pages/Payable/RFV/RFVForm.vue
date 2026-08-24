@@ -869,9 +869,9 @@ onMounted(async () => {
           outlined
           v-model="details.chkdate"
         />
-        <!-- <q-select
+        <q-select
           :hint="details.payto ? `TIN #: ${details.tin}` : ''"
-          class="col-xs-4 col-md-4 q-pa-sm"
+          class="col-xs-3 col-md-3 q-pa-sm"
           label="Pay To"
           outlined
           clearable
@@ -911,47 +911,7 @@ onMounted(async () => {
               </q-tooltip>
             </q-btn>
           </template>
-        </q-select> -->
-        <datalist id="payees">
-          <option v-for="payees in filteredPayTo" :key="payees">
-            {{ payees.RegName }}
-          </option>
-        </datalist>
-        <q-input
-          :hint="details.payto ? `TIN #: ${details.tin}` : ''"
-          class="col-xs-4 col-md-3 q-pa-sm"
-          label="Pay To"
-          outlined
-          clearable
-          list="payees"
-          input-debounce="0"
-          popup-content-class="text-h6"
-          v-model="details.payto"
-        >
-          <template v-slot:append>
-            <q-btn
-              flat
-              dense
-              :icon="
-                dialog.show == true || dialog.data.payees?.length > 0
-                  ? 'check_box'
-                  : 'check_box_outline_blank'
-              "
-              size="16px"
-              color="blue"
-              @click.stop="openVariousPayeePopup"
-            >
-              VARIOUS
-              <q-tooltip
-                anchor="top middle"
-                self="bottom middle"
-                class="bg-white text-black text-caption shadow-2"
-              >
-                Encode various payees
-              </q-tooltip>
-            </q-btn>
-          </template>
-        </q-input>
+        </q-select>
         <q-input
           class="col-xs-4 col-md-3 q-pa-sm"
           label="TIN Number"
