@@ -542,17 +542,21 @@ watch(
     if (selected) {
       newAccount.accountname = selected.acctname.trim();
 
-      const acct = selected.acctname.trim();
-      if (acct.includes("REVOLVING FUND")) {
-        const totalDebit = details.value.tableData?.reduce(
-          (a, b) => parseFloat(a) + parseFloat(b.debit),
-          0
-        );
+      const totalDebit = details.value.tableData?.reduce(
+        (a, b) => parseFloat(a) + parseFloat(b.debit),
+        0
+      );
 
-        const totalCredit = details.value.tableData?.reduce(
-          (a, b) => parseFloat(a) + parseFloat(b.credit),
-          0
-        );
+      const totalCredit = details.value.tableData?.reduce(
+        (a, b) => parseFloat(a) + parseFloat(b.credit),
+        0
+      );
+
+      const acct = selected.acctname.trim();
+      if (
+        acct.includes("REVOLVING FUND") ||
+        acct.includes("VOUCHERS PAYABLE")
+      ) {
         newAccount.credit = totalDebit - totalCredit;
         newAccount.debit = 0;
       }

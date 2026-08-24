@@ -122,7 +122,20 @@ const extractData = async () => {
         if (formData.value.hasOwnProperty(key)) {
           formData.value[key] = data[key];
         }
+
+        if (key === "payees") {
+          if (data[key].length > 1) {
+            dialog.data.payees = data[key];
+            //save various
+            saveVariousPayee();
+          }
+        } else if (data[key].length == 1) {
+          formData.value.payee = data[key][0].payee;
+          formData.value.valuee.tin = data[key][0].tin;
+        }
       });
+
+      //add function to set various payees to both database and in form.
       success("Reference details successfully extracted!");
     }
   } catch (e) {
@@ -132,6 +145,37 @@ const extractData = async () => {
     utility.loading = false;
   }
   return;
+};
+
+const saveVariousPayee = async () => {
+  if (dialog.data.payees.length == 0) {
+    danger("No payee entries to save.");
+    return;
+  }
+
+  try {
+    utility.loading = true;
+
+    //api call here
+    const response = await submitForm(
+      {
+        dvnumber: dialog.dvnumber,
+        brcode: dialog.brcode,
+        payees: dialog.data.payees,
+      },
+      "save-various-payee"
+    );
+
+    success(
+      `${
+        response?.data?.message || "Various Payee entries saved successfully!"
+      }`
+    );
+  } catch (error) {
+    danger("An error occurred while fetching various payees.");
+  }
+
+  utility.loading = false;
 };
 
 const refDocDialog = reactive({

@@ -145,7 +145,8 @@ const handleAddEntry = () => {
   if (
     company.value == "CREMATORY" ||
     company.value == "KIA" ||
-    company.value == "VENTURES"
+    company.value == "VENTURES" ||
+    company.value == "GARDEN PAWS"
   ) {
     ITAX = "100 500-04";
     WTPC = "200 400-03";
@@ -334,7 +335,8 @@ const handleAcctCodeBlur = () => {
   if (
     company.value == "KIA" ||
     company.value == "VENTURES" ||
-    company.value == "CREMATORY"
+    company.value == "CREMATORY" ||
+    company.value == "GARDEN PAWS"
   ) {
     temp_val.vpcode = "200 200";
     temp_val.ITAX = "100 500-04";
