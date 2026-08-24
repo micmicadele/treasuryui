@@ -249,7 +249,7 @@ watch(
   () => {
     if (formData.value.payee) {
       const selected = options.taxpayers.main.find(
-        (item) => item.RegName === formData.value.payee
+        (item) => item.RegName.trim() === formData.value.payee.trim()
       );
       formData.value.tin = selected ? selected.TIN : "xxx";
       return;
@@ -288,8 +288,7 @@ const manipulateEntry = async (accountCode, action) => {
   //remove entry
   if (action === "remove") {
     formData.value.entries = formData.value.entries.filter(
-      (item) =>
-        item.acctcode !== accountCode && item?.payee !== formData.value.payee
+      (item) => item.acctcode !== accountCode
     );
     return;
   }
@@ -323,8 +322,7 @@ const manipulateEntry = async (accountCode, action) => {
 
   //add entry (check if exists first then add amounts)
   const exists = formData.value.entries.find(
-    (item) =>
-      item.acctcode === accountCode && item?.payee == formData.value.payee
+    (item) => item.acctcode === accountCode
   );
 
   if (exists) {
