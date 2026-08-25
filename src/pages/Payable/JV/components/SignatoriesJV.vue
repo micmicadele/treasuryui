@@ -142,15 +142,15 @@ onMounted(async () => {
       user?.Positn || user?.position || user?.Position || "";
   }
 
-  if (formdata.value.preparedby) {
+  if (formdata.value.preparedby && !formdata.value.preparedpos) {
     setPosition(formdata.value.preparedby, "preparedpos");
   }
 
-  if (formdata.value.checkedby) {
+  if (formdata.value.checkedby && !formdata.value.checkedpos) {
     setPosition(formdata.value.checkedby, "checkedpos");
   }
 
-  if (formdata.value.approvedby) {
+  if (formdata.value.approvedby && !formdata.value.approvedpos) {
     setPosition(formdata.value.approvedby, "approvedpos");
   }
 

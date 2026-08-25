@@ -355,6 +355,16 @@ export const useJVStore = defineStore("jvStore", () => {
     return response.data;
   };
 
+  const getArea = async (brcode) => {
+    try {
+      const response = await api.get(`${baseURL}/area/${brcode}`);
+      return response.data;
+    } catch (error) {
+      console.error("Failed to fetch area:", error);
+      return null;
+    }
+  };
+
   return {
     fetchAlljvData,
     extractRrf,
@@ -394,5 +404,6 @@ export const useJVStore = defineStore("jvStore", () => {
     checkJvExists,
     getDefaultSignatories,
     saveDefaultSignatories,
+    getArea,
   };
 });

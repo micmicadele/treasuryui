@@ -14,6 +14,10 @@ const rows = ref([]);
 
 const emit = defineEmits(["update:show", "save"]);
 const { success, danger } = useNotify();
+const acctcodes = ref([]);
+const temp_acctcodes = ref([]);
+const areas = ref([]);
+const isLoadingAreas = ref(false);
 
 const props = defineProps({
   dialog: {
@@ -44,9 +48,6 @@ const props = defineProps({
     default: () => [],
   },
 });
-
-const acctcodes = ref([]);
-const temp_acctcodes = ref([]);
 
 const temp_val = reactive({
   acctcode: "",
@@ -120,10 +121,42 @@ const filterAccount = (val, update) => {
 };
 
 const getAccountCodes = async () => {
-  const response = await fetchLibrary({ brcode: props.formData.branch }, "accounts");
+  const response = await fetchLibrary(
+    { brcode: props.formData.branch },
+    "accounts"
+  );
 
   temp_acctcodes.value = response.data || [];
   acctcodes.value = temp_acctcodes.value || [];
+};
+
+const getAreas = async () => {
+  const brcode =
+    props.formData.branch || props.formData.brcode || props.formData.BrCode;
+
+  console.log("BRANCH FOR AREA:", brcode);
+
+  if (!brcode) {
+    areas.value = [];
+    return;
+  }
+
+  isLoadingAreas.value = true;
+
+  try {
+    const response = await jvStore.getArea(brcode);
+
+    console.log("AREA API RESPONSE:", response);
+
+    areas.value = response?.areanames || [];
+
+    console.log("AREA OPTIONS:", areas.value);
+  } catch (error) {
+    console.error("Failed to fetch areas:", error);
+    areas.value = [];
+  } finally {
+    isLoadingAreas.value = false;
+  }
 };
 
 const handleAcctCodeOnChange = (val) => {
@@ -245,6 +278,7 @@ const handleSave = async () => {
 
 onMounted(async () => {
   await getAccountCodes();
+  await getAreas();
   syncRowsFromDetails();
 });
 
@@ -261,6 +295,19 @@ watch(
   async (show) => {
     if (show) {
       await fetchRowsFromPayload();
+    }
+  }
+);
+
+watch(
+  () => props.formData.branch,
+  async (newBranch) => {
+    if (newBranch) {
+      temp_val.areaid = "";
+      await getAreas();
+    } else {
+      areas.value = [];
+      temp_val.areaid = "";
     }
   }
 );
@@ -375,13 +422,15 @@ watch(
             :options="planTypeOptions"
           />
 
-          <q-input
+          <q-select
             outlined
             dense
-            type="number"
+            clearable
             class="col-xs-12 col-md-1"
             label="Area"
             v-model="temp_val.areaid"
+            :options="areas"
+            :loading="isLoadingAreas"
           />
 
           <q-btn
@@ -491,7 +540,7 @@ watch(
 
 <style scoped>
 .jvgpc-dialog {
-  width: min(1400px, 96vw);
+  width: min(1600px, 96vw);
   max-width: 96vw;
 }
 </style>
