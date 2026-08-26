@@ -123,15 +123,17 @@ const extractData = async () => {
           formData.value[key] = data[key];
         }
 
-        if (key === "payees") {
-          if (data[key].length > 1) {
-            dialog.data.payees = data[key];
-            //save various
-            saveVariousPayee();
+        if (refDocDialog.type != "rrf") {
+          if (key === "payees") {
+            if (data[key].length > 1) {
+              dialog.data.payees = data[key];
+              //save various
+              saveVariousPayee();
+            }
+          } else if (data[key].length == 1) {
+            formData.value.payee = data[key][0].payee;
+            formData.value.valuee.tin = data[key][0].tin;
           }
-        } else if (data[key].length == 1) {
-          formData.value.payee = data[key][0].payee;
-          formData.value.valuee.tin = data[key][0].tin;
         }
       });
 
