@@ -26,7 +26,10 @@ export const takeUpExpenseJvNo = (bookdate) => {
 };
 
 export const normalizeTakeUpExpensePayload = (response) => {
-  const data = response?.data ?? response ?? {};
+  const data =
+    response?.data && !Array.isArray(response.data) && !response.entries
+      ? response.data
+      : response ?? {};
   const entries = normalizeJvEntries(
     firstArray(
       data.entries,
@@ -43,7 +46,11 @@ export const normalizeTakeUpExpensePayload = (response) => {
     entries,
     shareArray: firstArray(data.shareArray, data.share_array, data.shares),
     details: firstArray(data.details, data.dvd, data.dvds, data.dvdArray),
-    particulars: firstValue(data.particulars, data.particular),
+    particulars: firstValue(
+      data.particulars,
+      data.particular,
+      data.meta?.particulars
+    ),
     transferTakeup: firstValue(
       data.transferTakeup,
       data.transfer_takeup,
