@@ -21,6 +21,7 @@ const sidrStore = useSIDRMonitoringStore();
 const formRef = ref(null);
 const loading = ref(false);
 
+// Starting values for a new SIDR form.
 const emptyForm = () => ({
   brcode: null,
   transnum: "",
@@ -46,11 +47,7 @@ const options = reactive({
   joNumbers: [],
 });
 
-const referenceTypes = [
-  "Sales Invoice",
-  "Charge Invoice",
-  "Delivery Receipt",
-];
+const referenceTypes = ["Sales Invoice", "Charge Invoice", "Delivery Receipt"];
 
 const poTypes = [
   { label: "GASOLINE", value: "RPGAS" },
@@ -62,9 +59,11 @@ const poTypes = [
 
 const isEdit = computed(() => !!route.params.transnum);
 
+// Show branch name, but save only the branch code.
 const selectedBranch = computed(() => {
   const branch = options.branches.find(
-    (item) => String(item.branch_code ?? "").trim() === String(form.brcode ?? "").trim()
+    (item) =>
+      String(item.branch_code ?? "").trim() === String(form.brcode ?? "").trim()
   );
 
   if (!branch) {
@@ -74,10 +73,12 @@ const selectedBranch = computed(() => {
   return `${branch.branch_location} (${branch.branch_code})`;
 });
 
+// Go back to the SIDR dashboard.
 const dashboardRoute = () => {
   router.push({ name: "treasury-route-sidr-monitoring-dashboard" });
 };
 
+// Keep one copy of each branch.
 const normalizeBranches = (branches = []) => {
   const branchMap = new Map();
 
@@ -92,6 +93,7 @@ const normalizeBranches = (branches = []) => {
   return Array.from(branchMap.values());
 };
 
+// Filter dropdown choices while the user types.
 const filterFn = (val, update, abort, type, key, secondaryKey) => {
   update(() => {
     const normalizedNeedle = String(val || "").toLowerCase();
@@ -111,6 +113,7 @@ const filterFn = (val, update, abort, type, key, secondaryKey) => {
   });
 };
 
+// Put existing SIDR data into the edit form.
 const fillForm = (entry = {}) => {
   Object.assign(form, {
     brcode: String(entry.brcode ?? "").trim() || null,
@@ -136,6 +139,7 @@ const fillForm = (entry = {}) => {
   });
 };
 
+// Load P.O choices after branch and type are selected.
 const loadPoNumbers = async ({ keepValue = false } = {}) => {
   const selectedPoNumber = form.ponumber;
   form.ponumber = "";
@@ -159,6 +163,7 @@ const loadPoNumbers = async ({ keepValue = false } = {}) => {
   }
 };
 
+// Load J.O choices for the selected branch.
 const loadJoNumbers = async ({ keepValue = false } = {}) => {
   const selectedJoNumber = form.jonumber;
   form.jonumber = "";
@@ -179,6 +184,7 @@ const loadJoNumbers = async ({ keepValue = false } = {}) => {
   }
 };
 
+// Fill in the TIN when a supplier is chosen.
 const syncSupplier = () => {
   if (!form.supplier) {
     form.tin = "";
@@ -186,12 +192,14 @@ const syncSupplier = () => {
   }
 
   const selected = options.taxpayers.main.find(
-    (item) => String(item.RegName ?? "").trim() === String(form.supplier ?? "").trim()
+    (item) =>
+      String(item.RegName ?? "").trim() === String(form.supplier ?? "").trim()
   );
 
   form.tin = selected ? selected.TIN : "";
 };
 
+// Clean up the amount before saving.
 const formatAmount = () => {
   if (form.amount === null || form.amount === undefined || form.amount === "") {
     form.amount = "";
@@ -201,6 +209,7 @@ const formatAmount = () => {
   form.amount = formatNumber(form.amount);
 };
 
+// Save the SIDR form and tell the API what action happened.
 const saveEntry = async () => {
   const valid = await formRef.value?.validate();
 
@@ -258,6 +267,7 @@ const saveEntry = async () => {
   });
 };
 
+// Load dropdown data, and load the SIDR row when editing.
 const loadInitialData = async () => {
   loading.value = true;
 

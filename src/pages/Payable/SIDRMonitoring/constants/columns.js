@@ -1,5 +1,6 @@
 import { makeDateReadableShort } from "src/hooks/useDateFormat";
 
+// Show amounts with commas on the dashboard.
 const formatAmount = (value) =>
   new Intl.NumberFormat("en-US", {
     minimumFractionDigits: 2,

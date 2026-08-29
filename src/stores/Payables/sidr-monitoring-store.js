@@ -8,13 +8,16 @@ export const useSIDRMonitoringStore = defineStore(storeName, () => {
   const authStore = useAuthStore();
   const baseURL = "/accounts-payable/sidr-monitoring";
 
+  // Get the logged-in user once, so every SIDR action knows who did it.
   const currentEmpId = () => authStore.getSessionStorage()?.EmpId;
 
+  // Add the user ID to every request sent to the SIDR API.
   const withUser = (formData = {}) => ({
     ...formData,
     empid: currentEmpId(),
   });
 
+  // Add history details when the user adds, edits, or deletes a SIDR record.
   const withHistory = (formData = {}, history = {}) =>
     withUser({
       ...formData,
@@ -25,6 +28,7 @@ export const useSIDRMonitoringStore = defineStore(storeName, () => {
       },
     });
 
+  // Build the history note that will be saved by the API.
   const createHistory = (action, details = {}) => ({
     action,
     ...details,

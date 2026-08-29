@@ -68,6 +68,7 @@ const jvDialog = reactive({
 const jvNumberInput = ref(null);
 const loadRowsRequestId = ref(0);
 
+// Show the branch name beside the JV number field.
 const jvBranchName = computed(() => {
   const branch = options.branch.dump.find(
     (item) =>
@@ -77,6 +78,7 @@ const jvBranchName = computed(() => {
   return branch?.branch_location || jvDialog.brcode;
 });
 
+// Add row numbers and row keys for the dashboard table.
 const normalizeRows = (rows = []) =>
   rows.map((row, index) => ({
     index: index + 1,
@@ -84,6 +86,7 @@ const normalizeRows = (rows = []) =>
     ...row,
   }));
 
+// Keep one copy of each branch in the filter list.
 const normalizeBranches = (branches = []) => {
   const branchMap = new Map();
 
@@ -98,12 +101,14 @@ const normalizeBranches = (branches = []) => {
   return Array.from(branchMap.values());
 };
 
+// Gather the current filters before loading the list.
 const getPayload = () => ({
   brcode: utility.brcode,
   fromDate: utility.fromDate,
   toDate: utility.toDate,
 });
 
+// Load the SIDR list and skip old results if the user changed filters quickly.
 const loadRows = async (type = "all") => {
   const requestId = ++loadRowsRequestId.value;
 
@@ -136,6 +141,7 @@ const loadRows = async (type = "all") => {
   }
 };
 
+// Ask for a branch, then open the SIDR add form.
 const addEntry = () => {
   dialog.show = true;
   dialog.type = "new-sidr";
@@ -148,6 +154,7 @@ const addEntry = () => {
   };
 };
 
+// Open the SIDR edit form for the selected row.
 const editEntry = (entry) => {
   router.push({
     name: "treasury-route-sidr-monitoring-edit",
@@ -158,6 +165,7 @@ const editEntry = (entry) => {
   });
 };
 
+// Delete the SIDR row and tell the API to save it in history.
 const deleteEntry = (entry) => {
   showDeleteDialog({
     title: "Are you sure you want to delete this SIDR entry?",
@@ -194,6 +202,7 @@ const deleteEntry = (entry) => {
   });
 };
 
+// Filter the branch choices while the user types.
 const filterBranch = (val, update) => {
   update(() => {
     const needle = val.toLocaleLowerCase();
@@ -205,12 +214,15 @@ const filterBranch = (val, update) => {
   });
 };
 
+// Selected rows must belong to the same supplier and document type.
 const rowGroupKey = (row) =>
   `${String(row.tin ?? "").trim()}-${String(row.referencedoc ?? "").trim()}`;
 
+// List the selected transaction numbers for the history record.
 const getTransnums = (rows = []) =>
   rows.map((row) => String(row.transnum ?? "").trim()).filter(Boolean);
 
+// Check if the selected SIDR rows can be used for JV or DV.
 const validateSelectedRows = (target) => {
   if (!selectedRows.value.length) {
     notify.showNotify("warning", "Please select at least one SIDR entry.");
@@ -247,10 +259,12 @@ const validateSelectedRows = (target) => {
   return normalizeSidrHandoffRows(selectedRows.value);
 };
 
+// Put the cursor back on the JV number field after an error.
 const focusJvNumber = () => {
   jvNumberInput.value?.focus?.();
 };
 
+// Show what went wrong and keep the JV box open.
 const failJvNumber = (message) => {
   notify.showNotify("warning", message);
   focusJvNumber();
@@ -258,6 +272,7 @@ const failJvNumber = (message) => {
   return false;
 };
 
+// Ask first when the user enters a reserved JV series.
 const confirmReservedSeries = () =>
   new Promise((resolve) => {
     $q.dialog({
@@ -272,6 +287,7 @@ const confirmReservedSeries = () =>
       .onDismiss(() => resolve(false));
   });
 
+// Check the JV number before sending the SIDR rows to JV.
 const validateJvNumber = async (jvNo) => {
   const arrjvno = String(jvNo || "").split("-");
 
@@ -312,6 +328,7 @@ const validateJvNumber = async (jvNo) => {
   return true;
 };
 
+// Prepare selected SIDR rows and ask where to make the JV.
 const sendToJV = () => {
   const rows = validateSelectedRows("jv");
 
@@ -325,6 +342,7 @@ const sendToJV = () => {
   jvDialog.show = true;
 };
 
+// Remember the selected SIDR rows, then open the JV form.
 const continueToJV = async () => {
   const jvNo = String(jvDialog.jvNo || "").trim();
 
@@ -381,6 +399,7 @@ const continueToJV = async () => {
   });
 };
 
+// Remember the selected SIDR rows, then open the DV form.
 const sendToDV = () => {
   const rows = validateSelectedRows("dv");
 

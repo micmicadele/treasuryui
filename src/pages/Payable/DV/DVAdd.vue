@@ -140,6 +140,7 @@ const saveForm = async () => {
   }
 };
 
+// Use the SIDR rows selected from the dashboard.
 const applySidrSelection = () => {
   const rows = readSidrHandoff("dv");
   if (!Array.isArray(rows) || !rows.length) {

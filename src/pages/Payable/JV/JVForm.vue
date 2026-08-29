@@ -120,6 +120,7 @@ const normalizeDetailPayload = (detail) => ({
   atc_code: detail.atc_code || detail.atcCode || null,
 });
 
+// Use the SIDR rows selected from the dashboard.
 const applySidrSelection = () => {
   const rows = readSidrHandoff("jv");
   if (!Array.isArray(rows) || !rows.length) {
