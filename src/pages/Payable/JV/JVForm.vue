@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref, watch } from "vue";
+import { onMounted, reactive, ref, watch } from "vue";
 
 import FormBody from "./components/FormBody.vue";
 import FormHeaderJV from "./components/FormHeaderJV.vue";
@@ -9,10 +9,14 @@ import TakeUpExpenseDialog from "./components/TakeUpExpenseDialog.vue";
 import TakeUpSharingDialog from "./components/TakeUpSharingDialog.vue";
 import TransferExpenseDialog from "./components/TransferExpenseDialog.vue";
 import SignatoriesJV from "./components/SignatoriesJV.vue";
-import { onMounted } from "vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store.js";
 import LoadingComponent from "src/components/LoadingComponent.vue";
+import {
+  clearSidrHandoff,
+  readSidrHandoff,
+  uniqueSidrValues,
+} from "../SIDRMonitoring/helpers/sidr-handoff";
 
 import {
   buildTransferExpensePayload,
@@ -81,6 +85,7 @@ const formData = reactive({
   entryDetails: [],
   transferExpenseDetails: [],
   takeUpSharingDetails: [],
+  sidrEntries: [],
   preparedby: "",
   preparedpos: "",
   checkedby: "",
@@ -114,6 +119,24 @@ const normalizeDetailPayload = (detail) => ({
   remarks: detail.remarks || null,
   atc_code: detail.atc_code || detail.atcCode || null,
 });
+
+const applySidrSelection = () => {
+  const rows = readSidrHandoff("jv");
+  if (!Array.isArray(rows) || !rows.length) {
+    return;
+  }
+
+  formData.particulars = uniqueSidrValues(rows, "particulars").join("; ");
+  formData.referenceNumber = uniqueSidrValues(rows, "referencenum").join(", ");
+  formData.referenceDocument = uniqueSidrValues(rows, "referencedoc").join(", ");
+  formData.supplier = uniqueSidrValues(rows, "supplier").join(", ");
+  formData.sidrEntries = rows.map((row) => ({
+    brcode: String(row.brcode || "").trim(),
+    transnum: String(row.transnum || "").trim(),
+    history: row.history || null,
+  }));
+  clearSidrHandoff("jv");
+};
 
 const submitJV = () => {
   const detailSource =
@@ -155,6 +178,7 @@ const submitJV = () => {
     referenceNo: formData.referenceNumber || null,
 
     supplier: formData.supplier || null,
+    sidrEntries: formData.sidrEntries,
     transtype: formData.transferTakeup || null,
     transferTakeup: formData.transferTakeup || null,
     shareArray: Array.isArray(formData.shareArray) ? formData.shareArray : [],
@@ -443,6 +467,10 @@ watch(
   },
   { immediate: true }
 );
+
+onMounted(() => {
+  applySidrSelection();
+});
 
 defineExpose({
   submitJV,

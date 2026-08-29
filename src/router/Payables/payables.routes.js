@@ -259,5 +259,43 @@ export const payables = {
       },
       component: () => import("pages/Payable/JV/JVApprovalRequests.vue"),
     },
+    {
+      path: "sidr-monitoring",
+      alias: "/sidr-monitoring",
+      name: "treasury-route-sidr-monitoring-dashboard",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "SIDR Monitoring",
+        icon: "add_card",
+        title: "DR / SI Monitoring",
+        NavCode: "002-08",
+      },
+      component: () =>
+        import("pages/Payable/SIDRMonitoring/SIDRMonitoringDashboard.vue"),
+    },
+    {
+      path: "sidr-monitoring/add/:brcode",
+      name: "treasury-route-sidr-monitoring-add",
+      meta: {
+        role: "treasury",
+        show: false,
+        title: "New SI/DR Entry",
+        NavCode: "002-08",
+      },
+      component: () => import("pages/Payable/SIDRMonitoring/SIDREntryPage.vue"),
+    },
+    {
+      path: "sidr-monitoring/edit/:brcode/:transnum",
+      name: "treasury-route-sidr-monitoring-edit",
+      meta: {
+        role: "treasury",
+        show: false,
+        title: "Edit SI/DR Entry",
+        NavCode: "002-08",
+      },
+      component: () => import("pages/Payable/SIDRMonitoring/SIDREntryPage.vue"),
+    },
   ],
 };
