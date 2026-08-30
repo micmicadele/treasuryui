@@ -1,7 +1,10 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import { checkData } from "src/hooks/useDataManipulation";
+import { formatData } from "src/hooks/DataFormatter";
 
 export const useALStore = defineStore("alStore", () => {
+  const { FullDate } = formatData();
   const getDashboard = async (formdata) => {
     try {
       const { data } = await api.get(`al/dashboard`, {
@@ -10,7 +13,12 @@ export const useALStore = defineStore("alStore", () => {
       if (data.length <= 0) return [];
       return data.map((info) => {
         return {
-          ...info,
+          brcode: checkData(info.brcode),
+          jvnum: info.jvnum,
+          rfvnum: info.rfvnum,
+          Preparedby: checkData(info.Preparedby),
+          jvdate: info.jvdate ? FullDate(info.jvdate) : "",
+          rfvdate: info.rfvdate ? FullDate(info.rfvdate) : "",
           status: info.Posted == 1 ? 1 : info.Cancelled == 1 ? 2 : 0,
         };
       });
@@ -22,7 +30,15 @@ export const useALStore = defineStore("alStore", () => {
 
   const getCOA = async (brcode) => {
     const { data } = await api.get(`al/coa/${brcode}`);
-    return data;
+    if (data.length <= 0) return [];
+    return data.map((info) => {
+      return {
+        label: info.cde + " | " + info.nme,
+        value: info.cde,
+        cde: info.cde,
+        nme: info.nme,
+      };
+    });
   };
 
   const checkIfValid = async (formdata) => {
@@ -43,18 +59,28 @@ export const useALStore = defineStore("alStore", () => {
   };
 
   const printAL = async (formdata) => {
-    const { request } = await api.get(`al/print-data`, {
-      params: formdata,
+    const response = await api.post(`al/print-data`, formdata, {
+      responseType: "blob",
+      headers: {
+        Accept: "application/pdf",
+      },
     });
 
-    const { responseURL: formurl } = request;
-    if (formurl) {
-      window.open(formurl, "_blank", "width=1250,height=500,top=100,left=150");
-    }
+    const { data } = response;
+
+    const blob = new Blob([data], { type: "application/pdf" });
+    const url = window.URL.createObjectURL(blob);
+
+    window.open(url, "al-printout", "width=1250,height=500,top=100,left=150");
+  };
+
+  const cancelAL = async (formData) => {
+    const res = await api.post(`al/cancel`, formData);
+    return res;
   };
 
   const saveForm = async (formdata) => {
-    const { data } = await api.get(`al/save`, formdata);
+    const { data } = await api.post(`al/save`, formdata);
     return data;
   };
 
@@ -66,5 +92,6 @@ export const useALStore = defineStore("alStore", () => {
     getParticulars,
     printAL,
     saveForm,
+    cancelAL,
   };
 });

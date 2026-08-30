@@ -57,6 +57,9 @@ export const useDVStore = defineStore(storeName, () => {
       case "dv":
         route = "transactions/fetch-dv";
         break;
+      case "fetch-dv-details":
+        route = "utilities/fetch-complete-dv-details";
+        break;
       case "dv-form":
         route = "utilities/pre-form";
         break;
@@ -86,6 +89,9 @@ export const useDVStore = defineStore(storeName, () => {
       case "util-fetch-cfp":
         route = "transactions/fetch-info-from-cfp";
         break;
+      case "util-fetch-consolidated":
+        route = "utilities/fetch-consolidation-details";
+        break;
     }
 
     const response = await api.post(`${baseURL}/${route}`, formData);
@@ -114,6 +120,18 @@ export const useDVStore = defineStore(storeName, () => {
         break;
       case "cancel-dv":
         route = "transactions/cancel-dv";
+        break;
+      case "save-various-payee":
+        route = "transactions/save-various-payees";
+        break;
+      case "save-account-details":
+        route = "transactions/save-detailed-accounts";
+        break;
+      case "fetch-reference":
+        route = "utilities/fetch-reference";
+        break;
+      case "fetch-reference-details":
+        route = "utilities/fetch-reference-details";
         break;
     }
 

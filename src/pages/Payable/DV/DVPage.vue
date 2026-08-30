@@ -22,7 +22,8 @@ const route = useRouter();
 const { success, danger } = useNotify();
 const { fetchData, submitForm, printReport } = useDVStore();
 const { fetchLibrary } = useLibrariesStore();
-const currentDate = moment().format("YYYY-MM-DD");
+const currentDate = moment().format("YYYY-MM-01");
+const endofMonthDate = moment().format("YYYY-MM-DD");
 
 const $q = useQuasar();
 
@@ -30,7 +31,7 @@ const utility = reactive({
   filter: "",
   brcode: route?.currentRoute?.value?.params?.brcode || null,
   fromDate: currentDate,
-  toDate: currentDate,
+  toDate: endofMonthDate,
   loading: false,
 });
 
@@ -47,7 +48,7 @@ const dialog = reactive({
 
 const data = reactive({
   rows: [],
-  row_val: { dvnumber: "", brcode: "", type: "" },
+  row_val: { dvnumber: "", brcode: "", type: "", vatable: 0 },
 });
 
 //onchange of from and to date to auto set
@@ -126,6 +127,7 @@ const print = async () => {
   const formData = {
     dvnumber: data.row_val?.dvnumber,
     brcode: data.row_val?.brcode,
+    vatable: data.row_val?.vatable,
   };
 
   try {
@@ -137,6 +139,14 @@ const print = async () => {
     );
   } catch (error) {
     danger(`${error?.response?.data?.message || "Failed to print DV"}`);
+  }
+
+  try {
+    const res2 = await printReport(formData, "2307");
+
+    printPopUp(`2307-#${formData.dvnumber}|${formData.brcode}`, res2);
+  } catch (e) {
+    console.log(e);
   }
 
   utility.loading = false;
@@ -273,7 +283,7 @@ onMounted(() => {
             icon="edit"
           />
 
-          <!-- learning -->
+          <!-- popup for pro forma entry -->
           <q-btn
             push
             label="Pro Forma Entry (Utilities)"
@@ -432,8 +442,6 @@ onMounted(() => {
       </template>
     </q-table>
 
-    <CFPPopup :dialog="dialog" v-if="dialog.type == 'cfp'" />
-    <ProFormaPopup :dialog="dialog" v-if="dialog.type == 'proforma'" />
     <SelectDialog
       :dialog="dialog"
       :options="{
@@ -443,6 +451,9 @@ onMounted(() => {
       }"
       v-if="dialog.type == 'new-dv'"
     />
+    <CFPPopup :dialog="dialog" v-if="dialog.type == 'cfp'" />
+    <ProFormaPopup :dialog="dialog" v-if="dialog.type == 'proforma'" />
+
     <LoadingComponent :isSubmitting="utility.loading" />
   </PageWrapper>
 </template>

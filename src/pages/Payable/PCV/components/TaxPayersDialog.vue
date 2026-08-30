@@ -39,6 +39,11 @@ watch(
   () => [temp_data.TIN, temp_data.RegName],
   ([newTIN, newRegName]) => {
     var details = [];
+
+    if (newTIN == "" && newRegName == "") {
+      return;
+    }
+
     if (newTIN) {
       details = newTIN.custom_value.split("|");
     } else if (newRegName) {
@@ -124,7 +129,12 @@ watch(
             @click="
               () => {
                 if (temp_data.tin || temp_data.taxpayer_name)
+                  //clear the fields then close
                   dialog.show = !dialog.show;
+                temp_data.TIN = '';
+                temp_data.RegName = '';
+                temp_data.tin = '';
+                temp_data.taxpayer_name = '';
               }
             "
           />

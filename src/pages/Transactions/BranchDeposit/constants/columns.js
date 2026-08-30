@@ -21,16 +21,6 @@ export const columns = [
     format: (val) => `${val}`,
     sortable: true,
   },
-  // {
-  //   name: "bankbranch",
-  //   required: true,
-  //   label: "Bank Locatioin",
-  //   align: "left",
-  //   field: "bankbranch",
-  //   format: (val) => `${val}`,
-  //   sortable: true,
-  // },
-
   {
     name: "acctcode",
     required: true,

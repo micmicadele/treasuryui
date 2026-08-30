@@ -22,6 +22,9 @@ export const useInitialData = () => {
     dateto: "",
     empid: user?.EmpId,
   });
+
+  const dialog = reactive({ show: false });
+
   const branch = ref([]);
   const rows = ref([]);
   const tablerow = ref([]);
@@ -32,6 +35,7 @@ export const useInitialData = () => {
 
   return {
     branch,
+    dialog,
     formdata,
     rows,
     tablerow,

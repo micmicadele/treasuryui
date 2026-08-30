@@ -6,6 +6,7 @@ import SelectDialog from "./components/SelectDialog.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import ConfirmationDialog from "src/components/ConfirmationDialog.vue";
 import ChipStatus from "./components/ChipStatus.vue";
+import SignatoriesDialog from "./components/SignatoriesDialog.vue";
 import { SessionStorage, useQuasar } from "quasar";
 import { onMounted, ref, reactive, watch, computed } from "vue";
 import { pcv_columns, wout_action } from "./constants/columns";
@@ -23,11 +24,12 @@ const auth_user = authStore.getSessionStorage();
 const $q = useQuasar();
 const pcvStore = usePCVStore();
 const link = redirect();
-const today = moment().format("YYYY-MM-DD");
+const today = moment().format("YYYY-MM-01");
+const endOfMonth = moment().format("YYYY-MM-DD");
 
 const utility = reactive({
   dateFrom: today,
-  dateTo: today,
+  dateTo: endOfMonth,
   brcode: null,
   loading: false,
   filter: "",
@@ -46,6 +48,8 @@ const options = reactive({
 
 const open_selection = ref(false);
 const no_post = ref(null);
+const sig_dialog = ref(false);
+const sig_brcode = ref("");
 
 const dialog = reactive({
   show: false,
@@ -92,14 +96,22 @@ const addNew = (brcode) => {
 
 const handlePrePostSelection = async () => {
   open_selection.value = !open_selection.value;
-
+  console.log(open_selection.value);
   if (open_selection.value == false) {
     data.selected = [];
     selected_cols.value = [...pcv_columns];
+    data.rows = data.dump;
   } else {
+    // show all pending only
+    data.rows = data.dump.filter(
+      (item) => Number(item.posted) === 0 && Number(item.cancelled) === 0
+    );
+
     selected_cols.value = [...wout_action];
     if (data.rows.length == 0) {
       no_post.value = "No available record to pre-post.";
+      notify.showNotify("warning", "No available record to pre-post.");
+      open_selection.value = false;
     } else {
       no_post.value = null;
     }
@@ -117,9 +129,8 @@ const confirmAction = async (type, brcode, id, row = null) => {
       dialog.action = () => cancelPCV(id, brcode);
       break;
     case "pre-post":
-      dialog.icon = "print";
-      dialog.title = "Do you want to pre-post this PCV?";
-      dialog.action = () => prePostAndPrint();
+      dialog.show = false;
+      openSignatoryDialog();
       break;
     case "edit":
       dialog.icon = "edit";
@@ -147,17 +158,42 @@ const confirmAction = async (type, brcode, id, row = null) => {
 const cancelPCV = async (id, brcode) => {
   utility.loading = true;
 
-  const cancel = await pcvStore.cancelPCV(id, brcode);
+  const cancel = await pcvStore.cancelPCV({
+    pcvnum: id,
+    brcode: brcode,
+    EmpId: auth_user.EmpId,
+  });
+
   notify.showNotify("positive", `${cancel.data.message}`);
+
+  const formData = {
+    brcode: utility.brcode,
+    dateFrom: utility.dateFrom,
+    dateTo: utility.dateTo,
+    empid: auth_user.EmpId,
+  };
+
+  data.rows = data.dump = await pcvStore.pcvFilter(formData);
 
   data.selected = [];
   open_selection.value = false;
-  utility.dump = await pcvStore.getCurrentDayPCV();
-
   utility.loading = false;
 };
 
-const prePostAndPrint = async () => {
+const openSignatoryDialog = () => {
+  if (!data.selected.length) {
+    notify.showNotify("warning", "Please select at least one PCV.");
+    return;
+  }
+  sig_brcode.value = data.selected[0].brcode.trim();
+  sig_dialog.value = true;
+};
+
+const onSignatoriesConfirmed = (signatories) => {
+  prePostAndPrint(signatories);
+};
+
+const prePostAndPrint = async (signatories) => {
   utility.loading = true;
   const mapped = data.selected.map((element) => element.pcvnum);
   const brcode = data.selected[0].brcode.trim();
@@ -165,9 +201,16 @@ const prePostAndPrint = async () => {
     EmpId: auth_user.EmpId,
     pcvnumbers: mapped,
     brcode: brcode,
+    signatories,
   };
 
   const post = await pcvStore.posting("pre-post1", formData);
+
+  if (!post) {
+    utility.loading = false;
+    return;
+  }
+
   notify.showNotify("positive", `${post.data.message}`);
 
   if (post.status == 200) {
@@ -176,6 +219,7 @@ const prePostAndPrint = async () => {
       brcode: brcode,
       pcvnumbers: mapped,
       temp_rrfnumber: post.data.temp_rrfnumber,
+      signatories,
     };
 
     await pcvStore.printing("pre-print1", formPrint);
@@ -190,6 +234,7 @@ const prePostAndPrint = async () => {
 
 const postAndPrintRRF = async (brcode, id) => {
   utility.loading = true;
+
   let post_type = `post-2`;
   let print_type = `print-2`;
 
@@ -207,18 +252,20 @@ const postAndPrintRRF = async (brcode, id) => {
   const post = await pcvStore.posting(post_type, formData);
 
   if (post.status == 200) {
-    notify.showDialog(
-      "<span class='text-h5 text-bold'>Success</span>",
-      `<span class="text-h6">PLEASE EDIT & PRINT DV # ${post.data.dvnumber}.</span>`,
-      {
-        persistent: true,
-        html: true,
-      }
-    );
-
+    if (auth_user.brcode == "001") {
+      notify.showDialog(
+        "<span class='text-h5 text-bold'>Success</span>",
+        `<span class="text-h6">PLEASE EDIT & PRINT DV # ${post.data.dvnumber}.</span>`,
+        {
+          persistent: true,
+          html: true,
+        }
+      );
+    }
     await pcvStore.printing(print_type, {
       ...formData,
       dvnumber: post.data.dvnumber,
+      rrfnumber: post.data.rrfnumber,
     });
   }
 
@@ -264,27 +311,6 @@ const printRRF = async (brcode, id) => {
   utility.loading = false;
 };
 
-const rows = computed(() => {
-  let filtered = data.dump;
-
-  if (open_selection.value) {
-    filtered = filtered.filter(
-      (item) => item.posted === "0" && item.cancelled === "0"
-    );
-  }
-
-  const selectedIds = data.selected.map((row) => row.pcvnum);
-
-  return filtered.slice().sort((a, b) => {
-    const aSelected = selectedIds.includes(a.pcvnum);
-    const bSelected = selectedIds.includes(b.pcvnum);
-
-    if (aSelected && !bSelected) return -1;
-    if (!aSelected && bSelected) return 1;
-    return 0;
-  });
-});
-
 const fetchData = async () => {
   utility.loading = true;
   const session_brcode = SessionStorage.getItem("brcode");
@@ -306,7 +332,7 @@ const fetchData = async () => {
   } catch (e) {
     data.rows = data.dump = [];
   }
-
+  console.log(data.rows);
   utility.loading = false;
 };
 
@@ -525,7 +551,7 @@ onMounted(async () => {
             icon="edit"
             align="center"
             class="q-mx-xs"
-            :disable="props.row.posted != 0 && props.row.cancelled != 0"
+            :disable="props.row.posted != 0 || props.row.cancelled != 0"
             @click="confirmAction(`edit`, props.row.brcode, props.row.pcvnum)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
@@ -542,52 +568,27 @@ onMounted(async () => {
             flat
             icon="cancel"
             align="center"
+            :disable="props.row.cancelled == 1 || props.row.posted == 1"
             class="q-mx-xs"
-            :disable="props.row.posted != 0 && props.row.cancelled != 0"
             @click="confirmAction(`cancel`, props.row.brcode, props.row.pcvnum)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Cancel PCV
+              {{
+                props.row.cancelled == 1 || props.row.posted == 1
+                  ? "Cannot Cancel PCV"
+                  : "Cancel PCV"
+              }}
             </q-tooltip>
           </q-btn>
 
-          <q-btn-dropdown class="q-ml-xs" flat dense color="dark" icon="print">
-            <!-- RRF -->
-            <q-list>
-              <q-item
-                clickable
-                v-close-popup
-                :disable="
-                  (props.row.posted == 0 && props.row.rrfnum == 0) ||
-                  props.row.cancelled == 1
-                "
-                @click="
-                  confirmAction(`print-rrf`, props.row.brcode, props.row.rrfnum)
-                "
-              >
-                <q-item-section avatar>
-                  <q-avatar
-                    icon="adf_scanner"
-                    color="primary"
-                    text-color="white"
-                  />
-                </q-item-section>
-                <q-item-section>
-                  <q-item-label>{{
-                    props.row.posted == 1 ? "Print RRF" : "Temp RRF"
-                  }}</q-item-label>
-                </q-item-section>
-                <q-tooltip>
-                  {{
-                    props.row.posted != 1 && props.row.cancelled != 0
-                      ? "Cannot print unposted/cancelled RRF"
-                      : props.row.rrfnum == 0
-                      ? "No RRF number found"
-                      : "Print Termporary RRF"
-                  }}
-                </q-tooltip>
-              </q-item>
-            </q-list>
+          <q-btn-dropdown
+            class="q-ml-xs"
+            flat
+            dense
+            color="dark"
+            icon="print"
+            :disable="props.row.cancelled == 1"
+          >
             <!-- PCV -->
             <q-list>
               <q-item
@@ -610,9 +611,45 @@ onMounted(async () => {
                 </q-item-section>
                 <q-tooltip>
                   {{
-                    props.row.posted != 0 && props.row.cancelled != 0
+                    props.row.posted != 0 || props.row.cancelled != 0
                       ? "Cannot print posted/cancelled PCV"
                       : "Print PCV"
+                  }}
+                </q-tooltip>
+              </q-item>
+            </q-list>
+            <!-- RRF -->
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                :disable="
+                  (props.row.posted == 0 && props.row.rrfnum == 0) ||
+                  props.row.cancelled == 1
+                "
+                @click="
+                  confirmAction(`print-rrf`, props.row.brcode, props.row.rrfnum)
+                "
+              >
+                <q-item-section avatar>
+                  <q-avatar
+                    icon="adf_scanner"
+                    color="primary"
+                    text-color="white"
+                  />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>
+                    {{ props.row.posted == 1 ? "Print RRF" : "Temp RRF" }}
+                  </q-item-label>
+                </q-item-section>
+                <q-tooltip>
+                  {{
+                    props.row.posted != 1 && props.row.cancelled != 0
+                      ? "Cannot print unposted/cancelled RRF"
+                      : props.row.rrfnum == 0
+                      ? "No RRF number found"
+                      : "Print Termporary RRF"
                   }}
                 </q-tooltip>
               </q-item>
@@ -635,6 +672,12 @@ onMounted(async () => {
     :dialog="dialog"
     :options="options.branch"
     v-if="!is_new"
+  />
+  <SignatoriesDialog
+    v-model="sig_dialog"
+    :brcode="sig_brcode"
+    :empid="String(auth_user.EmpId)"
+    @confirm="onSignatoriesConfirmed"
   />
   <LoadingComponent :isSubmitting="utility.loading" />
 </template>

@@ -10,8 +10,10 @@ import LoadingComponent from "src/components/LoadingComponent.vue";
 import { redirect } from "./constants/route-name";
 import SelectDialog from "./components/SelectDialog.vue";
 import ChecksDialog from "./components/ChecksDialog.vue";
+import SelectCheckDialog from "./components/SelectCheckDialog.vue";
 import { useLink } from "vue-router";
 import moment from "moment";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 
 const $q = useQuasar();
 const authStore = useAuthStore();
@@ -21,15 +23,18 @@ const alNumber = ref("");
 const rrfNumber = ref("");
 const reportStore = useReportStore();
 const branches = ref([]);
+const checkDetails = ref([]);
+const today = moment().format("YYYY-MM-01");
+const endofMonthDate = moment().format("YYYY-MM-DD");
 
-const today = moment().format("YYYY-MM-DD");
 const dumpBr = ref([]);
 const brCodeError = ref(false);
 const loading = ref(true);
 const rows = ref([]);
 const filter = ref("");
+const isHOAccount = ref(false);
 const loadingForm = ref(false);
-const dateTo = ref(today);
+const dateTo = ref(endofMonthDate);
 const dateFrom = ref(today);
 const vatable = ref(false);
 let initialRows = [];
@@ -37,7 +42,9 @@ const routeTo = redirect();
 const empid = ref("");
 const is_new = ref(false);
 const is_check = ref(false);
+const is_select_check = ref(false);
 const checks = ref([]);
+const { fetchLibrary } = useLibrariesStore();
 const dialog = reactive({
   show: false,
   title: "Select Branch",
@@ -46,17 +53,35 @@ const dialog = reactive({
   selected: null,
   uid: null,
 });
+
+const selectCheckDialog = reactive({
+  show: false,
+  title: "Select Branch",
+  branch_selection: true,
+  action: null,
+  selected: null,
+  uid: null,
+});
+
 const getBranches = async () => {
   const current_user = await authStore.getSessionStorage();
+
   empid.value = current_user.EmpId;
   const response = await reportStore.getBranches(current_user.EmpId);
   // branches.value = response;
   branches.value = dumpBr.value = await authStore.fetchBranchAccess();
   return response;
 };
-
+const handleCheck = async () => {
+  is_select_check.value = true;
+  is_check.value = false;
+  selectCheckDialog.show = true;
+  dialog.show = false;
+  is_new.value = false;
+};
 const handleAction = async (type) => {
   is_new.value = true;
+  is_check.value = false;
   dialog.show = true;
 
   dialog.action = () => {
@@ -97,7 +122,6 @@ const handleAction = async (type) => {
 };
 
 const replenishRFV = async (br_details) => {
-  br_details;
   const response = await reportStore.replenishRFV(br_details.value);
 
   if (response.message) {
@@ -107,8 +131,23 @@ const replenishRFV = async (br_details) => {
     });
   } else {
     checkDialog(response, br_details.value, br_details.label);
+    loading.value = true;
+    try {
+      rows.value = await reportStore.fetchAllData(
+        empid.value,
+        brCode.value,
+        dateFrom.value,
+        dateTo.value
+      );
+      initialRows = [...rows.value];
+    } catch (err) {
+      console.error("Error reloading data:", err);
+    } finally {
+      loading.value = false;
+    }
   }
 };
+
 const addNew = (br_details) => {
   routeTo.add_page({
     branch_code: br_details.value,
@@ -168,6 +207,17 @@ const confirmAction = async (action, row) => {
         loadingForm.value = true; // start loading
 
         await reportStore.printRfv(row.rfvnum, row.brcode);
+        await reportStore.print2307(row.rfvnum, row.brcode);
+        loadingForm.value = false;
+        break;
+      case "print-rrf":
+        loadingForm.value = true; // start loading
+        console.log(row);
+        await reportStore.printRRF({
+          rrf_number: row.rrfnum,
+          branch_code: row.brcode,
+          type: "POST",
+        });
         loadingForm.value = false;
         break;
       case "replenish":
@@ -235,7 +285,32 @@ watch(
 watch(
   () => dialog.selected,
   (newVal) => {
+    if (selectCheckDialog.selected !== newVal) {
+      selectCheckDialog.selected = newVal;
+    }
     brCode.value = newVal || null;
+  }
+);
+
+watch(
+  () => selectCheckDialog.selected,
+  (newVal) => {
+    if (dialog.selected !== newVal) {
+      dialog.selected = newVal;
+    }
+    brCode.value = newVal || null;
+  }
+);
+
+watch(
+  () => brCode.value,
+  (newVal) => {
+    if (dialog.selected !== newVal) {
+      dialog.selected = newVal;
+    }
+    if (selectCheckDialog.selected !== newVal) {
+      selectCheckDialog.selected = newVal;
+    }
   }
 );
 
@@ -265,9 +340,9 @@ onMounted(async () => {
       "
     >
       <template v-slot:top>
-        <div class="row items-center justify-between full-width">
+        <div class="row items-center full-width">
           <!-- Left: New Button -->
-          <div class="row no-wrap">
+          <div v-if="!isHOAccount" class="row no-wrap items-center q-mr-md">
             <q-btn
               push
               label="New"
@@ -279,19 +354,26 @@ onMounted(async () => {
                 Add New Revolving Fund Voucher
               </q-tooltip>
             </q-btn>
-
-            <!-- Normal space using q-ml-sm -->
-            <q-btn
-              push
-              label="Replenish RFV"
-              icon="send"
-              color="primary"
-              class="q-ml-sm"
-              @click="handleAction('post')"
-            />
+            <q-btn-group push class="q-mx-sm">
+              <q-btn
+                push
+                label="Replenish RFV"
+                icon="send"
+                @click="handleAction('post')"
+              />
+              <q-btn
+                push
+                label="RFV Check"
+                icon="list_alt"
+                @click="handleCheck()"
+              />
+            </q-btn-group>
           </div>
           <!-- Right: Search + Filter -->
-          <div class="row items-center q-gutter-sm">
+          <div
+            class="row items-center q-gutter-sm no-wrap justify-end"
+            style="flex: 1"
+          >
             <!-- Search -->
             <q-input
               dense
@@ -300,6 +382,7 @@ onMounted(async () => {
               outlined
               v-model="filter"
               style="max-width: 250px"
+              class="q-mr-sm"
             >
               <template v-slot:append>
                 <q-icon name="search" />
@@ -309,27 +392,7 @@ onMounted(async () => {
             <!-- Filter Button -->
             <BaseTableFilter>
               <q-card style="min-width: 250px">
-                <!-- <q-card-actions align="right" class="q-pa-sm">
-                  <q-btn
-                    flat
-                    dense
-                    round
-                    color="red"
-                    icon="close"
-                    v-close-popup
-                  >
-                    <q-tooltip
-                      content-class="bg-grey-9 text-white"
-                      :offset="[5, 5]"
-                    >
-                      Close Filter
-                    </q-tooltip>
-                  </q-btn>
-                </q-card-actions> -->
-
-                <!-- Filter Content -->
                 <q-card-section class="q-gutter-sm">
-                  <!-- Branch Code -->
                   <q-select
                     dense
                     outlined
@@ -347,8 +410,6 @@ onMounted(async () => {
                     label="Select Branch"
                     :null-value="null"
                   />
-
-                  <!-- Date From -->
                   <q-input
                     clearable
                     dense
@@ -369,7 +430,6 @@ onMounted(async () => {
                     </template>
                   </q-input>
 
-                  <!-- Date To -->
                   <q-input
                     clearable
                     dense
@@ -396,6 +456,19 @@ onMounted(async () => {
           </div>
         </div>
       </template>
+      <template v-slot:body-cell-posted="props">
+        <q-td :props="props" class="text-center">
+          <q-chip
+            dense
+            size="12px"
+            :color="props.row.posted == 1 ? 'green' : 'grey'"
+            text-color="white"
+            class="text-uppercase q-px-sm q-py-xs"
+          >
+            {{ props.row.posted == 1 ? "Posted" : "Pending" }}
+          </q-chip>
+        </q-td>
+      </template>
 
       <template v-slot:body-cell-actions="props">
         <q-td align="left">
@@ -404,29 +477,65 @@ onMounted(async () => {
             icon="edit"
             dense
             flat
+            :disable="props.row.posted == 1"
             @click="confirmAction('edit', props.row)"
           >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+            <q-tooltip
+              v-if="props.row.posted == 0"
+              content-class="bg-grey-9 text-white"
+              :offset="[5, 5]"
+            >
               Edit RFV
             </q-tooltip>
-          </q-btn>
 
-          <q-btn
-            color="black"
-            icon="print"
-            dense
-            flat
-            @click="confirmAction('print', props.row)"
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Print RFV
+            <q-tooltip
+              v-else
+              content-class="bg-grey-9 text-white"
+              :offset="[5, 5]"
+            >
+              Editing disabled — already posted
             </q-tooltip>
           </q-btn>
+          <q-btn-dropdown class="q-ml-xs" flat dense color="dark" icon="print">
+            <q-list>
+              <q-item
+                clickable
+                v-close-popup
+                @click="confirmAction('print', props.row)"
+              >
+                <q-item-section avatar>
+                  <q-avatar icon="print" color="primary" text-color="white" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>Print RFV</q-item-label>
+                </q-item-section>
+              </q-item>
+
+              <q-item
+                clickable
+                v-if="props.row.rrfnum"
+                v-close-popup
+                @click="confirmAction('print-rrf', props.row)"
+              >
+                <q-item-section avatar>
+                  <q-avatar icon="print" color="primary" text-color="white" />
+                </q-item-section>
+                <q-item-section>
+                  <q-item-label>Print RRF</q-item-label>
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-btn-dropdown>
         </q-td>
       </template>
     </q-table>
     <LoadingComponent :isSubmitting="loadingForm" />
     <SelectDialog :dialog="dialog" :options="branches" v-if="is_new" />
     <ChecksDialog :dialog="dialog" :checks="checks" v-if="is_check" />
+    <SelectCheckDialog
+      :dialog="selectCheckDialog"
+      :options="branches"
+      v-if="is_select_check"
+    />
   </PageContainer>
 </template>

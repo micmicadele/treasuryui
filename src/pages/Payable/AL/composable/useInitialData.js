@@ -10,6 +10,7 @@ export const useInitialData = () => {
   const { getTaxPayers } = useLibraryStore();
   const user = getSessionStorage();
 
+  const employees = ref([]);
   const dialog = reactive({ show: false });
   const item = reactive({
     accounts: [],
@@ -17,9 +18,9 @@ export const useInitialData = () => {
     acctname: "",
     paidto: "",
     particulars: "",
-    gross: "",
-    debit: "",
-    credit: "",
+    gross: 0,
+    debit: 0,
+    credit: 0,
   });
   const filter = reactive({
     empid: user.EmpId,
@@ -28,17 +29,34 @@ export const useInitialData = () => {
     dateto: "",
   });
 
+  const taxes = reactive({
+    itax: "100 500-01",
+    wtax1: "200 500-03",
+    wtax2: "200 500-04",
+  });
+
   const formdata = reactive({
     empid: user.EmpId,
     jvdate: moment().format("YYYY-MM-DD"),
+    alform: [],
+    preparedby: "",
+    checkedby: "",
+    approvedby: "",
   });
-  const select = reactive({ rfvnum: "", brcode: "" });
+  const select = reactive({ brcode: "", rfvnum: "" });
+
+  const branch = ref([]);
+  const taxpayers = ref([]);
+  const particular = ref([]);
+  const rows = ref([]);
+
   const optionTaxPayers = reactive({
     label: "Paid To",
-    optionClone: [],
+    options: [],
+    optionClone: taxpayers,
     optionLabel: "label",
     optionValue: "value",
-    modal: item,
+    model: item,
     key: "paidto",
   });
 
@@ -47,14 +65,9 @@ export const useInitialData = () => {
     optionClone: [],
     optionLabel: "description",
     optionValue: "atc_code",
-    modal: item,
+    model: item,
     key: "particular",
   });
-
-  const branch = ref([]);
-  const taxpayers = ref([]);
-  const particular = ref([]);
-  const rows = ref([]);
 
   onMounted(async () => {
     const branches = await fetchBranchAccess(user.EmpId);
@@ -64,20 +77,24 @@ export const useInitialData = () => {
     taxpayers.value = payers.map((payer) => {
       const vat = payer.vat == 0 ? "NON-VATABLE" : "VATABLE";
       return {
-        value: payer.TIN,
+        value: payer.RegName + " | " + payer.TIN + " | " + vat,
         label: payer.RegName + " | " + payer.TIN + " | " + vat,
       };
     });
+
+    optionTaxPayers.options = taxpayers.value;
   });
 
   return {
     branch,
     dialog,
+    employees,
     item,
     filter,
     formdata,
     particular,
     rows,
+    taxes,
     select,
     taxpayers,
     optionTaxPayers,

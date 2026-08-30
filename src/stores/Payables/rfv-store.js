@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import { useNotify } from "src/hooks/useNotify";
 
 const storeName = "report-store";
 
@@ -13,9 +14,18 @@ export const useReportStore = defineStore(storeName, () => {
       return "";
     }
   };
+
+  const notify = useNotify();
+  const handleApiError = (error, defaultMessage = "An error occurred.") => {
+    const message = error?.response?.data?.message || error || defaultMessage;
+
+    notify.showNotify("warning", message, 100);
+    return;
+  };
+
   const getBranches = async (id) => {
     try {
-      const response = await api.get(`/user/branch-access/${id}`);
+      const response = await api.get(`/user/branch-access/${id}/treasury`);
       return response.data;
     } catch (error) {
       return [];
@@ -31,8 +41,6 @@ export const useReportStore = defineStore(storeName, () => {
   };
   const searchRFV = async (empid, rfvnum) => {
     try {
-      console.log(rfvnum);
-
       const response = await api.post(`/treasury/search/${empid}/${rfvnum}`);
       console.log(response);
 
@@ -51,8 +59,6 @@ export const useReportStore = defineStore(storeName, () => {
   };
 
   const fetchAllData = async (empid, brCode, dateFrom, dateTo) => {
-    console.log(brCode, dateFrom, dateTo);
-
     try {
       const response = await api.post(`/treasury/alldata/`, {
         brCode: brCode || null,
@@ -76,8 +82,6 @@ export const useReportStore = defineStore(storeName, () => {
 
   const newRfv = async (brCode) => {
     try {
-      console.log("brCode");
-
       const response = await api.post(`/treasury/newrfv/${brCode}`);
       return response.data;
     } catch (error) {
@@ -99,7 +103,28 @@ export const useReportStore = defineStore(storeName, () => {
 
       const blob = new Blob([data], { type: "application/pdf" });
       const url = window.URL.createObjectURL(blob);
-      window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
+      window.open(url, "_blank_rfv", "width=1250,height=500,top=100,left=150");
+    } catch (error) {
+      console.error("Print error:", error);
+    }
+  };
+
+  const print2307 = async (rfvNum, brCode) => {
+    try {
+      const { data } = await api.post(
+        `/treasury/2307-print`,
+        { rfvnum: rfvNum, brcode: brCode },
+        {
+          responseType: "blob",
+          headers: {
+            Accept: "application/pdf",
+          },
+        }
+      );
+
+      const blob = new Blob([data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, "_blank_2307", "width=1250,height=500,top=100,left=150");
     } catch (error) {
       console.error("Print error:", error);
     }
@@ -125,8 +150,6 @@ export const useReportStore = defineStore(storeName, () => {
     }
   };
   const getBankDetails = async (brCode) => {
-    console.log(brCode);
-
     try {
       const response = await api.post(`/treasury/getBankDetails/${brCode}`);
       return response.data;
@@ -144,15 +167,13 @@ export const useReportStore = defineStore(storeName, () => {
   };
   const getCheckNumber = async (bankName, brcode) => {
     try {
-      console.log(bankName);
-
       const response = await api.post(`/treasury/getCheckNumber`, {
         bankName: bankName,
         brCode: brcode,
       });
       return response.data;
     } catch (error) {
-      console.log(error);
+      return respo.data;
     }
   };
   const getAccountDetials = async () => {
@@ -200,8 +221,112 @@ export const useReportStore = defineStore(storeName, () => {
       console.log(error);
     }
   };
+
+  const handleRFV = async (formData) => {
+    try {
+      const { data } = await api.post(`/treasury/handleRFV`, formData);
+
+      if (Array.isArray(data) && data.length > 0) {
+        const rrf = data[0];
+
+        const rrfData = {
+          branch_code: formData.brcode,
+          type: formData.type,
+          rrf_number: rrf.rrfNum,
+          ...(formData.type === "VIEW" && { refno: rrf.refno }),
+        };
+
+        const pdfResponse = await api.post(`/treasury/printrrf`, rrfData, {
+          responseType: "blob",
+          headers: { Accept: "application/pdf" },
+        });
+
+        const blob = new Blob([pdfResponse.data], {
+          type: "application/pdf",
+        });
+        const url = window.URL.createObjectURL(blob);
+
+        window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
+      }
+
+      return data;
+    } catch (error) {
+      handleApiError(error, formData.type, formData.type);
+    }
+  };
+
+  const printRRF = async (formData) => {
+    const pdfResponse = await api.post(`/treasury/printrrf`, formData, {
+      responseType: "blob",
+      headers: { Accept: "application/pdf" },
+    });
+
+    const blob = new Blob([pdfResponse.data], {
+      type: "application/pdf",
+    });
+    const url = window.URL.createObjectURL(blob);
+
+    window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
+  };
+
+  const cancelCheck = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/cancelCheck`, formData);
+
+      return response;
+    } catch (error) {
+      handleApiError(error);
+    }
+  };
+
+  const printCheck = async (formData) => {
+    try {
+      const { data } = await api.post(`/treasury/printCheck`, formData, {
+        responseType: "blob",
+        headers: {
+          Accept: "application/pdf",
+        },
+      });
+      const blob = new Blob([data], { type: "application/pdf" });
+      const url = window.URL.createObjectURL(blob);
+      window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
+    } catch (error) {
+      handleApiError(error);
+    }
+  };
+
+  const releaseCheck = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/releaseCheck`, formData);
+
+      if (response.data.message && response.status === 200) {
+        await printCheck(formData);
+      }
+
+      return response;
+    } catch (error) {
+      // handleApiError(error);
+    }
+  };
+  const getCheckOptions = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/CheckOptions`, formData);
+      return response.data;
+    } catch (error) {
+      handleApiError(error);
+    }
+  };
+  const newCheck = async (formData) => {
+    try {
+      const response = await api.post(`/treasury/newCheck`, formData);
+      return response.data;
+    } catch (error) {
+      handleApiError(error);
+    }
+  };
   return {
     searchRFV,
+    print2307,
     getAccountDetials,
     getBranches,
     newRfv,
@@ -218,5 +343,12 @@ export const useReportStore = defineStore(storeName, () => {
     latestRfvNum,
     replenishRFV,
     fetchAccount,
+    handleRFV,
+    cancelCheck,
+    printCheck,
+    releaseCheck,
+    newCheck,
+    getCheckOptions,
+    printRRF,
   };
 });

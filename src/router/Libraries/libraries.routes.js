@@ -9,9 +9,9 @@ export const libraries = {
         role: "treasury",
         groupName: "Library",
         show: true,
-        linkLabel: "Bank Names",
+        linkLabel: "Banks",
         icon: "library_books",
-        title: "Bank Names",
+        title: "Banks",
         NavCode: "001-01",
       },
       component: () => import("pages/Libraries/BankList/ListPage.vue"),
@@ -84,6 +84,25 @@ export const libraries = {
       },
       component: () => import("pages/Libraries/Bank/AccountEdit.vue"),
     },
+
+    {
+      path: "approvers",
+      name: "treasury-route-approvers",
+
+      meta: {
+        role: "treasury",
+        groupName: "Library",
+        show: true,
+        linkLabel: "Approver Profiling",
+        icon: "library_books",
+        title: "Approver Profiling",
+        NavCode: "004-02",
+      },
+
+      component: () =>
+        import("src/pages/Libraries/Approvers/ApproversPage.vue"),
+    },
+
     //or
     {
       path: "or-series",

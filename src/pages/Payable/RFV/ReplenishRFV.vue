@@ -15,6 +15,7 @@ const reportStore = useReportStore();
 const $q = useQuasar();
 const { dashboard_page } = redirect();
 const route = useRoute();
+const routeTo = redirect();
 const loading = ref(false);
 const rfvs = ref([]);
 const selected = ref([]);
@@ -30,7 +31,7 @@ const allEmployees = ref([]);
 const checkedby = ref("");
 const preparedby = ref("");
 const notedby = ref("");
-
+const brcode = ref("");
 const checkedbypos = ref("");
 const preparedbypos = ref("");
 const notedbypos = ref("");
@@ -46,7 +47,7 @@ const fetchDetails = async () => {
   loading.value = true;
 
   try {
-    const response = await reportStore.replenishRFV(route.params.brcode);
+    const response = await reportStore.replenishRFV(brcode.value);
 
     if (response) {
       rfvs.value = response.rfv;
@@ -62,9 +63,8 @@ const getSignatories = async () => {
   try {
     Employee.value = await getEmployees();
     allEmployees.value = Employee.value;
-    const brcode = route.params.brcode || "";
 
-    const signatories = await reportStore.getSignatories(brcode);
+    const signatories = await reportStore.getSignatories(brcode.value);
     checkedby.value = signatories.data.checkedby || "";
     preparedby.value = signatories.data.preparedby || "";
     notedby.value = signatories.data.approvedby || "";
@@ -80,7 +80,82 @@ const getSignatories = async () => {
     });
   }
 };
+const handleRFVRequest = async (actionType) => {
+  loading.value = true;
+  try {
+    const formData = {
+      type: actionType,
+      brcode: brcode.value,
 
+      description: accounts.value.description,
+      total: accounts.value.total,
+      paidTo: accounts.value.paidTo,
+      preparedby: preparedby.value,
+      preparedpos: preparedbypos.value,
+      checkedby: checkedby.value,
+      checkedpos: checkedbypos.value,
+      notedby: notedby.value,
+      notedpos: notedbypos.value,
+      details: accountDetails.value,
+      selectedRFV: selected.value,
+    };
+
+    const response = await reportStore.handleRFV(formData);
+    if (response.status === 200) {
+      $q.notify({
+        type: "positive",
+        message: response.data.message,
+      });
+    }
+  } catch (error) {
+  } finally {
+    loading.value = false;
+  }
+};
+
+const editData = async () => {
+  loading.value = true;
+
+  const editDetails = { ...props.row, brcode: brcode.value };
+
+  routeTo.edit_page(editDetails);
+  loading.value = false;
+};
+
+const confirmAction = async (action, props) => {
+  if (
+    // accounts.value &&
+    // accountDetails.value?.length === 0 &&
+    selected.value.length === 0 &&
+    action != "EDIT"
+  ) {
+    $q.notify({ message: "Please select rfv ", type: "negative" });
+    return;
+  } else {
+    $q.dialog({
+      title: "Confirm Action",
+      message: `Are you sure you want to ${action} this RFV?`,
+      cancel: true,
+      persistent: true,
+      ok: {
+        push: true,
+        label: "Yes",
+        color: "green",
+      },
+    }).onOk(async () => {
+      switch (action) {
+        case "POST":
+          handleRFVRequest("POST");
+          break;
+        case "EDIT":
+          editData();
+        case "VIEW":
+          handleRFVRequest("VIEW");
+          break;
+      }
+    });
+  }
+};
 // Filtering for search
 const filteredRfvs = computed(() => {
   if (!filterAvailable.value) return rfvs.value;
@@ -127,31 +202,49 @@ const filteredSelected = computed(() => {
 });
 
 // Move functions
-const moveAllToSelected = () => {
-  selected.value.push(
-    ...rfvs.value.filter((rfv) => !selected.value.includes(rfv))
+const moveSelected = () => {
+  selected.value.push(...selectedRfvs.value);
+
+  rfvs.value = rfvs.value.filter(
+    (item) => !selectedRfvs.value.some((sel) => sel.rfvnum === item.rfvnum)
   );
-  rfvs.value = [];
+
+  selectedRfvs.value = [];
 };
 
-const moveAllBack = () => {
-  rfvs.value.push(...selected.value.filter((rfv) => !rfvs.value.includes(rfv)));
-  selected.value.length = 0;
+const moveSelectedBack = () => {
+  rfvs.value.push(...selectedBack.value);
+
+  selected.value = selected.value.filter(
+    (item) => !selectedBack.value.some((sel) => sel.rfvnum === item.rfvnum)
+  );
+
+  selectedBack.value = [];
 };
-const onRowClick = (evt, row) => {
+const onRowClick = (evt, row, index) => {
   fetchAccounts(row);
 };
+const onSelectionChange = (selectedRows) => {
+  if (selectedRows.length) {
+    const latestRow = selectedRows[selectedRows.length - 1];
+    fetchAccounts(latestRow);
+  } else {
+    accounts.value.rfvNum = "";
+    accounts.value.description = "";
+    accounts.value.total = "";
+    accounts.value.paidTo = "";
+    accountDetails.value = [];
+  }
+};
+
 const fetchAccounts = async (row) => {
-  const brcode = route.params.brcode;
   const payload = {
     ...row,
-    brcode,
+    brcode: brcode.value,
   };
   const response = await reportStore.fetchAccount(payload);
 
   if (response) {
-    console.log(response);
-
     accounts.value.rfvNum = response.rfvnum || "";
     accounts.value.total = Number(response.total || 0).toFixed(2);
     accounts.value.paidTo = response.paidto || "";
@@ -160,6 +253,7 @@ const fetchAccounts = async (row) => {
   }
 };
 onMounted(() => {
+  brcode.value = route.params.brcode;
   fetchDetails();
   getSignatories();
 });
@@ -183,7 +277,7 @@ onMounted(() => {
     </div>
 
     <CardContainer>
-      <div style="display: flex; gap: 16px; height: 400px">
+      <div style="display: flex; gap: 16px; height: 400px; overflow-x: auto">
         <!-- Left Table -->
         <div
           style="
@@ -192,67 +286,117 @@ onMounted(() => {
             flex-direction: column;
             border: 1px solid #e0e0e0;
             border-radius: 4px;
-            overflow-y: auto;
           "
         >
           <!-- Sticky Title -->
           <div
-            class="text-center text-weight-bold q-pa-sm bg-grey-3"
-            style="position: sticky; top: 0; z-index: 10"
+            class="q-pa-sm bg-grey-3"
+            style="
+              position: sticky;
+              top: 0;
+              z-index: 10;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 8px;
+            "
           >
-            TO BE REPLENISHED
+            <q-input
+              dense
+              outlined
+              debounce="300"
+              v-model="filterAvailable"
+              placeholder="Search"
+              clearable
+              style="width: 150px"
+            >
+              <template v-slot:append>
+                <q-icon name="search" />
+              </template>
+            </q-input>
+
+            <div
+              class="text-center text-weight-bold q-pa-sm bg-grey-3"
+              style="position: sticky; top: 0; z-index: 10"
+            >
+              TO BE REPLENISHED
+            </div>
+            <q-btn
+              icon="arrow_forward"
+              color="primary"
+              :disable="selectedRfvs.length === 0"
+              @click="moveSelected"
+              dense
+            >
+              <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+                Move All to Selected
+              </q-tooltip>
+            </q-btn>
           </div>
+          <!-- Scrollable Table -->
+          <div style="flex: 1; overflow-y: auto">
+            <q-table
+              :rows="filteredRfvs"
+              :columns="replenishCol"
+              row-key="rfvnum"
+              flat
+              bordered
+              square
+              hide-bottom
+              v-model:selected="selectedRfvs"
+              selection="multiple"
+              no-data-label="No RFVs found"
+              :pagination="{ rowsPerPage: 0 }"
+              @update:selected="onSelectionChange"
+              class="q-mb-md"
+              virtual-scroll
+            >
+              <template v-slot:body-cell-actions="props">
+                <q-td>
+                  <div class="flex items-center gap-1">
+                    <!-- Edit Button -->
+                    <q-btn
+                      color="black"
+                      icon="edit"
+                      dense
+                      flat
+                      @click="confirmAction('EDIT', props)"
+                    >
+                      <q-tooltip
+                        content-class="bg-grey-9 text-white"
+                        :offset="[5, 5]"
+                      >
+                        Add check to RFV
+                      </q-tooltip>
+                    </q-btn>
 
-          <q-table
-            :rows="filteredRfvs"
-            :columns="replenishCol"
-            row-key="rfvnum"
-            flat
-            bordered
-            square
-            hide-bottom
-            v-model:selected="selectedRfvs"
-            no-data-label="No RFVs found"
-            :pagination="{ rowsPerPage: 0 }"
-            @row-click="onRowClick"
-            class="q-mb-md"
-            virtual-scroll
-          >
-            <template v-slot:top>
-              <div
-                class="row items-center justify-between q-pa-sm"
-                style="width: 100%"
-              >
-                <q-input
-                  dense
-                  outlined
-                  debounce="300"
-                  v-model="filterAvailable"
-                  placeholder="Search"
-                  clearable
-                  style="width: 150px"
-                >
-                  <template v-slot:append>
-                    <q-icon name="search" />
-                  </template>
-                </q-input>
-
-                <q-btn
-                  icon="arrow_forward"
-                  color="primary"
-                  :disable="rfvs.length === 0"
-                  @click="moveAllToSelected"
-                >
-                  <q-tooltip
-                    content-class="bg-grey-9 text-white"
-                    :offset="[5, 5]"
-                  >
-                    Move All to Selected
-                  </q-tooltip>
-                </q-btn>
-              </div>
-            </template>
-          </q-table>
+                    <!-- Yellow Info Icon (only if missing chknumber) -->
+                    <q-icon
+                      v-if="!props.row.chknumber"
+                      name="warning"
+                      color="yellow"
+                      size="sm"
+                      class="cursor-pointer"
+                    >
+                      <q-tooltip
+                        content-class="bg-yellow-8 text-black"
+                        :offset="[5, 5]"
+                      >
+                        RFV does not have a check. Edit this RFV first before
+                        posting.
+                      </q-tooltip>
+                    </q-icon>
+                  </div>
+                </q-td>
+              </template>
+              <template v-slot:top>
+                <div
+                  class="row items-center justify-between q-pa-sm"
+                  style="width: 100%"
+                ></div>
+              </template>
+            </q-table>
+          </div>
         </div>
 
         <!-- Right Table -->
@@ -263,64 +407,122 @@ onMounted(() => {
             flex-direction: column;
             border: 1px solid #e0e0e0;
             border-radius: 4px;
-            overflow-y: auto;
           "
         >
           <!-- Sticky Title -->
           <div
-            class="text-center text-weight-bold q-pa-sm bg-grey-3"
-            style="position: sticky; top: 0; z-index: 10"
+            class="q-pa-sm bg-grey-3"
+            style="
+              position: sticky;
+              top: 0;
+              z-index: 10;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 8px;
+            "
           >
-            SELECTED
+            <q-btn
+              icon="arrow_back"
+              color="primary"
+              :disable="selectedBack.length === 0"
+              @click="moveSelectedBack"
+              dense
+            >
+              <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+                Move All Back
+              </q-tooltip>
+            </q-btn>
+            <!-- Title -->
+            <div
+              class="text-center text-weight-bold q-pa-sm bg-grey-3"
+              style="position: sticky; top: 0; z-index: 10"
+            >
+              SELECTED
+            </div>
+
+            <!-- Move Back Button -->
+
+            <!-- Search Input -->
+            <q-input
+              dense
+              outlined
+              debounce="300"
+              v-model="filterSelected"
+              placeholder="Search"
+              clearable
+              style="width: 150px"
+            >
+              <template v-slot:append>
+                <q-icon name="search" />
+              </template>
+            </q-input>
           </div>
 
-          <q-table
-            :rows="filteredSelected"
-            :columns="replenishCol"
-            row-key="rfvnum"
-            flat
-            bordered
-            square
-            hide-bottom
-            v-model:selected="selectedBack"
-            no-data-label="No RFVs selected"
-            :pagination="{ rowsPerPage: 0 }"
-          >
-            <template v-slot:top>
-              <div
-                class="row items-center justify-between q-pa-sm"
-                style="width: 100%"
-              >
-                <q-btn
-                  icon="arrow_back"
-                  color="primary"
-                  :disable="selected.length === 0"
-                  @click="moveAllBack"
-                >
-                  <q-tooltip
-                    content-class="bg-grey-9 text-white"
-                    :offset="[5, 5]"
-                  >
-                    Move All Back
-                  </q-tooltip>
-                </q-btn>
+          <!-- Scrollable Table -->
+          <div style="flex: 1; overflow-y: auto">
+            <q-table
+              :rows="filteredSelected"
+              :columns="replenishCol"
+              row-key="rfvnum"
+              flat
+              bordered
+              square
+              hide-bottom
+              v-model:selected="selectedBack"
+              selection="multiple"
+              no-data-label="No RFVs selected"
+              :pagination="{ rowsPerPage: 0 }"
+              @row-click="onRowClick"
+              @update:selected="onSelectionChange"
+            >
+              <template v-slot:body-cell-actions="props">
+                <q-td>
+                  <div class="flex items-center gap-1">
+                    <!-- Edit Button -->
+                    <q-btn
+                      color="black"
+                      icon="edit"
+                      dense
+                      flat
+                      @click="confirmAction('EDIT', props)"
+                    >
+                      <q-tooltip
+                        content-class="bg-grey-9 text-white"
+                        :offset="[5, 5]"
+                      >
+                        Add check to RFV
+                      </q-tooltip>
+                    </q-btn>
 
-                <q-input
-                  dense
-                  outlined
-                  debounce="300"
-                  v-model="filterSelected"
-                  placeholder="Search"
-                  clearable
-                  style="width: 150px"
-                >
-                  <template v-slot:append>
-                    <q-icon name="search" />
-                  </template>
-                </q-input>
-              </div>
-            </template>
-          </q-table>
+                    <!-- Yellow Info Icon (only if missing chknumber) -->
+                    <q-icon
+                      v-if="!props.row.chknumber"
+                      name="warning"
+                      color="yellow"
+                      size="sm"
+                      class="cursor-pointer"
+                    >
+                      <q-tooltip
+                        content-class="bg-yellow-8 text-black"
+                        :offset="[5, 5]"
+                      >
+                        RFV does not have a check. Edit this RFV first before
+                        posting.
+                      </q-tooltip>
+                    </q-icon>
+                  </div>
+                </q-td>
+              </template>
+
+              <template v-slot:top>
+                <div
+                  class="row items-center justify-between q-pa-sm"
+                  style="width: 100%"
+                ></div>
+              </template>
+            </q-table>
+          </div>
         </div>
       </div>
     </CardContainer>
@@ -377,13 +579,13 @@ onMounted(() => {
       >
       </q-table>
       <div class="row justify-end q-gutter-sm q-mt-md">
-        <q-btn color="primary" label="VIEW">
+        <q-btn color="primary" label="VIEW" @click="confirmAction('VIEW')">
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             View
           </q-tooltip>
         </q-btn>
 
-        <q-btn color="primary" label="POST">
+        <q-btn color="primary" label="POST" @click="confirmAction('POST')">
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
             Post
           </q-tooltip>
@@ -402,15 +604,17 @@ onMounted(() => {
           :options="Employee"
           option-label="wname"
           option-value="wname"
+          emit-value
           v-model="preparedby"
           @filter="filterEmpFn"
           :hint="preparedbypos"
           @update:model-value="
             (val) => {
-              if (val === '' || val === null || val === undefined) {
+              if (!val) {
                 preparedbypos = '';
               } else {
-                preparedbypos = val.Positn ?? '';
+                const emp = Employee.find((e) => e.wname === val);
+                preparedbypos = emp?.Positn ?? '';
               }
             }
           "
@@ -428,12 +632,14 @@ onMounted(() => {
           use-input
           hide-selected
           fill-input
+          emit-value
           @update:model-value="
             (val) => {
-              if (val === '' || val === null || val === undefined) {
+              if (!val) {
                 checkedbypos = '';
               } else {
-                checkedbypos = val.Positn ?? '';
+                const emp = Employee.find((e) => e.wname === val);
+                checkedbypos = emp?.Positn ?? '';
               }
             }
           "
@@ -449,14 +655,16 @@ onMounted(() => {
           @filter="filterEmpFn"
           outlined
           use-input
+          emit-value
           hide-selected
           fill-input
           @update:model-value="
             (val) => {
-              if (val === '' || val === null || val === undefined) {
+              if (!val) {
                 notedbypos = '';
               } else {
-                notedbypos = val.Positn ?? '';
+                const emp = Employee.find((e) => e.wname === val);
+                notedbypos = emp?.Positn ?? '';
               }
             }
           "

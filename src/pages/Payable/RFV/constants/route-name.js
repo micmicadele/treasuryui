@@ -3,19 +3,23 @@ import { useRouter } from "vue-router";
 export const redirect = () => {
   const router = useRouter();
 
-  const add_page = (query = {}) => {
+  const add_page = (data = {}) => {
     return router.push({
       name: "treasury-route-revolving-fund-voucher-add",
-      params: { query },
+      params: {
+        brcode: data.branch_code,
+        brname: data.branch_location || "",
+      },
     });
   };
+
   const dashboard_page = () => {
     return router.push({ name: "treasury-route-rfv" });
   };
   const edit_page = (row) => {
     return router.push({
       name: "treasury-route-revolving-fund-voucher-edit",
-      query: { rfvnum: row.rfvnum, rfvdate: row.rfvdate, brcode: row.brcode },
+      params: { rfvnum: row.rfvnum, rfvdate: row.rfvdate, brcode: row.brcode },
     });
   };
   const replenish = (brcode) => {

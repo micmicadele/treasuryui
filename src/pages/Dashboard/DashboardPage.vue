@@ -14,6 +14,7 @@ import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import InputForm from "src/components/QForms/InputForm.vue";
 import { loadingScreen } from "src/hooks/loadingFn";
 import { formatData } from "src/hooks/DataFormatter";
+import { useNotify } from "src/hooks/useNotify";
 
 const rows = ref([]);
 const checkRows = ref([]);
@@ -32,6 +33,7 @@ const disbursementFilter = ref("");
 const depositStore = useDepositStore();
 const checkStore = useCheckStore();
 const bankStore = useBankProfilingStore();
+const { pageLoading } = useNotify();
 const totalDisbursement = ref(0);
 
 const selectedBank = ref("");
@@ -294,6 +296,15 @@ const fundsColumns = [
 
 const fundTransitColumns = [
   ...disbursementColumn,
+
+  {
+    name: "acctcode",
+    required: true,
+    label: "Account Code",
+    align: "left",
+    field: "acctcode",
+  },
+
   {
     name: "toacctname",
     required: true,
@@ -435,6 +446,7 @@ const getReports = async () => {
 };
 
 onMounted(async () => {
+  pageLoading(true, "Loading Dashboard...");
   branches.value = await getBranch();
   optionBranch.options = branches.value;
   optionBranch.optionClone = branches;
@@ -448,6 +460,7 @@ onMounted(async () => {
 
   rows.value = await getReports();
   loading.value = false;
+  pageLoading(false);
 });
 
 // Function to update the amount of a specific data
@@ -1377,6 +1390,7 @@ const transferFundsData = reactive({
     <DialogForm :dialogData="confirmationData1" />
   </PageWrapper>
 </template>
+
 <style lang="sass">
 .my-sticky-header-column-table
   /* height or max-height is important */

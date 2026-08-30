@@ -9,6 +9,8 @@ import { useBankProfilingStore } from "src/stores/bank-store/bank-store";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
 import { useDepositStore } from "src/stores/deposit-store/deposit-store";
+import FileUploader from "./components/FileUploader.vue";
+import { redirect } from "./constants/branch-deposit-routes";
 
 const props = defineProps({
   deposit: Object,
@@ -27,6 +29,8 @@ const loading = ref(false);
 const branches = ref([]);
 const banks = ref([]);
 const banksCopy = ref([]);
+const { getParams } = redirect();
+const isEdit = getParams() ? true : false;
 
 const getBranch = async () => {
   return await bankStore.getBranch();
@@ -42,7 +46,7 @@ const confirmationData = reactive({
 const optionAccounts = reactive({
   label: "Account Code",
   options: [],
-  optionClone: "",
+  optionClone: [],
   optionLabel: "acctcode",
   optionValue: "acctcode",
   key: "acctcode",
@@ -76,10 +80,10 @@ onMounted(async () => {
   optionBranch.optionClone = branches;
 
   banks.value = await bankStore.getBankAccounts();
-  console.log(banks);
-  banksCopy.value = banks.value;
-  optionBanks.options = banks.value;
-  optionBanks.optionClone = banks;
+
+  banksCopy.value = banks.value?.banks;
+  optionBanks.options = banks.value?.banks;
+  optionBanks.optionClone = banks.value?.banks;
 
   accounts.value = await bankStore.getAccounts(current_user.brcode);
   optionAccounts.options = accounts.value;
@@ -93,7 +97,7 @@ onMounted(async () => {
     if (selectedBranch) {
       optionBranch.options = selectedBranch;
       optionBranch.optionClone = selectedBranch;
-      deposit.value.acctcode = console.log(selectedBranch);
+      deposit.value.acctcode = selectedBranch;
       deposit.value.branch = selectedBranch[0].BrLoc;
     }
   } else {
@@ -132,6 +136,7 @@ const handleBranchOnChange = (data) => {
         icon="location_on"
         :single="false"
         :loading="loading"
+        :readonly="isEdit"
       />
 
       <!-- <SelectFilter
@@ -150,6 +155,7 @@ const handleBranchOnChange = (data) => {
         icon="account_balance"
         :single="false"
         :loading="loading"
+        :readonly="isEdit"
       />
 
       <InputForm
@@ -159,7 +165,7 @@ const handleBranchOnChange = (data) => {
         id="bankbranch"
         :required="true"
         icon="location_on"
-        :readonly="true"
+        :readonly="isEdit"
       />
 
       <InputForm
@@ -169,7 +175,7 @@ const handleBranchOnChange = (data) => {
         id="acctnumber"
         :required="true"
         icon="account_balance"
-        :readonly="true"
+        :readonly="isEdit"
       />
 
       <InputForm
@@ -185,6 +191,7 @@ const handleBranchOnChange = (data) => {
         :model="deposit"
         id="collectiondate"
         label="Collection Date"
+        :readonly="isEdit"
       />
 
       <DatePicker
@@ -192,6 +199,7 @@ const handleBranchOnChange = (data) => {
         :model="deposit"
         id="depositdate"
         label="Deposit Date"
+        :readonly="isEdit"
       />
 
       <InputForm
@@ -202,6 +210,11 @@ const handleBranchOnChange = (data) => {
         icon="description"
       />
     </div>
+
+    <div class="col-xs-12 q-pt-md">
+      <FileUploader :deposit="deposit" />
+    </div>
+
     <div class="q-pt-md" align="right">
       <q-btn
         color="accent"

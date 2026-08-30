@@ -13,7 +13,7 @@ export const transaction = {
         linkLabel: "Branch Deposits",
         icon: "post_add",
         title: "Branch Deposits List",
-        NavCode: "005-01",
+        NavCode: "003-01",
       },
       component: () =>
         import("pages/Transactions/BranchDeposit/DepositPage.vue"),
@@ -26,7 +26,7 @@ export const transaction = {
         show: false,
         title: "Add Deposit",
         role: "treasury",
-        NavCode: "005-01",
+        NavCode: "003-01",
       },
       component: () =>
         import("pages/Transactions/BranchDeposit/DepositAdd.vue"),
@@ -39,7 +39,7 @@ export const transaction = {
         show: false,
         title: "Edit Deposit",
         role: "treasury",
-        NavCode: "005-01",
+        NavCode: "003-01",
       },
       component: () =>
         import("pages/Transactions/BranchDeposit/DepositEdit.vue"),

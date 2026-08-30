@@ -1,13 +1,11 @@
 <script setup>
-import { onMounted, ref, reactive, toRefs, watch, computed } from "vue";
-
 import SelectFilter from "./components/SelectFilter.vue";
-import InputForm from "src/components/QForms/InputForm.vue";
 import DialogForm from "src/components/QForms/DialogForm.vue";
 import CardContainer from "src/components/CardContainer.vue";
-import DatePicker from "src/components/QForms/DatePicker.vue";
 import TaxPayersDialog from "./components/TaxPayersDialog.vue";
 import FilterTaxPayer from "./components/FilterTaxPayer.vue";
+import SignatoryFilter from "./components/SignatoryFilter.vue";
+import { onMounted, ref, reactive, toRefs, watch, computed } from "vue";
 import { ptype } from "./constants/options";
 import { acct_columns, pcv_columns } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
@@ -15,12 +13,9 @@ import { tempval } from "./constants/intialval";
 import { redirect } from "./constants/route-names";
 import { usePCVStore } from "src/stores/Payables/pcv-store";
 import { useNotify } from "src/hooks/useNotify";
-import { formatData } from "src/hooks/DataFormatter";
-import SignatoryFilter from "./components/SignatoryFilter.vue";
 
 const temp_acctcodes = ref([]);
 const disable_atccodes = ref(true);
-const { ParseCurrency } = formatData();
 const notify = useNotify();
 const company = ref("");
 const temp_val = reactive({ ...tempval });
@@ -29,11 +24,8 @@ const brcode = get_params().brcode;
 const libStore = useLibraryStore();
 const pcvStore = usePCVStore();
 const emps = ref([]);
-const rows = ref([]);
 const acctcodes = ref([]);
-const ho_accounts = ref([]);
 const loading = ref(false);
-const taxpayers = ref([]);
 const branches = ref([]);
 const dump_emps = ref([]);
 const focus_gross_field = ref(false);
@@ -153,7 +145,8 @@ const handleAddEntry = () => {
   if (
     company.value == "CREMATORY" ||
     company.value == "KIA" ||
-    company.value == "VENTURES"
+    company.value == "VENTURES" ||
+    company.value == "GARDEN PAWS"
   ) {
     ITAX = "100 500-04";
     WTPC = "200 400-03";
@@ -204,9 +197,21 @@ const handleAddEntry = () => {
     return;
   }
 
-  if (data.value.pcvbody.some((item) => item.acct_code == temp_val.acctcode)) {
+  if (
+    data.value.pcvbody.some(
+      (item) =>
+        item.acct_code == temp_val.acctcode &&
+        item.paid_to == temp_val.paidto &&
+        temp_val.taxdesc == item.taxdesc
+    )
+  ) {
     notify.showNotify("warning", "Account already exist!");
     return;
+  }
+
+  if (temp_val.acctcode.trim() == "100 100-01-01") {
+    console.log(temp_val.debit + temp_val.credit);
+    data.value.pcvamount = temp_val.debit + temp_val.credit;
   }
 
   data.value.pcvbody.push({
@@ -214,14 +219,8 @@ const handleAddEntry = () => {
     acct_name: temp_val.acctname,
     paid_to: temp_val.paidto ?? "",
     paid_tin: temp_val.paidtin ?? "",
-    purchase_type:
-      temp_val.acctcode == WTPC || temp_val.acctcode == WTPE
-        ? temp_val.purchase_type.value
-        : "",
-    taxdesc:
-      temp_val.acctcode == WTPC || temp_val.acctcode == WTPE
-        ? temp_val.taxdesc.atc_code
-        : "",
+    purchase_type: temp_val.purchase_type.value ?? "",
+    taxdesc: temp_val.taxdesc,
     gross: temp_val.gross,
     debit: temp_val.debit,
     credit: temp_val.credit,
@@ -243,6 +242,8 @@ const handleAutoTax = async (val) => {
   let WTPC = "200 500-03";
   let WTPE = "200 500-04";
 
+  var gross = parseFloat(val);
+
   if (
     company.value == "CREMATORY" ||
     company.value == "KIA" ||
@@ -256,14 +257,9 @@ const handleAutoTax = async (val) => {
     WTPE = "200 400-04";
   }
 
-  if (temp_val.acctcode == WTPC || temp_val.acctcode == WTPE) {
+  if (temp_val.acctcode.trim() == WTPC || temp_val.acctcode.trim() == WTPE) {
     if (!isNaN(val)) {
-      var gross = parseFloat(val);
-
-      const res = await pcvStore.getRate(
-        temp_val.taxdesc.atc_code,
-        temp_val.paidtin
-      );
+      const res = await pcvStore.getRate(temp_val.taxdesc, temp_val.paidtin);
 
       if (!res) {
         focus_gross_field.value = true;
@@ -282,17 +278,20 @@ const handleAutoTax = async (val) => {
     }
   }
 
-  if (temp_val.acctcode == ITAX) {
+  if (temp_val.acctcode.trim() == ITAX.trim()) {
     if (!isNaN(gross)) {
-      temp_val.debit = (gross - gross / 1.12).toFixed(2);
+      let tax = gross / 1.12;
+      temp_val.debit = (gross - tax).toFixed(2);
     }
   }
 };
 
-const handleDeleteEntry = (acct_code) => {
+const handleDeleteEntry = (acct_code, paid_to) => {
   const index = data.value.pcvbody.findIndex(
-    (item) => item.acct_code == acct_code
+    (item) => item.acct_code == acct_code && item.paid_to == paid_to
   );
+
+  console.log(index, acct_code, paid_to);
   if (index > -1) {
     data.value.pcvbody.splice(index, 1);
   }
@@ -336,7 +335,8 @@ const handleAcctCodeBlur = () => {
   if (
     company.value == "KIA" ||
     company.value == "VENTURES" ||
-    company.value == "CREMATORY"
+    company.value == "CREMATORY" ||
+    company.value == "GARDEN PAWS"
   ) {
     temp_val.vpcode = "200 200";
     temp_val.ITAX = "100 500-04";
@@ -361,20 +361,9 @@ const handlePaidToOnBlur = async () => {
     temp_val.paidto = paid_details[0];
     temp_val.paidtin = paid_details[1];
     const padded = paid_details[1].toString().padStart(13, "0");
+    temp_val.paidtin = padded;
     atc_codes.value = await pcvStore.getATC(padded);
     disable_atccodes.value = false;
-  }
-};
-
-const handleTaxCodeOnBlur = () => {
-  if (
-    data.value.acctcode == temp_val.WTPC ||
-    data.value.acctcode == temp_val.WTPE
-  ) {
-    if (data.value.paidto == "") {
-      notify.showNotify("warning", "Please select a Supplier!");
-      data.value.taxcode = "";
-    }
   }
 };
 
@@ -403,24 +392,19 @@ const handleTaxList = () => {
 
 // get account codes, per branch
 const getAccountCodes = async () => {
-  ho_accounts.value = await libStore.getCOA();
   branches.value = await libStore.getBranches();
 
   const branch_details = branches.value.find((item) => item.BrCode == brcode);
-  company.value = branch_details.Company;
-  data.value.branch = branch_details.BrLoc;
-  data.value.brcode = brcode;
+  company.value = branch_details.Company ?? "";
+  data.value.branch = branch_details.BrLoc ?? "";
+  data.value.brcode = brcode ?? "";
 
   if (company.value != "EGMPC") {
     temp_acctcodes.value = await pcvStore.getOtherCOA(branch_details.BrCode);
     acctcodes.value = temp_acctcodes.value ?? [];
   } else if (company.value == "EGMPC") {
-    temp_acctcodes.value = ho_accounts.value.filter((item) => item.status == 1);
-    acctcodes.value = temp_acctcodes.value ?? [];
-  } else {
-    notify.showNotify("warning", "Company not found!");
-    temp_acctcodes.value = [];
-    acctcodes.value = [];
+    temp_acctcodes.value = await pcvStore.getHOCOA();
+    acctcodes.value = temp_acctcodes.value;
   }
 };
 
@@ -506,7 +490,7 @@ onMounted(async () => {
     </div>
 
     <div class="row">
-      <p class="col-sm-12 col-md-12 q-ml-md q-pt-md text-bold">Pay To</p>
+      <p class="col-12 q-ml-md q-pt-md text-bold">Pay To</p>
 
       <q-input
         outlined
@@ -514,7 +498,6 @@ onMounted(async () => {
         label="Name"
         v-model="data.payto"
         @blur="handlePayToOnBlur"
-        readonly
       />
 
       <q-input
@@ -522,13 +505,12 @@ onMounted(async () => {
         class="col-xs-12 col-md-4 q-pa-sm"
         label="Tin"
         v-model="data.paytin"
-        readonly
       />
 
       <q-btn
         dense
         push
-        class="col-xs-12 col-md-1 q-my-sm"
+        class="col-xs-12 col-md-2 q-my-sm"
         color="accent"
         icon="list_alt"
         label="Tax List"
@@ -566,7 +548,7 @@ onMounted(async () => {
     <div class="row justify-center q-gutter-md">
       <!-- ACCOUNTS HERE -->
       <SelectFilter
-        design="col-xs-12 col-md-2 "
+        design="col-xs-12 col-md-2"
         :optionProps="optionAcctCode"
         :action="handleAcctCodeOnChange"
         @blur="handleAcctCodeBlur"
@@ -601,16 +583,24 @@ onMounted(async () => {
         :loading="ptype == 0"
         clearable
       />
-      <SelectFilter
-        design="col-xs-12 col-md-1 "
-        :optionProps="optionATC"
-        icon="receipt"
-        :single="false"
-        :required="false"
-        :readonly="optionATC.length == 0 || disable_atccodes"
-        @blur="handleTaxCodeOnBlur"
-        clearable
+
+      <q-input
+        outlined
+        list="atc_codes"
+        v-model="temp_val.taxdesc"
+        class="col-xs-12 col-md-1 text-h6"
+        label="Tax"
       />
+
+      <datalist id="atc_codes">
+        <option
+          v-for="item in atc_codes"
+          :key="item.atc_code || item"
+          :value="item.atc_code || item"
+        >
+          {{ item.atc_code || item }}
+        </option>
+      </datalist>
 
       <q-input
         outlined
@@ -672,7 +662,7 @@ onMounted(async () => {
             icon="remove_circle"
             dense
             flat
-            @click="handleDeleteEntry(props.row.acct_code)"
+            @click="handleDeleteEntry(props.row.acct_code, props.row.paid_to)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               Remove Account
@@ -705,7 +695,6 @@ onMounted(async () => {
         :optionProps="optionPrep"
         icon="person_pin"
         :required="false"
-        readonly
         :hint="data.prepared_pos"
       />
 

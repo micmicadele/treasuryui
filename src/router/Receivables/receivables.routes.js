@@ -42,5 +42,55 @@ export const receivables = {
       component: () =>
         import("src/pages/Receivables/OfficialReceipt/OR/OREdit.vue"),
     },
+
+    // branch request for edit
+    {
+      path: "branch-official-receipt/:id",
+      name: "treasury-route-branch-official-receipt-notif",
+      meta: {
+        type: "notif",
+        role: "treasury",
+        show: false,
+        title: "Official Receipt for Edit",
+      },
+      component: () =>
+        import(
+          "src/pages/Receivables/OfficialReceipt/BranchOR/ORForEditPage.vue"
+        ),
+    },
+
+    {
+      path: "branch-official-receipt-dashboard",
+      name: "treasury-route-branch-official-receipt-dashboard",
+      meta: {
+        type: "notif",
+        // requiresAuth: true,
+        role: "treasury",
+        groupName: "Accounts Receivable",
+        show: true,
+        linkLabel: "OR Edit Requests",
+        icon: "account_balance_wallet",
+        title: "Official Receipt for Edit",
+        NavCode: "003-02",
+      },
+      component: () =>
+        import(
+          "src/pages/Receivables/OfficialReceipt/BranchOR/ORForEditPage.vue"
+        ),
+    },
+
+    {
+      path: "branch-official-receipt-edit/:brcode/:ornumber/:id/:uniqueID",
+      name: "treasury-route-branch-official-receipt-edit",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        NavCode: "003-02",
+        title: "Edit Official Receipt",
+      },
+      component: () =>
+        import("src/pages/Receivables/OfficialReceipt/BranchOR/OREdit.vue"),
+    },
   ],
 };

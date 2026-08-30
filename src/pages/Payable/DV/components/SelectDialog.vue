@@ -2,6 +2,7 @@
 import { toRefs, reactive, onMounted, ref } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
+import { useNotify } from "src/hooks/useNotify";
 
 const props = defineProps({
   dialog: Object,
@@ -9,6 +10,7 @@ const props = defineProps({
 });
 
 const { dialog, options } = toRefs(props);
+const { warning } = useNotify();
 
 const selectOptions = reactive({
   label: "Branch",
@@ -19,6 +21,18 @@ const selectOptions = reactive({
   key: options.value.key,
   model: dialog.value.modelData,
 });
+
+const continueToForm = () => {
+  if (
+    selectOptions.model[selectOptions.key] == null ||
+    selectOptions.model[selectOptions.key] == undefined ||
+    selectOptions.model[selectOptions.key] == ""
+  ) {
+    warning("Please select a branch to continue.");
+    return;
+  }
+  dialog.value.action(dialog.value.modelData[selectOptions.key]);
+};
 </script>
 <template>
   <!--Confirmation Dialog-->
@@ -53,7 +67,7 @@ const selectOptions = reactive({
             flat
             label="Okay"
             color="primary"
-            @click="dialog.action(dialog.modelData[selectOptions.key])"
+            @click="continueToForm"
           />
         </q-card-actions>
       </div>

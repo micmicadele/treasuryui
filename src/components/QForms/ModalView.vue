@@ -16,7 +16,7 @@ const { modalData } = toRefs(props);
     :full-width="fullWidth"
     :full-height="fullHeight"
   >
-    <q-card>
+    <q-card :style="fullWidth ? '' : 'width: 700px; max-width: 80vw'">
       <q-card-section class="bg-primary">
         <slot name="head" />
       </q-card-section>

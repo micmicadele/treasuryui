@@ -6,55 +6,42 @@ import { useDepositStore } from "src/stores/deposit-store/deposit-store";
 import { redirect } from "./constants/branch-deposit-routes";
 import { onMounted, ref, reactive } from "vue";
 import DepositForm from "./DepositForm.vue";
+import { useUploaderFormData } from "./composables/useUploaderFormData";
+import { depositInitialValue } from "./constants/initial-values";
+import { useNotify } from "src/hooks/useNotify";
 
-const $q = useQuasar();
+const { success, danger } = useNotify();
 const depositStore = useDepositStore();
 const link = redirect();
 const deposit_id = link.getParams();
 
-const depositInitialValue = {
-  brcode: "",
-  acctcode: "",
-  acctnumber: "",
-  bankname: "",
-  bankbranch: "",
-  amount: "",
-  collectiondate: "",
-  depositdate: "",
-  remarks: "",
-  branch: "",
-};
-
-const deposit = reactive(depositInitialValue);
+const deposit = reactive({ ...depositInitialValue });
 
 const updateDeposit = async () => {
-  const formData = {
-    ...deposit,
-  };
-  console.log(formData);
+  console.log(deposit);
 
+  const newFormData = useUploaderFormData(deposit, deposit_id);
+  // return;
   try {
-    const response = await depositStore.updateDeposit(formData, deposit_id);
+    const response = await depositStore.updateDeposit(newFormData);
 
     if (response.status === 200) {
-      $q.notify({
-        type: "positive",
-        message: `${response.data.message}`,
-      });
+      success(response.data.message || "Deposit updated successfully");
       link.dashboard_page();
     }
   } catch (error) {
-    $q.notify({
-      type: "negative",
-      message: `${error.response.data.message}`,
-    });
+    danger(
+      error.response?.data?.message ||
+        "An error occurred while updating the deposit."
+    );
   }
 };
 
 onMounted(async () => {
   const response = await depositStore.getDeposit(deposit_id);
-  console.log(response);
+  //add fecth of approver data here
   Object.assign(deposit, response);
+  deposit.acctcode = response.acctcode;
 });
 </script>
 

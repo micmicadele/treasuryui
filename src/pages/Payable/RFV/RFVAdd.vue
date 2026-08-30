@@ -35,6 +35,7 @@ const details = reactive({
   approvedby: "",
   auditedby: "",
   preparedbypos: "",
+  particular: "",
   checkedbypos: "",
   approvedbypos: "",
   auditedbypos: "",
@@ -42,6 +43,7 @@ const details = reactive({
   totalcredit: 0,
   description: "",
   Accounts: [],
+  payees: [],
   chkbookcode: "",
   tableData: [],
 });
@@ -60,20 +62,15 @@ const resetForm = async () => {
     cvnumber: "",
     tin: "",
     vatable: 0,
-    preparedby: "",
-    preparedbypos: "",
-    checkedby: "",
-    checkedbypos: "",
-    approvedby: "",
-    approvedbypos: "",
-    auditedby: "",
-    auditedbypos: "",
+    particular: "",
     totaldebit: 0,
     totalcredit: 0,
     description: "",
-    Accounts: [],
     payto: "",
+    payees: [],
+    Accounts: [],
     tableData: [],
+    type: "New",
   });
 
   details.rfvnum = await reportStore.latestRfvNum(details.brcode);
@@ -96,6 +93,11 @@ const SaveDetails = async () => {
       $q.notify({ type: "positive", message: response.message });
       //print rfv
       await reportStore.printRfv(details.rfvnum, details.brcode);
+
+      if (details.vatable == 1) {
+        await reportStore.print2307(details.rfvnum, details.brcode);
+      }
+
       resetForm();
     } else {
       $q.notify({

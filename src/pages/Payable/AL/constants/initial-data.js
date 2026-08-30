@@ -35,3 +35,7 @@ export const FormInputs = [
     type: "textarea",
   },
 ];
+
+export const account_inputs = (input) => {
+  // const obj = Object.keys()
+};

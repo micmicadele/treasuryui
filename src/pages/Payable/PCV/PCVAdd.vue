@@ -47,7 +47,7 @@ const validateFields = () => {
     0
   );
 
-  if (totalDebit != totalCredit) {
+  if (totalDebit.toFixed(2) != totalCredit.toFixed(2)) {
     notify.showDialog(
       "<span class='text-h5 text-bold'>Entries Error</span>",
       `<span class="text-h6">The total Debit and Credit amounts must be equal. Please review your entries.</span>`,
@@ -85,8 +85,8 @@ const storePCV = async () => {
 
   if (response.status == 200) {
     const formPrint = {
-      brcode: data.brcode?.trim?.(),
-      pcvnumber: data.pcvnum,
+      BrCode: data.brcode?.trim?.(),
+      pcvNumber: data.pcvnum,
     };
 
     await pcvStore.printing("print-pcv", formPrint);
@@ -115,48 +115,6 @@ const form_dialog = reactive({
 const pad = (n) => {
   return n.toString().padStart(2, "0");
 };
-
-function entriesValidation() {
-  if (temp_val.acctname.length <= 0) {
-    notify.showNotify("warning", "Please provide a proper account code!");
-    return;
-  }
-  if (temp_val.debit <= 0 && temp_val.credit <= 0) {
-    notify.showNotify("warning", "Debit or Credit?");
-    return;
-  }
-  if (temp_val.debit > 0 && temp_val.credit > 0) {
-    notify.showNotify("warning", "Debit or Credit?");
-    return;
-  }
-  if (temp_val.acctcode == WTPC || temp_val.acctcode == WTPE) {
-    if (temp_val.paidtin.length <= 0) {
-      notify.showNotify("warning", "Unknown tax payer!");
-      return;
-    }
-  }
-
-  if (temp_val.acctcode == ITAX) {
-    if (temp_val.paidtin.length <= 0) {
-      notify.showNotify("warning", "Unknown tax payer!");
-      return;
-    }
-    if (data.ptype.length <= 0) {
-      notify.showNotify("warning", "Please provide type of purchase!");
-      return;
-    }
-  }
-  if (
-    (temp_val.acctcode == ITAX ||
-      temp_val.acctcode == WTPC ||
-      temp_val.acctcode == WTPE) &&
-    temp_val.gross <= 0
-  ) {
-    notify.showNotify("warning", "Please provide gross amount!");
-    focus_gross_field.value = true;
-    return;
-  }
-}
 
 // get signs
 const getPreviousSignatoriesName = async () => {

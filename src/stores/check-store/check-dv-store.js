@@ -87,7 +87,22 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
   const getTransmital = async () => {
     try {
       const { data } = await api.get(`${baseUrl}/transmit`);
-      return data;
+      if (data.length <= 0) return [];
+      return data.map((transmit) => {
+        return {
+          ...transmit,
+          label:
+            transmit.dvnumber +
+            " ~ " +
+            transmit.bank +
+            " ~ " +
+            transmit.brcode +
+            " ~ " +
+            transmit.checknumber +
+            " ~ " +
+            transmit.checkamount,
+        };
+      });
     } catch (e) {
       console.log(e);
       return [];
@@ -134,6 +149,21 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
     }
   };
 
+  const printCheckNew = async (formdata) => {
+    const { data } = await api.post(`check/print/new`, formdata, {
+      responseType: "blob",
+      headers: {
+        Accept: "application/pdf",
+      },
+    });
+
+    if (status === 400) return showNotify("negative", data.message);
+
+    const blob = new Blob([data], { type: "application/pdf" });
+    const url = window.URL.createObjectURL(blob);
+    window.open(url, "_blank", "width=1250,height=500,top=100,left=150");
+  };
+
   const getForRelease = async () => {
     const { data } = await api.get(`${baseUrl}/for-release/data`);
     return data;
@@ -170,6 +200,7 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
     getTransmital,
     multipleRelease,
     printCheck,
+    printCheckNew,
     printForRelease,
     printTransmit,
     releaseCheck,

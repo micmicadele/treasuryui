@@ -6,6 +6,7 @@ import { formatNumber } from "src/hooks/useDataManipulation";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
+import { useDVStore } from "src/stores/Payables/DV/dv-store";
 
 const props = defineProps({
   dialog: Object,
@@ -14,6 +15,7 @@ const props = defineProps({
 
 const { dialog, payees } = toRefs(props);
 const { danger, success } = useNotify();
+const { submitForm } = useDVStore();
 const $q = useQuasar();
 
 const utility = reactive({
@@ -106,31 +108,67 @@ const manipulateEntry = async (TIN, action) => {
   return;
 };
 
+const saveVariousPayee = async () => {
+  if (dialog.value.data.payees.length == 0) {
+    danger("No payee entries to save.");
+    return;
+  }
+
+  try {
+    utility.loading = true;
+
+    //api call here
+    const response = await submitForm(
+      {
+        dvnumber: dialog.value.dvnumber,
+        brcode: dialog.value.brcode,
+        payees: dialog.value.data.payees,
+      },
+      "save-various-payee"
+    );
+
+    success(
+      `${
+        response?.data?.message || "Various Payee entries saved successfully!"
+      }`
+    );
+  } catch (error) {
+    danger("An error occurred while saving various payee entries.");
+  } finally {
+    utility.loading = false;
+    dialog.value.show = false;
+    clearForm();
+  }
+};
+
 const confirmAction = (params, action) => {
-  $q.dialog({
-    title: "Confirm Action",
-    message: `Are you sure?`,
-    cancel: true,
-    persistent: true,
-    ok: {
-      push: true,
-      label: "Yes",
-      color: "green",
-    },
-  }).onOk(() => {
-    switch (action) {
-      case "remove":
-        manipulateEntry(params, "remove");
-        break;
-      case "add":
-        manipulateEntry(params, "add");
-        break;
-      case "close":
-        dialog.value.show = false;
-        clearForm();
-        break;
-    }
-  });
+  switch (action) {
+    case "remove":
+      manipulateEntry(params, "remove");
+      break;
+    case "add":
+      manipulateEntry(params, "add");
+      break;
+    case "close":
+      dialog.value.show = false;
+      clearForm();
+      break;
+    case "save":
+      $q.dialog({
+        title: "Confirm Action",
+        message: `Are you sure?`,
+        cancel: true,
+        persistent: true,
+        ok: {
+          push: true,
+          label: "Yes",
+          color: "green",
+        },
+      }).onOk(() => {
+        saveVariousPayee();
+      });
+      break;
+  }
 };
 
 const clearForm = () => {
@@ -255,14 +293,14 @@ const clearForm = () => {
             </template>
           </q-table>
 
-          <!-- <div align="right">
+          <div align="right">
             <q-btn
               icon="save"
-              label="Save Changes"
+              label="Save"
               color="primary"
               @click="confirmAction({}, 'save')"
             />
-          </div> -->
+          </div>
         </CardContainer>
       </q-card-section>
     </q-card>

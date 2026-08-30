@@ -1,0 +1,30 @@
+export const months = [
+  { month: "January", date: "1" },
+  { month: "February", date: "2" },
+  { month: "March", date: "3" },
+  { month: "April", date: "4" },
+  { month: "May", date: "5" },
+  { month: "June", date: "6" },
+  { month: "July", date: "7" },
+  { month: "August", date: "8" },
+  { month: "September", date: "9" },
+  { month: "October", date: "10" },
+  { month: "November", date: "11" },
+  { month: "December", date: "12" },
+];
+
+export const iaps_reports = [
+  { type: "Petty Cash Voucher", val: "PCV" },
+  { type: "Revolving Fund Register Book", val: "RFRB" },
+  { type: "Voucher Register Book", val: "VRB" },
+  { type: "Journal Voucher Register Book", val: "JVRB" },
+  { type: "Check Register Book", val: "CRB" },
+  { type: "Schedule of Check Disbursement", val: "SCD" },
+  { type: "Outstanding Checks", val: "OC" },
+  { type: "Cash Flow Report", val: "CFR" },
+  { type: "Schedule of Advances", val: "SA" },
+  { type: "Daily Collection Report", val: "DCR" },
+  { type: "JV Monitoring", val: "JVM" },
+  { type: "Disbursement Voucher Monitoring", val: "DVM" },
+  { type: "DR / SI Monitoring", val: "DRSI" },
+];

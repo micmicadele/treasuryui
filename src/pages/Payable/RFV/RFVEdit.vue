@@ -5,7 +5,7 @@ import { ref, reactive, onMounted } from "vue";
 import RFVForm from "./RFVForm.vue";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { redirect } from "./constants/route-name";
-import { useRoute } from "vue-router";
+import { useRoute, useRouter } from "vue-router";
 import { useReportStore } from "src/stores/Payables/rfv-store";
 import { useQuasar } from "quasar";
 import useAuthStore from "src/stores/auth-user/auth-store";
@@ -17,14 +17,14 @@ const loading = ref(false);
 const { dashboard_page } = redirect();
 const route = useRoute();
 const reportStore = useReportStore();
-
+const router = useRouter();
 const rfvDetails = reactive({});
 
 const fetchDetails = async () => {
   loading.value = true;
-  const rfvnumber = route.query.rfvnum;
-  const rfvdate = route.query.rfvdate;
-  const brcode = route.query.brcode;
+  const rfvnumber = route.params.rfvnum;
+  const rfvdate = route.params.rfvdate;
+  const brcode = route.params.brcode;
 
   try {
     const response = await reportStore.fetchRowData({
@@ -35,8 +35,18 @@ const fetchDetails = async () => {
 
     Object.keys(rfvDetails).forEach((key) => delete rfvDetails[key]);
     Object.assign(rfvDetails, response);
+    rfvDetails.type = "Edit";
+    rfvDetails.rfvamount = rfvDetails.rfvamount
+      ? Number(rfvDetails.rfvamount).toFixed(2)
+      : 0;
+    rfvDetails.payees = Array.isArray(rfvDetails.payees)
+      ? rfvDetails.payees
+      : [];
+
     const current_user = await authStore.getSessionStorage();
     rfvDetails.userid = current_user.EmpId;
+
+    rfvDetails.tableData = rfvDetails.Accounts;
   } catch (err) {
     console.error("Failed to fetch RFV details:", err);
   } finally {
@@ -49,6 +59,13 @@ const updateRFV = async () => {
 
     if (response?.message === "RFV updated successfully!") {
       $q.notify({ type: "positive", message: response.message });
+      ///Print rfv after update
+      await reportStore.printRfv(rfvDetails.rfvnum, rfvDetails.brcode);
+
+      if (rfvDetails.vatable == 1) {
+        await reportStore.print2307(rfvDetails.rfvnum, rfvDetails.brcode);
+      }
+      console.log(rfvDetails);
     } else {
       $q.notify({
         type: "negative",
@@ -78,7 +95,7 @@ onMounted(() => {
           color="green"
           icon="arrow_back"
           class="q-pa-sm q-mr-sm"
-          @click="dashboard_page()"
+          @click="router.back"
         />
         <PageTitle />
       </div>

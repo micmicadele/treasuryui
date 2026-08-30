@@ -19,7 +19,7 @@ export const redirect = () => {
   const edit_page = (dvnum, branch_code) => {
     return router.push({
       name: "treasury-route-dv-edit",
-      state: { dvnumber: dvnum, brcode: branch_code },
+      params: { dvnumber: dvnum, brcode: branch_code },
     });
   };
   return { dashboard_page, add_page, edit_page };

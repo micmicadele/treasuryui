@@ -13,10 +13,11 @@ import EmployeeSelector from "src/components/Selector/EmployeeSelector.vue";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import CardContainer from "src/components/CardContainer.vue";
 import { useLibraryStore } from "src/stores/library-store/library-store";
+import PageContainer from "src/components/PageContainer.vue";
+import { initialValue } from "./constants/initialValues";
 
 const menu_access = ref([]);
 const br_access = ref([]);
-
 const selected_menu = ref([]);
 const selected_br = ref([]);
 const $q = useQuasar();
@@ -32,20 +33,11 @@ const userStore = {
 
 const menus = ref();
 
-const initialValue = {
-  codes: "",
-  Employee: "",
-  branches: [],
-  user_access: 0,
-  modified_by: currentUser?.EmpId,
-};
-
-const data = reactive(initialValue);
+const data = reactive({ ...initialValue });
 
 const getDetails = async () => {
   isSubmitting.value = true;
   const response = await libraryStore.getBranches();
-
   br_access.value = response;
   isSubmitting.value = false;
 };
@@ -165,17 +157,16 @@ onMounted(async () => {
 });
 </script>
 <template>
-  <PageWrapper>
-    <PageTitle />
+  <PageContainer>
     <CardContainer>
       <div class="row">
         <EmployeeSelector
           :data="data"
-          :css="'col-xs-12 col-md-6 q-pa-md'"
+          :css="'col-xs-12 col-md-10 q-pa-md'"
           :label="'Select Employee'"
         />
 
-        <div class="col-xs-12 col-md-1" align="right">
+        <div class="col-xs-12 col-md-2">
           <q-btn
             :disable="selected_menu.length == 0"
             class="q-ma-md q-pa-md"
@@ -236,5 +227,5 @@ onMounted(async () => {
     >
     </q-table>
     <LoadingComponent :isSubmitting="isSubmitting" />
-  </PageWrapper>
+  </PageContainer>
 </template>

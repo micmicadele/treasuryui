@@ -51,6 +51,23 @@ export const useNotify = () => {
     });
   };
 
+  const truncateData = (content, limiter) => {
+    if (content.length > limiter) {
+      const truncatedContent = content.slice(0, limiter);
+      return truncatedContent + "...";
+    }
+    return content;
+  };
+
+  const copyText = (text) => {
+    navigator.clipboard.writeText(text);
+
+    $q.notify({
+      type: "positive",
+      message: "Copied to clipboard!",
+    });
+  };
+
   return {
     showNotify,
     success,
@@ -58,5 +75,7 @@ export const useNotify = () => {
     warning,
     pageLoading,
     showDialog,
+    truncateData,
+    copyText,
   };
 };

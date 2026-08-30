@@ -59,7 +59,7 @@ export const payables = {
       component: () => import("src/pages/Payable/RFV/RevolvingFundVoucher.vue"),
     },
     {
-      path: "revolving-fund-voucher-add",
+      path: "revolving-fund-voucher-add/:brcode/:brname?",
       name: "treasury-route-revolving-fund-voucher-add",
       props: true,
       meta: {
@@ -73,7 +73,7 @@ export const payables = {
     },
 
     {
-      path: "revolving-fund-voucher-edit",
+      path: "revolving-fund-voucher-edit/:rfvnum/:rfvdate/:brcode/",
       name: "treasury-route-revolving-fund-voucher-edit",
       props: true,
       meta: {
@@ -106,6 +106,20 @@ export const payables = {
         role: "treasury",
         groupName: "Accounts Payable",
         show: true,
+        linkLabel: "Advances Liquidation",
+        icon: "add_card",
+        title: "Advances Liquidation",
+        NavCode: "002-03",
+      },
+      component: () => import("pages/Payable/AL/ALPage.vue"),
+    },
+    {
+      path: "al/:brcode",
+      name: "treasury-route-al-dashboard",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: false,
         linkLabel: "Advances Liquidation",
         icon: "add_card",
         title: "Advances Liquidation",
@@ -178,9 +192,8 @@ export const payables = {
       },
       component: () => import("pages/Payable/DV/DVAdd.vue"),
     },
-
     {
-      path: "disbursement-voucher/edit",
+      path: "disbursement-voucher/edit/:dvnumber/:brcode",
       name: "treasury-route-dv-edit",
       meta: {
         // requiresAuth: true,
@@ -190,6 +203,61 @@ export const payables = {
         title: "Edit Disbursement Voucher",
       },
       component: () => import("pages/Payable/DV/DVEdit.vue"),
+    },
+
+    // Journal Voucher Entry
+    {
+      path: "journal-voucher",
+      name: "treasury-route-jv-dashboard",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "Journal Voucher",
+        icon: "add_card",
+        title: "Journal Voucher",
+        NavCode: "002-06",
+      },
+      component: () => import("pages/Payable/JV/JVPage.vue"),
+    },
+    {
+      path: "journal-voucher/add",
+      name: "treasury-route-jv-add",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        NavCode: "002-06",
+        title: "New Journal Voucher",
+      },
+      component: () => import("pages/Payable/JV/JVAdd.vue"),
+    },
+    {
+      path: "journal-voucher/edit/:brcode/:jvnum",
+      name: "treasury-route-jv-edit",
+      meta: {
+        // requiresAuth: true,
+        role: "treasury",
+        show: false,
+        NavCode: "002-06",
+        title: "Edit Journal Voucher",
+      },
+      component: () => import("pages/Payable/JV/JVEdit.vue"),
+    },
+    {
+      path: "journal-voucher/approval-requests",
+      name: "treasury-route-jv-approval-requests",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "JV Approval Requests",
+        icon: "add_card",
+        title: "JV Approval Requests",
+        NavCode: "002-07",
+      },
+      component: () => import("pages/Payable/JV/JVApprovalRequests.vue"),
     },
   ],
 };

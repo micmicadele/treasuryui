@@ -3,8 +3,24 @@ import { ref, onMounted } from "vue";
 import EssentialLink from "components/EssentialLink.vue";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
 import SelectRoute from "src/components/Selector/SelectRoute.vue";
+import NotifBanner from "src/components/NotifBanner.vue";
 
-// import NotifBanner from "src/components/NotifBanner.vue";
+onMounted(() => {
+  // const socket = window.Echo.connector?.socket;
+  // if (!socket) {
+  //   console.log("❌ No Reverb socket found");
+  //   return;
+  // }
+  // socket.on("open", () => {
+  //   console.log("✅ Reverb WebSocket connected");
+  // });
+  // socket.on("close", () => {
+  //   console.log("⚠️ Reverb WebSocket disconnected");
+  // });
+  // socket.on("error", (err) => {
+  //   console.error("❌ Reverb connection error:", err);
+  // });
+});
 
 const authStore = useAuthStore();
 const current_user = authStore.getSessionStorage();
@@ -24,9 +40,9 @@ const toggleDrawer = () => {
         <q-space />
         <SelectRoute v-bind:class="'mobile-hide'" /> <q-space />
         <q-space />
-        <!-- <q-toolbar-title class="text-right">
+        <q-toolbar-title class="text-right">
           <NotifBanner />
-        </q-toolbar-title> -->
+        </q-toolbar-title>
       </q-toolbar>
     </q-header>
 

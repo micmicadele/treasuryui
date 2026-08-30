@@ -112,11 +112,21 @@ watch(
   }
 );
 
-const manipulateEntry = async (accountCode, action) => {
+const manipulateEntry = async (params, action) => {
   //remove entry
+
+  let accountCode = params?.acctcode;
+  let atc_code = params?.atc;
+  let tin = params?.tin;
+  let details = params?.details;
+
   if (action === "remove") {
     dialog.value.data.accounts = dialog.value.data.accounts.filter(
-      (item) => item.acctcode !== accountCode
+      (item) =>
+        item.acctcode != accountCode &&
+        item.tin != tin &&
+        item.atc_code != atc_code &&
+        item.details != details
     );
     return;
   }
@@ -156,7 +166,11 @@ const manipulateEntry = async (accountCode, action) => {
 
   //add entry (check if exists first then add amounts)
   const exists = dialog.value.data.accounts.find(
-    (item) => item.acctcode === accountCode
+    (item) =>
+      item.acctcode == accountCode &&
+      item.tin == tin &&
+      item.atc_code == atc_code &&
+      item.details == details
   );
 
   if (exists) {
@@ -220,40 +234,97 @@ const autoComputeTax = async (atc) => {
 
     formData.credit = "";
     formData.credit = (gross * (parseFloat(rate) / 100)).toFixed(2);
+    return;
+  }
+
+  if (formData.acctcode == "100 500-01") {
+    var gross = parseFloat(formData.gross);
+    var percent = gross / 1.12;
+
+    formData.debit = "";
+    formData.debit = (gross - percent).toFixed(2);
+    return;
   }
 };
 
 const confirmAction = (params, action) => {
-  $q.dialog({
-    title: "Confirm Action",
-    message: `Are you sure?`,
-    cancel: true,
-    persistent: true,
-    ok: {
-      push: true,
-      label: "Yes",
-      color: "green",
-    },
-  }).onOk(() => {
-    switch (action) {
-      case "remove":
-        manipulateEntry(params, "remove");
-        break;
-      case "add":
-        manipulateEntry(params, "add");
-        break;
-      case "close":
-        dialog.value.show = false;
+  switch (action) {
+    case "remove":
+      manipulateEntry(params, "remove");
+      break;
+    case "add":
+      manipulateEntry(params, "add");
+      break;
+    case "close":
+      dialog.value.show = false;
+      break;
+    case "save":
+      $q.dialog({
+        title: "Confirm Action",
+        message: `Are you sure?`,
+        cancel: true,
+        persistent: true,
+        ok: {
+          push: true,
+          label: "Yes",
+          color: "green",
+        },
+      }).onOk(() => {
+        saveDetails();
+      });
+      break;
+    default:
+  }
+};
 
-        break;
-    }
-  });
+// helper to safely convert to number
+const toNumber = (val) => {
+  const num = Number(val);
+  return Number.isFinite(num) ? num : 0;
+};
+
+// optional: round to avoid floating point precision issues
+const round = (num) => Number((num + Number.EPSILON).toFixed(2));
+
+const saveDetails = async () => {
+  if (dialog.value.data.accounts.length == 0) {
+    danger("No account entries to save.");
+    return;
+  }
+
+  const accounts = dialog?.value?.data?.accounts ?? [];
+
+  const totalDebit = accounts.reduce((sum, acc) => {
+    return sum + toNumber(acc?.debit);
+  }, 0);
+
+  const totalCredit = accounts.reduce((sum, acc) => {
+    return sum + toNumber(acc?.credit);
+  }, 0);
+
+  if (round(totalDebit) !== round(totalCredit)) {
+    danger("The total debit and credit must be equal.");
+    return;
+  }
+
+  utility.loading = true;
+  try {
+    await dialog.value.action();
+  } catch (e) {
+    danger("An error occurred while saving the details.");
+  }
+
+  //
+  utility.loading = false;
+  dialog.value.show = false;
+  return;
 };
 
 const clearForm = () => {
   Object.keys(formData).forEach((key) => {
     formData[key] = "";
   });
+  utility.taxpayer = "";
 };
 </script>
 <template>
@@ -328,11 +399,13 @@ const clearForm = () => {
               label="Purchase Type"
             />
 
-            <input
+            <q-input
+              dense
+              outlined
               list="atc_codes"
               v-model="formData.atc_code"
               class="col-xs-12 col-md-1 text-h6"
-              placeholder="Tax"
+              label="Tax"
             />
 
             <datalist id="atc_codes">
@@ -376,7 +449,17 @@ const clearForm = () => {
               color="primary"
               label="Add"
               icon="add"
-              @click="confirmAction(formData.acctcode, 'add')"
+              @click="
+                confirmAction(
+                  {
+                    acctcode: formData.acctcode,
+                    atc: formData.atc_code,
+                    details: formData.details,
+                    tin: formData.tin,
+                  },
+                  'add'
+                )
+              "
             />
           </div>
           <q-table
@@ -399,7 +482,17 @@ const clearForm = () => {
                   icon="remove_circle"
                   dense
                   flat
-                  @click="confirmAction(props.row.acctcode, 'remove')"
+                  @click="
+                    confirmAction(
+                      {
+                        acctcode: formData.acctcode,
+                        atc: formData.atc_code,
+                        details: formData.details,
+                        tin: formData.tin,
+                      },
+                      'remove'
+                    )
+                  "
                 >
                   <q-tooltip
                     content-class="bg-grey-9 text-white"
@@ -439,14 +532,14 @@ const clearForm = () => {
             </template>
           </q-table>
 
-          <!-- <div align="right">
+          <div align="right">
             <q-btn
               icon="save"
               label="Save Changes"
               color="primary"
               @click="confirmAction({}, 'save')"
             />
-          </div> -->
+          </div>
         </CardContainer>
       </q-card-section>
     </q-card>
