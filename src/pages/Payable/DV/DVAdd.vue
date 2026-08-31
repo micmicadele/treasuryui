@@ -11,6 +11,11 @@ import { useRouter } from "vue-router";
 import { useDVStore } from "src/stores/Payables/DV/dv-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { printPopUp } from "src/hooks/printUtility";
+import {
+  clearSidrHandoff,
+  readSidrHandoff,
+  uniqueSidrValues,
+} from "../SIDRMonitoring/helpers/sidr-handoff";
 
 const { dashboard_page } = redirect();
 const { fetchData, submitForm, printReport } = useDVStore();
@@ -61,6 +66,7 @@ const details = reactive({
   referenceDoc: "",
   referenceNo: "",
   invoicenumber: "",
+  sidrEntries: [],
   entries: [],
 });
 
@@ -125,18 +131,38 @@ const saveForm = async () => {
     }
 
     success(res?.data?.message || "DV Successfully saved.");
+    clearSidrHandoff("dv");
+    dashboard_page();
   } catch (e) {
     danger(`${e?.response?.data?.message || "Something went wrong"}`);
   } finally {
     setTimeout(() => (loading.value = false), 1500);
   }
+};
 
-  // Delay reload slightly so popups can render
-  setTimeout(() => window.location.reload(), 2500);
+// Use the SIDR rows selected from the dashboard.
+const applySidrSelection = () => {
+  const rows = readSidrHandoff("dv");
+  if (!Array.isArray(rows) || !rows.length) {
+    return;
+  }
+
+  details.particulars = uniqueSidrValues(rows, "particulars").join("; ");
+  details.referenceNo = uniqueSidrValues(rows, "referencenum").join(", ");
+  details.referenceDoc = uniqueSidrValues(rows, "referencedoc").join(", ");
+  details.payee = uniqueSidrValues(rows, "supplier").join(", ");
+  details.tin = uniqueSidrValues(rows, "tin").join(", ");
+  details.sidrEntries = rows.map((row) => ({
+    brcode: String(row.brcode || "").trim(),
+    transnum: String(row.transnum || "").trim(),
+    history: row.history || null,
+  }));
+  clearSidrHandoff("dv");
 };
 
 onMounted(async () => {
   await prepareForm();
+  applySidrSelection();
 });
 </script>
 <template>
