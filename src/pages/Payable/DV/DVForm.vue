@@ -249,15 +249,22 @@ const fetch = async () => {
 watch(
   () => [formData.value.payee],
   () => {
-    if (formData.value.payee) {
-      const selected = options.taxpayers.main.find(
-        (item) => item.RegName.trim() === formData.value.payee.trim()
+    const payee = String(formData.value.payee ?? "").trim();
+
+    if (payee) {
+      const selected = options.taxpayers.dump.find(
+        (item) =>
+          String(item.RegName ?? "").trim().toLowerCase() ===
+          payee.toLowerCase()
       );
-      formData.value.tin = selected ? selected.TIN : "xxx";
+      formData.value.tin =
+        selected && String(selected.TIN ?? "").trim()
+          ? String(selected.TIN).trim()
+          : "xxx";
       return;
     }
 
-    if (!formData.value.payee && dialog.data.payees.length >= 1) {
+    if (!payee && dialog.data.payees.length >= 1) {
       formData.value.payee = "VARIOUS";
       formData.value.tin = "xxx";
       return;
@@ -704,9 +711,11 @@ onMounted(() => {
         </template>
       </q-input>
       <datalist id="payees">
-        <option v-for="payees in options.taxpayers['main']" :key="payees">
-          {{ payees.RegName }}
-        </option>
+        <option
+          v-for="payee in options.taxpayers['dump']"
+          :key="payee.TIN"
+          :value="String(payee.RegName ?? '').trim()"
+        />
       </datalist>
       <q-input
         outlined
