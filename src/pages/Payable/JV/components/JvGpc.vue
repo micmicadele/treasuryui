@@ -6,6 +6,7 @@ import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { entryJvGpc } from "../constants/jv-initial-values";
 import { planTypeOptions } from "../composables/plan-type-options";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import { debitCreditBalanced } from "src/hooks/money";
 
 const notify = useNotify();
 const { fetchLibrary } = useLibrariesStore();
@@ -215,6 +216,9 @@ const totals = computed(() => ({
   credit: rows.value.reduce((sum, row) => sum + Number(row.credit || 0), 0),
 }));
 
+const totalsAreBalanced = () =>
+  debitCreditBalanced(totals.value);
+
 const clearForm = () => {
   temp_val.acctcode = "";
   temp_val.acctname = "";
@@ -237,7 +241,7 @@ const handleSave = async () => {
       return;
     }
 
-    if (Number(totals.value.debit) !== Number(totals.value.credit)) {
+    if (!totalsAreBalanced()) {
       notify.warning("Total debit must be equal to total credit!");
       return;
     }

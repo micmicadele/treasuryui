@@ -94,27 +94,40 @@ const normalizeBrcode = (value) =>
   String(value?.branch_code ?? value?.brcode ?? value ?? "").trim();
 
 const isStatusOne = (value) => Number(value) === 1;
+const isStatusZero = (value) => Number(value) === 0;
+const isCancelledJv = (row) => isStatusOne(row.cancelled);
+const isPostedJv = (row) => isStatusOne(row.posted);
+const isPostedByHoJv = (row) =>
+  isStatusZero(row.posted) &&
+  isStatusZero(row.cancelled) &&
+  isStatusZero(row.temporaryjv);
+const isPendingJv = (row) =>
+  isStatusZero(row.posted) &&
+  isStatusZero(row.cancelled) &&
+  isStatusOne(row.temporaryjv);
 
 const getJvPostingStatus = (row) => {
-  if (isStatusOne(row.cancelled)) return "Cancelled";
-  if (isStatusOne(row.posted)) return "Posted";
-  if (!isStatusOne(row.temporaryjv)) return "Posted by HO";
+  if (isCancelledJv(row)) return "Cancelled";
+  if (isPostedJv(row)) return "Posted";
+  if (isPostedByHoJv(row)) return "Posted by HO";
+  if (isPendingJv(row)) return "Pending";
 
-  return "Pending";
+  return "";
 };
 
 const getJvPostingStatusColor = (row) => {
-  if (isStatusOne(row.cancelled)) return "red";
-  if (isStatusOne(row.posted)) return "green";
-  if (!isStatusOne(row.temporaryjv)) return "blue-grey";
+  if (isCancelledJv(row)) return "red";
+  if (isPostedJv(row)) return "green";
+  if (isPostedByHoJv(row)) return "blue-grey";
+  if (isPendingJv(row)) return "orange";
 
-  return "orange";
+  return "grey";
 };
 
 const canPostJv = (row) =>
-  isStatusOne(row.temporaryjv) &&
-  !isStatusOne(row.posted) &&
-  !isStatusOne(row.cancelled);
+  isPendingJv(row);
+const canEditJv = (row) =>
+  isPendingJv(row);
 
 const resolveSelectedBranchCode = (value) => {
   const normalized = normalizeBrcode(value);
@@ -184,6 +197,11 @@ const handleSubmitJV = (payload) => {
 
 // post jv here
 const openPostDialog = (row) => {
+  if (!canPostJv(row)) {
+    danger("Only pending JVs can be posted.");
+    return;
+  }
+
   dialog.show = true;
   dialog.type = "confirm";
   dialog.selected = row;
@@ -299,9 +317,10 @@ const handlePrintJv = async (row) => {
   const formData = {
     jvnumber: row.jvnumber,
     brcode: normalizeBrcode(row.brcode),
-    posted: Number(row.posted) === 1 ? 1 : 0,
-    cancelled: Number(row.cancelled) === 1 ? 1 : 0,
-    isDraft: Number(row.posted) !== 1,
+    posted: isPostedJv(row) ? 1 : 0,
+    cancelled: isCancelledJv(row) ? 1 : 0,
+    temporaryjv: isStatusOne(row.temporaryjv) ? 1 : 0,
+    isDraft: isPendingJv(row),
     empid: currentUser?.EmpId,
   };
 
@@ -523,7 +542,7 @@ watch(
           color="black"
           icon="edit"
           tooltip="Edit"
-          :disable="row.posted == 1 || Number(row.cancelled) === 1"
+          :disable="!canEditJv(row)"
           @click="handleEditJV(row)"
         />
 
@@ -539,7 +558,7 @@ watch(
           flat
           color="black"
           icon="send"
-          :disable="!canPostJv(row)"
+          :disable="!isPendingJv(row)"
           @click="openPostDialog(row)"
         >
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
