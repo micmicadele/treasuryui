@@ -8,6 +8,7 @@ import { entryOtherDetails } from "../constants/jv-initial-values";
 import { purchaseTypeOptions } from "../composables/purchase-type-options";
 import CardContainer from "src/components/CardContainer.vue";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import { debitCreditBalanced } from "src/hooks/money";
 
 const $q = useQuasar();
 const notify = useNotify();
@@ -231,6 +232,9 @@ const totals = computed(() => ({
   credit: rows.value.reduce((sum, row) => sum + Number(row.credit || 0), 0),
 }));
 
+const totalsAreBalanced = () =>
+  debitCreditBalanced(totals.value);
+
 const clearForm = () => {
   temp_val.acctcode = "";
   temp_val.acctname = "";
@@ -274,7 +278,7 @@ const handleSave = async () => {
       return;
     }
 
-    if (Number(totals.value.debit) !== Number(totals.value.credit)) {
+    if (!totalsAreBalanced()) {
       notify.warning("Total debit must be equal to total credit!");
       return;
     }
