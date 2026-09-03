@@ -127,7 +127,8 @@ const getJvPostingStatusColor = (row) => {
 const canPostJv = (row) =>
   isPendingJv(row);
 const canEditJv = (row) =>
-  isPendingJv(row);
+  isStatusZero(row.posted) &&
+  isStatusZero(row.cancelled);
 
 const resolveSelectedBranchCode = (value) => {
   const normalized = normalizeBrcode(value);

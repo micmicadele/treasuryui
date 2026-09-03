@@ -92,6 +92,7 @@ onMounted(async () => {
     console.error(error);
 
     danger(error?.response?.data?.message || "Failed to fetch JV data.");
+    jv_dashboard_page();
   }
   loading.value = false;
 });
