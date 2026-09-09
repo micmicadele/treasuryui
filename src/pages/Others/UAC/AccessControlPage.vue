@@ -196,19 +196,20 @@ const handleSave = () => {
         <SelectFilter
           :optionProps="optionAgentProps"
           icon=""
-          design="col-md-10 col-xs-12"
+          design="col-12"
           :emitValue="true"
           :action="handleEmployeeChange"
         />
-        <div class="col-md-2 col-xs-12 q-pa-md">
-          <BaseButton
-            label="Save"
-            @click="handleSave"
-            :dense="false"
-            :flat="false"
-            icon="save"
-          />
-        </div>
+      </div>
+
+      <div align="right">
+        <BaseButton
+          label="Save"
+          @click="handleSave"
+          :dense="false"
+          :flat="false"
+          icon="save"
+        />
       </div>
     </CardContainer>
     <CardContainer>

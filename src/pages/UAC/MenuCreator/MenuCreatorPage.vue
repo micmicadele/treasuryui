@@ -151,9 +151,9 @@ const populateMenus = () => {
 };
 
 onMounted(async () => {
+  data.Employee = data.modified_by = currentUser?.EmpId;
   await populateMenus();
   await getDetails();
-  data.Employee = data.modified_by = +currentUser?.EmpId;
 });
 </script>
 <template>
@@ -162,23 +162,24 @@ onMounted(async () => {
       <div class="row">
         <EmployeeSelector
           :data="data"
-          :css="'col-xs-12 col-md-10 q-pa-md'"
+          :css="'col-12 q-pa-md'"
           :label="'Select Employee'"
         />
-
-        <div class="col-xs-12 col-md-2">
-          <q-btn
-            :disable="selected_menu.length == 0"
-            class="q-ma-md q-pa-md"
-            icon="save"
-            color="primary"
-            @click="saveMenu"
-            >SAVE<q-tooltip v-if="selected_menu?.length == 0">{{
-              "Please select atleast one (1) item."
-            }}</q-tooltip></q-btn
-          >
-        </div>
       </div>
+
+      <div align="right">
+        <q-btn
+          :disable="selected_menu.length == 0"
+          class="q-ma-md q-pa-md"
+          icon="save"
+          color="primary"
+          @click="saveMenu"
+          >SAVE<q-tooltip v-if="selected_menu?.length == 0">{{
+            "Please select atleast one (1) item."
+          }}</q-tooltip></q-btn
+        >
+      </div>
+
       <div class="q-px-md">
         <q-tabs v-model="tab" dense align="justify" class="text-black">
           <q-tab

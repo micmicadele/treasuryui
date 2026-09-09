@@ -308,5 +308,22 @@ export const payables = {
       },
       component: () => import("pages/Payable/SIDRMonitoring/SIDREntryPage.vue"),
     },
+
+    //account detail lsiting
+    {
+      path: "account-detail-listing",
+      alias: "/account-detail-listing",
+      name: "treasury-route-account-detail-listing-dashboard",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "Account Detail Listing",
+        icon: "add_card",
+        title: "Account Detail Listing",
+        NavCode: "002-09",
+      },
+      component: () => import("pages/Payable/AccountDetailListing/ADLPage.vue"),
+    },
   ],
 };
