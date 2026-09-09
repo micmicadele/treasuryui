@@ -128,7 +128,7 @@ export const payables = {
       component: () => import("pages/Payable/AL/ALPage.vue"),
     },
     {
-      path: "al/:rfvnum/:brcode",
+      path: "al/entry/:rfvnum/:brcode",
       name: "treasury-route-al-add",
       meta: {
         role: "treasury",
@@ -137,6 +137,17 @@ export const payables = {
         NavCode: "002-03",
       },
       component: () => import("pages/Payable/AL/ALAdd.vue"),
+    },
+    {
+      path: "al/view/:rfvnum/:brcode/:jvnum",
+      name: "treasury-route-al-view",
+      meta: {
+        role: "treasury",
+        show: false,
+        title: "Advances Liquidation",
+        NavCode: "002-03",
+      },
+      component: () => import("pages/Payable/AL/ALEdit.vue"),
     },
     // Check Dv
     {
