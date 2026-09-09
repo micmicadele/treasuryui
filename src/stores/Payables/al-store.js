@@ -53,6 +53,12 @@ export const useALStore = defineStore("alStore", () => {
     return data;
   };
 
+  const getALData = async (formdata) => {
+    const { rfvnum, brcode, jvnum } = formdata;
+    const { data } = await api.get(`al/get-data/${rfvnum}/${brcode}/${jvnum}`);
+    return data;
+  };
+
   const getParticulars = async () => {
     const { data } = await api.get(`al/particulars`);
     return data;
@@ -93,5 +99,6 @@ export const useALStore = defineStore("alStore", () => {
     printAL,
     saveForm,
     cancelAL,
+    getALData,
   };
 });
