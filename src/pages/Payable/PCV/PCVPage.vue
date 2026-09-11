@@ -96,7 +96,7 @@ const addNew = (brcode) => {
 
 const handlePrePostSelection = async () => {
   open_selection.value = !open_selection.value;
-  console.log(open_selection.value);
+
   if (open_selection.value == false) {
     data.selected = [];
     selected_cols.value = [...pcv_columns];
@@ -163,6 +163,11 @@ const cancelPCV = async (id, brcode) => {
     brcode: brcode,
     EmpId: auth_user.EmpId,
   });
+
+  if (!cancel) {
+    utility.loading = false;
+    return;
+  }
 
   notify.showNotify("positive", `${cancel.data.message}`);
 
@@ -332,7 +337,6 @@ const fetchData = async () => {
   } catch (e) {
     data.rows = data.dump = [];
   }
-  console.log(data.rows);
   utility.loading = false;
 };
 

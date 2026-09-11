@@ -141,6 +141,7 @@ const handleAddEntry = () => {
   let ITAX = "100 500-01";
   let WTPC = "200 500-03";
   let WTPE = "200 500-04";
+  console.log(company.value);
 
   if (
     company.value == "CREMATORY" ||
@@ -209,7 +210,6 @@ const handleAddEntry = () => {
   }
 
   if (temp_val.acctcode.trim() == "100 100-01-01") {
-    console.log(temp_val.debit + temp_val.credit);
     data.value.pcvamount = temp_val.debit + temp_val.credit;
   }
 
@@ -290,7 +290,6 @@ const handleDeleteEntry = (acct_code, paid_to) => {
     (item) => item.acct_code == acct_code && item.paid_to == paid_to
   );
 
-  console.log(index, acct_code, paid_to);
   if (index > -1) {
     data.value.pcvbody.splice(index, 1);
   }
@@ -497,14 +496,12 @@ onMounted(async () => {
         v-model="data.payto"
         @blur="handlePayToOnBlur"
       />
-
       <q-input
         outlined
         class="col-xs-12 col-md-4 q-pa-sm"
         label="Tin"
         v-model="data.paytin"
       />
-
       <q-btn
         dense
         push

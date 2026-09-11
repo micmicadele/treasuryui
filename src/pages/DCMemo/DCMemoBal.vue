@@ -52,8 +52,6 @@ const storeMemo = async () => {
     encoder: user_details.EmpId,
   };
 
-  console.log(formData);
-
   SessionStorage.set("dcmemo-balance", formData);
 
   const response = await dcmemoStore.submitForm("balance", formData);
@@ -127,14 +125,12 @@ const handleNameOnChange = async () => {
   advances_hist.value = await dcmemoStore.fetchDatas("advances-amount", {
     empid: empid,
   });
-  console.log([emp_advances.value, advances_hist.value]);
 };
 
 const handleAdvancesOnChange = async () => {
   const details = advances_hist.value.find(
     (item) => item.AdvNumber == data.particular
   );
-  console.log([details, advances_hist.value, data.particular]);
   const empid = data.empname.split("|")[1];
 
   Object.assign(data, {
