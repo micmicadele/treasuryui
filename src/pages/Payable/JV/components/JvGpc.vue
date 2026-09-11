@@ -216,18 +216,17 @@ const totals = computed(() => ({
   credit: rows.value.reduce((sum, row) => sum + Number(row.credit || 0), 0),
 }));
 
-const totalsAreBalanced = () =>
-  debitCreditBalanced(totals.value);
+const totalsAreBalanced = () => debitCreditBalanced(totals.value);
 
 const clearForm = () => {
   temp_val.acctcode = "";
   temp_val.acctname = "";
   temp_val.debit = "";
   temp_val.credit = "";
-  temp_val.contractnumber = "";
-  temp_val.contractyear = "";
-  temp_val.plantype = "";
-  temp_val.areaid = "";
+  // temp_val.contractnumber = "";
+  // temp_val.contractyear = "";
+  // temp_val.plantype = "";
+  // temp_val.areaid = "";
 };
 
 const handleDeleteEntry = (row) => {
