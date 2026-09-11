@@ -141,7 +141,6 @@ const handleAddEntry = () => {
   let ITAX = "100 500-01";
   let WTPC = "200 500-03";
   let WTPE = "200 500-04";
-  console.log(company.value);
 
   if (
     company.value == "CREMATORY" ||
@@ -247,7 +246,8 @@ const handleAutoTax = async (val) => {
   if (
     company.value == "CREMATORY" ||
     company.value == "KIA" ||
-    company.value == "VENTURES"
+    company.value == "VENTURES" ||
+    company.value == "GARDEN PAWS"
   ) {
     ITAX = "100 500-04";
     WTPC = "200 400-03";
