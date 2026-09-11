@@ -10,6 +10,7 @@ import LoadingComponent from "src/components/LoadingComponent.vue";
 
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import { useNotify } from "src/hooks/useNotify";
+import useAuthStore from "src/stores/auth-user/auth-store";
 
 const route = useRoute();
 const loading = ref(false);
@@ -17,6 +18,8 @@ const { success, danger, warning } = useNotify();
 const { jv_dashboard_page } = redirect();
 
 const jvStore = useJVStore();
+const authStore = useAuthStore();
+const currentUser = authStore.getSessionStorage();
 const jvFormRef = ref(null);
 
 const updateDialog = reactive({
@@ -41,10 +44,15 @@ const handleUpdate = async () => {
       return;
     }
 
+    const updatePayload = {
+      ...payload,
+      empid: currentUser?.EmpId,
+    };
+
     const response = await jvStore.updateJv(
       route.params.brcode,
       route.params.jvnum,
-      payload
+      updatePayload
     );
 
     success(response.message || "JV updated successfully.");
@@ -84,6 +92,7 @@ onMounted(async () => {
     console.error(error);
 
     danger(error?.response?.data?.message || "Failed to fetch JV data.");
+    jv_dashboard_page();
   }
   loading.value = false;
 });

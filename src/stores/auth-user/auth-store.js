@@ -49,7 +49,7 @@ export const useAuthStore = defineStore(storeName, () => {
   };
 
   const getBranchAccess = async (EmpId) => {
-    const response = await api.get(`/user/branch-access/${EmpId}`);
+    const response = await api.get(`/user/branch-access/${EmpId}/treasury`);
 
     const { data } = response;
     if (data.length > 0) {
@@ -84,7 +84,7 @@ export const useAuthStore = defineStore(storeName, () => {
 
     if (!EmpId) return [];
 
-    const response = await api.get(`/user/branch-access/${EmpId}`);
+    const response = await api.get(`/user/branch-access/${EmpId}/treasury`);
 
     const { data } = response;
 

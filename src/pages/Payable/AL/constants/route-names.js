@@ -21,7 +21,17 @@ export const redirect = () => {
     });
   };
 
+  const view_page = (data) => {
+    const { rfvnum, brcode, jvnum } = data;
+    console.log(data);
+
+    return router.push({
+      name: "treasury-route-al-view",
+      params: { rfvnum: rfvnum, brcode: brcode, jvnum: jvnum },
+    });
+  };
+
   const params = route?.params;
 
-  return { dashboard_page, add_page, params };
+  return { dashboard_page, add_page, view_page, params };
 };

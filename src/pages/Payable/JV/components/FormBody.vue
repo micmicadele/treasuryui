@@ -2,14 +2,14 @@
 import { ref, reactive, onMounted, computed, toRefs } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
 import { useNotify } from "src/hooks/useNotify";
-import { useLibraryStore } from "src/stores/library-store/library-store";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { entryColumns } from "../constants/jv-initial-values";
 import OtherJvDetails from "./OtherJvDetails.vue";
 import JvGpc from "./JvGpc.vue";
 import { useQuasar } from "quasar";
 
 const notify = useNotify();
-const libStore = useLibraryStore();
+const { fetchLibrary } = useLibrariesStore();
 const $q = useQuasar();
 
 const props = defineProps({
@@ -56,7 +56,9 @@ const rows = computed({
 });
 
 const getAccountCodes = async () => {
-  temp_acctcodes.value = await libStore.getCOA();
+  const response = await fetchLibrary({ brcode: formData.value.branch }, "accounts");
+
+  temp_acctcodes.value = response.data || [];
   acctcodes.value = temp_acctcodes.value;
 };
 
@@ -67,7 +69,8 @@ const filterAccount = (val, update) => {
     acctcodes.value = temp_acctcodes.value.filter(
       (item) =>
         item.acctcode?.toLowerCase().includes(needle) ||
-        item.AccountName?.toLowerCase().includes(needle)
+        item.acctname?.toLowerCase().includes(needle) ||
+        item.custom_value?.toLowerCase().includes(needle)
     );
   });
 };
@@ -84,7 +87,7 @@ const handleAcctCodeOnChange = (val) => {
   if (!selected) return;
 
   temp_val.acctcode = selected.acctcode;
-  temp_val.acctname = selected.acctname || selected.AccountName || "";
+  temp_val.acctname = selected.acctname || "";
 
   temp_val.debit = "";
   temp_val.credit = "";
@@ -156,6 +159,8 @@ const clearForm = () => {
 };
 
 const handleSaveOtherDetails = (entries) => {
+  formData.value.entryAccountDetails = [...entries];
+
   if (rows.value.length) {
     $q.dialog({
       title: "Replace Entries",
@@ -176,6 +181,8 @@ const handleSaveOtherDetails = (entries) => {
 };
 
 const handleSaveJvGpcDetails = (entries) => {
+  formData.value.entryArDetails = [...entries];
+
   console.log("JV GPC SAVE", rows.value);
   if (rows.value.length) {
     $q.dialog({
@@ -237,7 +244,7 @@ onMounted(async () => {
         class="col-xs-12 col-md-3"
         v-model="temp_val.acctcode"
         :options="acctcodes"
-        option-label="AccountName"
+        option-label="custom_value"
         option-value="acctcode"
         emit-value
         map-options
@@ -360,12 +367,14 @@ onMounted(async () => {
     <OtherJvDetails
       :dialog="otherJvDialog"
       :form-data="formData"
+      :details="formData.entryAccountDetails"
       @update:show="otherJvDialog.show = $event"
       @save="handleSaveOtherDetails"
     />
     <JvGpc
       :dialog="jvGpc"
       :form-data="formData"
+      :details="formData.entryArDetails"
       @update:show="jvGpc.show = $event"
       @save="handleSaveJvGpcDetails"
     />

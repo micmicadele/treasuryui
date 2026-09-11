@@ -90,8 +90,8 @@ const resetPreview = () => {
 };
 
 const validateTakeUpExpenseForm = () => {
-  if (props.brcode !== "011") {
-    notify.showNotify("warning", "Take Up Expense is available for Baesa only.");
+  if (props.brcode !== "003") {
+    notify.showNotify("warning", "Take Up Expense is available for Lipa only.");
     return false;
   }
 
@@ -149,7 +149,7 @@ const confirmExtractTakeUpExpense = () => {
 
   $q.dialog({
     title: "Take Up Expense",
-    message: "Extract Take Up Expense entries for Baesa and the selected book date?",
+    message: "Extract Take Up Expense entries for Lipa and the selected book date?",
     cancel: true,
     persistent: true,
   })

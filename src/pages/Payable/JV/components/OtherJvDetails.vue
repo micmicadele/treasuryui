@@ -3,15 +3,16 @@ import { ref, reactive, computed, onMounted, watch } from "vue";
 
 import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
-import { useLibraryStore } from "src/stores/library-store/library-store";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { entryOtherDetails } from "../constants/jv-initial-values";
 import { purchaseTypeOptions } from "../composables/purchase-type-options";
 import CardContainer from "src/components/CardContainer.vue";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import { debitCreditBalanced } from "src/hooks/money";
 
 const $q = useQuasar();
 const notify = useNotify();
-const libStore = useLibraryStore();
+const { fetchLibrary } = useLibrariesStore();
 const jvStore = useJVStore();
 
 const emit = defineEmits(["update:show", "save"]);
@@ -39,6 +40,11 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+
+  details: {
+    type: Array,
+    default: () => [],
+  },
 });
 
 const acctcodes = ref([]);
@@ -61,6 +67,55 @@ const temp_val = reactive({
 
 const rows = ref([]);
 
+const mapDetailRows = (details = []) =>
+  details.map((entry, index) => ({
+    id: entry.id || entry.uid || `${entry.acctcode || "detail"}-${index}`,
+    acctcode: entry.acctcode || entry.accountCode || "",
+    acctname: entry.acctname || entry.accountName || "",
+    taxPayer: entry.taxPayer || entry.taxpayer || entry.supplier || "",
+    tin: entry.tin || "",
+    purchaseType: entry.purchaseType || entry.details || entry.purchase_type || "",
+    atcCode: entry.atcCode || entry.atc_code || "",
+    gross: Number(entry.gross || 0),
+    debit: Number(entry.debit || 0),
+    credit: Number(entry.credit || 0),
+    remarks: entry.remarks || null,
+  }));
+
+const syncRowsFromDetails = () => {
+  rows.value = mapDetailRows(props.details);
+};
+
+const fetchRowsFromPayload = async () => {
+  if (props.details?.length || !props.formData.branch || !props.formData.jvNo) {
+    syncRowsFromDetails();
+    return;
+  }
+
+  try {
+    const response = await jvStore.fetchJvBodyDetails({
+      brcode: props.formData.branch,
+      jvnumber: props.formData.jvNo,
+    });
+
+    const details =
+      response.entryAccountDetails ||
+      response.bodyDetail ||
+      response.jvbodyDetails ||
+      response.details ||
+      response.account ||
+      [];
+
+    rows.value = mapDetailRows(details);
+  } catch (error) {
+    console.error(error);
+    notify.showNotify(
+      "negative",
+      error?.response?.data?.message || "Failed to fetch JV Detail."
+    );
+  }
+};
+
 const filterAccount = (val, update) => {
   update(() => {
     const needle = val.toLowerCase();
@@ -68,7 +123,8 @@ const filterAccount = (val, update) => {
     acctcodes.value = temp_acctcodes.value.filter(
       (item) =>
         item.acctcode?.toLowerCase().includes(needle) ||
-        item.AccountName?.toLowerCase().includes(needle)
+        item.acctname?.toLowerCase().includes(needle) ||
+        item.custom_value?.toLowerCase().includes(needle)
     );
   });
 };
@@ -112,10 +168,9 @@ const filterSupplier = async (val, update) => {
 };
 
 const getAccountCodes = async () => {
-  temp_acctcodes.value = await libStore.getCOA();
+  const response = await fetchLibrary({ brcode: props.formData.branch }, "accounts");
 
-  console.log(temp_acctcodes.value);
-
+  temp_acctcodes.value = response.data || [];
   acctcodes.value = temp_acctcodes.value || [];
 };
 
@@ -131,7 +186,7 @@ const handleAcctCodeOnChange = (val) => {
   if (!selected) return;
 
   temp_val.acctcode = selected.acctcode;
-  temp_val.acctname = selected.acctname || selected.AccountName || "";
+  temp_val.acctname = selected.acctname || "";
 
   temp_val.debit = "";
   temp_val.credit = "";
@@ -177,6 +232,9 @@ const totals = computed(() => ({
   credit: rows.value.reduce((sum, row) => sum + Number(row.credit || 0), 0),
 }));
 
+const totalsAreBalanced = () =>
+  debitCreditBalanced(totals.value);
+
 const clearForm = () => {
   temp_val.acctcode = "";
   temp_val.acctname = "";
@@ -220,7 +278,7 @@ const handleSave = async () => {
       return;
     }
 
-    if (Number(totals.value.debit) !== Number(totals.value.credit)) {
+    if (!totalsAreBalanced()) {
       notify.warning("Total debit must be equal to total credit!");
       return;
     }
@@ -266,7 +324,25 @@ const handleSave = async () => {
 onMounted(async () => {
   await getAccountCodes();
   await getSuppliers();
+  syncRowsFromDetails();
 });
+
+watch(
+  () => props.details,
+  () => {
+    syncRowsFromDetails();
+  },
+  { deep: true }
+);
+
+watch(
+  () => props.dialog.show,
+  async (show) => {
+    if (show) {
+      await fetchRowsFromPayload();
+    }
+  }
+);
 </script>
 
 <template>
@@ -313,7 +389,7 @@ onMounted(async () => {
             class="col-xs-12 col-md-2"
             v-model="temp_val.acctcode"
             :options="acctcodes"
-            option-label="AccountName"
+            option-label="custom_value"
             option-value="acctcode"
             emit-value
             map-options

@@ -128,7 +128,7 @@ export const payables = {
       component: () => import("pages/Payable/AL/ALPage.vue"),
     },
     {
-      path: "al/:rfvnum/:brcode",
+      path: "al/entry/:rfvnum/:brcode",
       name: "treasury-route-al-add",
       meta: {
         role: "treasury",
@@ -137,6 +137,17 @@ export const payables = {
         NavCode: "002-03",
       },
       component: () => import("pages/Payable/AL/ALAdd.vue"),
+    },
+    {
+      path: "al/view/:rfvnum/:brcode/:jvnum",
+      name: "treasury-route-al-view",
+      meta: {
+        role: "treasury",
+        show: false,
+        title: "Advances Liquidation",
+        NavCode: "002-03",
+      },
+      component: () => import("pages/Payable/AL/ALEdit.vue"),
     },
     // Check Dv
     {
@@ -244,6 +255,75 @@ export const payables = {
         title: "Edit Journal Voucher",
       },
       component: () => import("pages/Payable/JV/JVEdit.vue"),
+    },
+    {
+      path: "journal-voucher/approval-requests",
+      name: "treasury-route-jv-approval-requests",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "JV Approval Requests",
+        icon: "add_card",
+        title: "JV Approval Requests",
+        NavCode: "002-07",
+      },
+      component: () => import("pages/Payable/JV/JVApprovalRequests.vue"),
+    },
+    {
+      path: "sidr-monitoring",
+      alias: "/sidr-monitoring",
+      name: "treasury-route-sidr-monitoring-dashboard",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "SIDR Monitoring",
+        icon: "add_card",
+        title: "DR / SI Monitoring",
+        NavCode: "002-08",
+      },
+      component: () =>
+        import("pages/Payable/SIDRMonitoring/SIDRMonitoringDashboard.vue"),
+    },
+    {
+      path: "sidr-monitoring/add/:brcode",
+      name: "treasury-route-sidr-monitoring-add",
+      meta: {
+        role: "treasury",
+        show: false,
+        title: "New SI/DR Entry",
+        NavCode: "002-08",
+      },
+      component: () => import("pages/Payable/SIDRMonitoring/SIDREntryPage.vue"),
+    },
+    {
+      path: "sidr-monitoring/edit/:brcode/:transnum",
+      name: "treasury-route-sidr-monitoring-edit",
+      meta: {
+        role: "treasury",
+        show: false,
+        title: "Edit SI/DR Entry",
+        NavCode: "002-08",
+      },
+      component: () => import("pages/Payable/SIDRMonitoring/SIDREntryPage.vue"),
+    },
+
+    //account detail lsiting
+    {
+      path: "account-detail-listing",
+      alias: "/account-detail-listing",
+      name: "treasury-route-account-detail-listing-dashboard",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Payable",
+        show: true,
+        linkLabel: "Account Detail Listing",
+        icon: "add_card",
+        title: "Account Detail Listing",
+        NavCode: "002-09",
+      },
+      component: () => import("pages/Payable/AccountDetailListing/ADLPage.vue"),
     },
   ],
 };

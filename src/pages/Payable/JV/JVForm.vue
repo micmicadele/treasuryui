@@ -1,5 +1,5 @@
 <script setup>
-import { reactive, ref, watch } from "vue";
+import { onMounted, reactive, ref, watch } from "vue";
 
 import FormBody from "./components/FormBody.vue";
 import FormHeaderJV from "./components/FormHeaderJV.vue";
@@ -9,10 +9,14 @@ import TakeUpExpenseDialog from "./components/TakeUpExpenseDialog.vue";
 import TakeUpSharingDialog from "./components/TakeUpSharingDialog.vue";
 import TransferExpenseDialog from "./components/TransferExpenseDialog.vue";
 import SignatoriesJV from "./components/SignatoriesJV.vue";
-import { onMounted } from "vue";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store.js";
 import LoadingComponent from "src/components/LoadingComponent.vue";
+import {
+  clearSidrHandoff,
+  readSidrHandoff,
+  uniqueSidrValues,
+} from "../SIDRMonitoring/helpers/sidr-handoff";
 
 import {
   buildTransferExpensePayload,
@@ -74,11 +78,14 @@ const formData = reactive({
   checkNo: "",
   previousJV: "",
   entries: [],
+  entryAccountDetails: [],
+  entryArDetails: [],
   transferTakeup: "",
   shareArray: [],
   entryDetails: [],
   transferExpenseDetails: [],
   takeUpSharingDetails: [],
+  sidrEntries: [],
   preparedby: "",
   preparedpos: "",
   checkedby: "",
@@ -99,8 +106,52 @@ const transferExpenseLoading = ref(false);
 const takeUpSharingLoading = ref(false);
 const takeUpExpenseLoading = ref(false);
 
+const normalizeDetailPayload = (detail) => ({
+  acctcode: String(detail.acctcode || detail.accountCode || ""),
+  acctname: String(detail.acctname || detail.accountName || ""),
+  taxpayer: detail.taxpayer || detail.taxPayer || detail.supplier || "",
+  tin: detail.tin || "",
+  gross: Number(detail.gross || 0),
+  debit: Number(detail.debit || 0),
+  credit: Number(detail.credit || 0),
+  details:
+    detail.details || detail.purchaseType || detail.purchase_type || null,
+  remarks: detail.remarks || null,
+  atc_code: detail.atc_code || detail.atcCode || null,
+});
+
+// Use the SIDR rows selected from the dashboard.
+const applySidrSelection = () => {
+  const rows = readSidrHandoff("jv");
+  if (!Array.isArray(rows) || !rows.length) {
+    return;
+  }
+
+  formData.particulars = uniqueSidrValues(rows, "particulars").join("; ");
+  formData.referenceNumber = uniqueSidrValues(rows, "referencenum").join(", ");
+  formData.referenceDocument = uniqueSidrValues(rows, "referencedoc").join(", ");
+  formData.supplier = uniqueSidrValues(rows, "supplier").join(", ");
+  formData.sidrEntries = rows.map((row) => ({
+    brcode: String(row.brcode || "").trim(),
+    transnum: String(row.transnum || "").trim(),
+    history: row.history || null,
+  }));
+  clearSidrHandoff("jv");
+};
+
 const submitJV = () => {
-  console.log(formData);
+  const detailSource =
+    Array.isArray(formData.entryAccountDetails) &&
+    formData.entryAccountDetails.length
+      ? formData.entryAccountDetails
+      : Array.isArray(formData.entryDetails)
+        ? formData.entryDetails
+        : [];
+
+  const entryAccountDetails = detailSource
+    .map(normalizeDetailPayload)
+    .filter((detail) => detail.acctcode && detail.acctname);
+
   return {
     brcode: String(formData.branch || ""),
     branchLocation: String(formData.branchLocation || ""),
@@ -128,6 +179,11 @@ const submitJV = () => {
     referenceNo: formData.referenceNumber || null,
 
     supplier: formData.supplier || null,
+    sidrEntries: formData.sidrEntries,
+    transtype: formData.transferTakeup || null,
+    transferTakeup: formData.transferTakeup || null,
+    shareArray: Array.isArray(formData.shareArray) ? formData.shareArray : [],
+    entryAccountDetails,
 
     entryAccounts: formData.entries.map((entry) => ({
       acctcode: String(entry.acctcode || entry.accountCode || ""),
@@ -161,10 +217,34 @@ const applyRrfEntries = (entries) => {
   formData.entries = normalizeJvEntries(entries, "rrf");
 };
 
-const applyReverseJvEntries = (entries) => {
+const applyReverseJvEntries = (payload) => {
   clearTransferExpenseState();
 
+  const entries = Array.isArray(payload)
+    ? payload
+    : payload?.entries || payload?.data || [];
+  const details = Array.isArray(payload?.details) ? payload.details : [];
+  const meta = payload?.meta || {};
+  const sourceLocation = meta.branch_location || "";
+  const reversedJvNos = Array.isArray(meta.jv_numbers)
+    ? meta.jv_numbers.join(",")
+    : payload?.jvnos || "";
+
   formData.entries = normalizeJvEntries(entries, "reverse");
+
+  formData.entryDetails = normalizeJvEntries(details, "reverse-detail");
+
+  if (payload?.transferTakeup || meta.sharing_mode) {
+    formData.transferTakeup = payload?.transferTakeup || "reversalsharing";
+  }
+
+  if (payload?.particulars) {
+    formData.particulars = payload.particulars;
+  } else if (reversedJvNos) {
+    formData.particulars = `To reverse entry made in JV#${reversedJvNos}${
+      sourceLocation ? ` (${sourceLocation})` : ""
+    }`;
+  }
 };
 
 const transferExpenseParticulars = () => {
@@ -273,7 +353,17 @@ const applyTakeUpExpenseEntries = (payload) => {
   }
 };
 
-const loadData = ({ head, entryAccounts }) => {
+const loadData = ({
+  head,
+  entryAccounts,
+  entryAccountDetails,
+  bodyDetail,
+  jvbodyDetails,
+  entryArDetails,
+  contractDetails,
+  ugpDetails,
+  jvdvarDetails,
+}) => {
   Object.assign(formData, {
     jvNo: head.jvnumber || "",
     branch: head.brcode || "",
@@ -316,6 +406,39 @@ const loadData = ({ head, entryAccounts }) => {
     credit: entry.credit,
     remarks: entry.remarks,
   }));
+
+  const details = entryAccountDetails || bodyDetail || jvbodyDetails || [];
+
+  formData.entryAccountDetails = details.map((entry, index) => ({
+    id: entry.id || entry.uid || `${entry.acctcode || "detail"}-${index}`,
+    acctcode: entry.acctcode || entry.accountCode || "",
+    acctname: entry.acctname || entry.accountName || "",
+    taxPayer: entry.taxPayer || entry.taxpayer || entry.supplier || "",
+    tin: entry.tin || "",
+    purchaseType:
+      entry.purchaseType || entry.details || entry.purchase_type || "",
+    atcCode: entry.atcCode || entry.atc_code || "",
+    gross: Number(entry.gross || 0),
+    debit: Number(entry.debit || 0),
+    credit: Number(entry.credit || 0),
+    remarks: entry.remarks || null,
+  }));
+
+  const arDetails =
+    entryArDetails || contractDetails || ugpDetails || jvdvarDetails || [];
+
+  formData.entryArDetails = arDetails.map((entry, index) => ({
+    id: entry.id || entry.uid || `${entry.acctcode || "ar"}-${index}`,
+    acctcode: entry.acctcode || entry.accountCode || "",
+    acctname: entry.acctname || entry.accountName || "",
+    debit: Number(entry.debit || 0),
+    credit: Number(entry.credit || 0),
+    contractnumber: entry.contractnumber || "",
+    contractyear: entry.contractyear || "",
+    plantype: entry.plantype || "",
+    areaid: entry.areaid || "",
+    remarks: entry.remarks || null,
+  }));
 };
 
 const loadBranchLocation = async () => {
@@ -345,6 +468,10 @@ watch(
   },
   { immediate: true }
 );
+
+onMounted(() => {
+  applySidrSelection();
+});
 
 defineExpose({
   submitJV,

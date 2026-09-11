@@ -13,6 +13,7 @@ import { useRoute } from "vue-router";
 import { dashboard_column } from "./constants/columns";
 import moment from "moment/moment";
 import useAuthStore from "src/stores/auth-user/auth-store";
+import { redirect } from "./constants/route-names.js";
 
 const { branch, filter, rows, dialog } = useInitialData();
 const { getDashboard, printAL, cancelAL } = useALStore();
@@ -20,6 +21,7 @@ const { success, warning } = useNotify();
 const { pageLoading } = useNotify();
 const authStore = useAuthStore();
 const currentUser = authStore.getSessionStorage();
+const { view_page } = redirect();
 
 const { params } = useRoute();
 const loading = ref(false);
@@ -52,6 +54,15 @@ const handleCancel = async (row) => {
   }
   loading.value = false;
   pageLoading(loading.value);
+};
+
+const handleView = (row) => {
+  if (row.status == 2)
+    return warning("Unable to edit the AL. It has already been cancelled.");
+  if (row.status == 1)
+    return warning("Unable to edit the AL. It has already been posted.");
+
+  view_page(row);
 };
 
 onMounted(async () => {
@@ -92,6 +103,12 @@ watchEffect(async () => {
         </BaseTableFilter>
       </template>
       <template #action="{ row }">
+        <BaseButton
+          color="black"
+          icon="visibility"
+          tooltip="view"
+          @click="handleView(row)"
+        />
         <BaseButton
           color="black"
           icon="print"

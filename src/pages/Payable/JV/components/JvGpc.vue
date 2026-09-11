@@ -1,22 +1,24 @@
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from "vue";
 
-import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
-import { useLibraryStore } from "src/stores/library-store/library-store";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { entryJvGpc } from "../constants/jv-initial-values";
 import { planTypeOptions } from "../composables/plan-type-options";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import { debitCreditBalanced } from "src/hooks/money";
 
-const $q = useQuasar();
 const notify = useNotify();
-const libStore = useLibraryStore();
+const { fetchLibrary } = useLibrariesStore();
 const jvStore = useJVStore();
-const contracts = ref([]);
 const rows = ref([]);
 
 const emit = defineEmits(["update:show", "save"]);
 const { success, danger } = useNotify();
+const acctcodes = ref([]);
+const temp_acctcodes = ref([]);
+const areas = ref([]);
+const isLoadingAreas = ref(false);
 
 const props = defineProps({
   dialog: {
@@ -41,10 +43,12 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
-});
 
-const acctcodes = ref([]);
-const temp_acctcodes = ref([]);
+  details: {
+    type: Array,
+    default: () => [],
+  },
+});
 
 const temp_val = reactive({
   acctcode: "",
@@ -57,33 +61,52 @@ const temp_val = reactive({
   areaid: "",
 });
 
-// const getContracts = async () => {
-//   const brcode =
-//     props.formData.branch || props.formData.brcode || props.formData.BrCode;
+const mapDetailRows = (details = []) =>
+  details.map((entry, index) => ({
+    id: entry.id || entry.uid || `${entry.acctcode || "ar"}-${index}`,
+    acctcode: entry.acctcode || entry.accountCode || "",
+    acctname: entry.acctname || entry.accountName || "",
+    debit: Number(entry.debit || 0),
+    credit: Number(entry.credit || 0),
+    contractnumber: entry.contractnumber || "",
+    contractyear: entry.contractyear || "",
+    plantype: entry.plantype || "",
+    areaid: entry.areaid || "",
+    remarks: entry.remarks || null,
+  }));
 
-//   if (!brcode) return;
+const syncRowsFromDetails = () => {
+  rows.value = mapDetailRows(props.details);
+};
 
-//   contracts.value = await jvStore.getContracts(brcode);
-// };
-
-// const handleContractChange = (contractNumber) => {
-//   const contract = contracts.value.find(
-//     (item) => item.ContractNumber === contractNumber
-//   );
-
-//   temp_val.contractyear = contract?.ContractYear || "";
-// };
-
-watch(
-  () => temp_val.contractnumber,
-  (val) => {
-    const contract = contracts.value.find(
-      (item) => item.ContractNumber === val
-    );
-
-    temp_val.contractyear = contract?.ContractYear || "";
+const fetchRowsFromPayload = async () => {
+  if (props.details?.length || !props.formData.branch || !props.formData.jvNo) {
+    syncRowsFromDetails();
+    return;
   }
-);
+
+  try {
+    const response = await jvStore.fetchJvArDetails({
+      brcode: props.formData.branch,
+      jvnumber: props.formData.jvNo,
+    });
+
+    const details =
+      response.entryArDetails ||
+      response.jvdvarDetails ||
+      response.contractDetails ||
+      response.ugpDetails ||
+      response.arDetails ||
+      [];
+
+    rows.value = mapDetailRows(details);
+  } catch (error) {
+    console.error(error);
+    notify.danger(
+      error?.response?.data?.message || "Failed to fetch JV GPC details."
+    );
+  }
+};
 
 const filterAccount = (val, update) => {
   update(() => {
@@ -92,15 +115,49 @@ const filterAccount = (val, update) => {
     acctcodes.value = temp_acctcodes.value.filter(
       (item) =>
         item.acctcode?.toLowerCase().includes(needle) ||
-        item.AccountName?.toLowerCase().includes(needle)
+        item.acctname?.toLowerCase().includes(needle) ||
+        item.custom_value?.toLowerCase().includes(needle)
     );
   });
 };
 
 const getAccountCodes = async () => {
-  temp_acctcodes.value = await libStore.getCOA();
+  const response = await fetchLibrary(
+    { brcode: props.formData.branch },
+    "accounts"
+  );
 
+  temp_acctcodes.value = response.data || [];
   acctcodes.value = temp_acctcodes.value || [];
+};
+
+const getAreas = async () => {
+  const brcode =
+    props.formData.branch || props.formData.brcode || props.formData.BrCode;
+
+  console.log("BRANCH FOR AREA:", brcode);
+
+  if (!brcode) {
+    areas.value = [];
+    return;
+  }
+
+  isLoadingAreas.value = true;
+
+  try {
+    const response = await jvStore.getArea(brcode);
+
+    console.log("AREA API RESPONSE:", response);
+
+    areas.value = response?.areanames || [];
+
+    console.log("AREA OPTIONS:", areas.value);
+  } catch (error) {
+    console.error("Failed to fetch areas:", error);
+    areas.value = [];
+  } finally {
+    isLoadingAreas.value = false;
+  }
 };
 
 const handleAcctCodeOnChange = (val) => {
@@ -115,7 +172,7 @@ const handleAcctCodeOnChange = (val) => {
   if (!selected) return;
 
   temp_val.acctcode = selected.acctcode;
-  temp_val.acctname = selected.acctname || selected.AccountName || "";
+  temp_val.acctname = selected.acctname || "";
 
   temp_val.debit = "";
   temp_val.credit = "";
@@ -159,6 +216,9 @@ const totals = computed(() => ({
   credit: rows.value.reduce((sum, row) => sum + Number(row.credit || 0), 0),
 }));
 
+const totalsAreBalanced = () =>
+  debitCreditBalanced(totals.value);
+
 const clearForm = () => {
   temp_val.acctcode = "";
   temp_val.acctname = "";
@@ -181,7 +241,7 @@ const handleSave = async () => {
       return;
     }
 
-    if (Number(totals.value.debit) !== Number(totals.value.credit)) {
+    if (!totalsAreBalanced()) {
       notify.warning("Total debit must be equal to total credit!");
       return;
     }
@@ -196,7 +256,7 @@ const handleSave = async () => {
         acctname: row.acctname,
         debit: row.debit,
         credit: row.credit,
-        contractnumber: row.contractnumber,
+        contractnumber: row.contractnumber || "",
         contractyear: row.contractyear,
         plantype: row.plantype,
         areaid: row.areaid,
@@ -222,7 +282,39 @@ const handleSave = async () => {
 
 onMounted(async () => {
   await getAccountCodes();
+  await getAreas();
+  syncRowsFromDetails();
 });
+
+watch(
+  () => props.details,
+  () => {
+    syncRowsFromDetails();
+  },
+  { deep: true }
+);
+
+watch(
+  () => props.dialog.show,
+  async (show) => {
+    if (show) {
+      await fetchRowsFromPayload();
+    }
+  }
+);
+
+watch(
+  () => props.formData.branch,
+  async (newBranch) => {
+    if (newBranch) {
+      temp_val.areaid = "";
+      await getAreas();
+    } else {
+      areas.value = [];
+      temp_val.areaid = "";
+    }
+  }
+);
 </script>
 
 <template>
@@ -272,7 +364,7 @@ onMounted(async () => {
             class="col-xs-12 col-md-2"
             v-model="temp_val.acctcode"
             :options="acctcodes"
-            option-label="AccountName"
+            option-label="custom_value"
             option-value="acctcode"
             emit-value
             map-options
@@ -334,13 +426,15 @@ onMounted(async () => {
             :options="planTypeOptions"
           />
 
-          <q-input
+          <q-select
             outlined
             dense
-            type="number"
+            clearable
             class="col-xs-12 col-md-1"
             label="Area"
             v-model="temp_val.areaid"
+            :options="areas"
+            :loading="isLoadingAreas"
           />
 
           <q-btn
@@ -450,7 +544,7 @@ onMounted(async () => {
 
 <style scoped>
 .jvgpc-dialog {
-  width: min(1400px, 96vw);
+  width: min(1600px, 96vw);
   max-width: 96vw;
 }
 </style>

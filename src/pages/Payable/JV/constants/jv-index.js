@@ -1,6 +1,17 @@
 import { format } from "quasar";
 import { formatNumber } from "src/hooks/useDataManipulation";
 
+const isStatusOne = (value) => Number(value) === 1;
+const isStatusZero = (value) => Number(value) === 0;
+const isPostedByHoJv = (row) =>
+  isStatusZero(row.posted) &&
+  isStatusZero(row.cancelled) &&
+  isStatusZero(row.temporaryjv);
+const isPendingJv = (row) =>
+  isStatusZero(row.posted) &&
+  isStatusZero(row.cancelled) &&
+  isStatusOne(row.temporaryjv);
+
 export const jv_dashboardcolumns = [
   {
     name: "jvnumber",
@@ -45,12 +56,24 @@ export const jv_dashboardcolumns = [
     field: "posted",
     align: /** @type {"left"} */ ("left"),
     sortable: true,
-    format: (row) => {
-      if (row.cancelled == 1) {
-        return "CANCELLED";
+    format: (value, row) => {
+      if (isStatusOne(row.cancelled)) {
+        return "Cancelled";
       }
 
-      return row.posted == 1 ? "POSTED" : "PENDING";
+      if (isStatusOne(row.posted)) {
+        return "Posted";
+      }
+
+      if (isPostedByHoJv(row)) {
+        return "Posted by HO";
+      }
+
+      if (isPendingJv(row)) {
+        return "Pending";
+      }
+
+      return "";
     },
   },
   {

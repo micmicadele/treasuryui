@@ -122,7 +122,22 @@ const extractData = async () => {
         if (formData.value.hasOwnProperty(key)) {
           formData.value[key] = data[key];
         }
+
+        if (refDocDialog.type != "rrf") {
+          if (key === "payees") {
+            if (data[key].length > 1) {
+              dialog.data.payees = data[key];
+              //save various
+              saveVariousPayee();
+            }
+          } else if (data[key].length == 1) {
+            formData.value.payee = data[key][0].payee;
+            formData.value.valuee.tin = data[key][0].tin;
+          }
+        }
       });
+
+      //add function to set various payees to both database and in form.
       success("Reference details successfully extracted!");
     }
   } catch (e) {
@@ -132,6 +147,37 @@ const extractData = async () => {
     utility.loading = false;
   }
   return;
+};
+
+const saveVariousPayee = async () => {
+  if (dialog.data.payees.length == 0) {
+    danger("No payee entries to save.");
+    return;
+  }
+
+  try {
+    utility.loading = true;
+
+    //api call here
+    const response = await submitForm(
+      {
+        dvnumber: dialog.dvnumber,
+        brcode: dialog.brcode,
+        payees: dialog.data.payees,
+      },
+      "save-various-payee"
+    );
+
+    success(
+      `${
+        response?.data?.message || "Various Payee entries saved successfully!"
+      }`
+    );
+  } catch (error) {
+    danger("An error occurred while fetching various payees.");
+  }
+
+  utility.loading = false;
 };
 
 const refDocDialog = reactive({
@@ -203,15 +249,22 @@ const fetch = async () => {
 watch(
   () => [formData.value.payee],
   () => {
-    if (formData.value.payee) {
-      const selected = options.taxpayers.main.find(
-        (item) => item.TIN === formData.value.payee
+    const payee = String(formData.value.payee ?? "").trim();
+
+    if (payee) {
+      const selected = options.taxpayers.dump.find(
+        (item) =>
+          String(item.RegName ?? "").trim().toLowerCase() ===
+          payee.toLowerCase()
       );
-      formData.value.tin = selected ? selected.TIN : "xxx";
+      formData.value.tin =
+        selected && String(selected.TIN ?? "").trim()
+          ? String(selected.TIN).trim()
+          : "xxx";
       return;
     }
 
-    if (!formData.value.payee && dialog.data.payees.length >= 1) {
+    if (!payee && dialog.data.payees.length >= 1) {
       formData.value.payee = "VARIOUS";
       formData.value.tin = "xxx";
       return;
@@ -244,8 +297,7 @@ const manipulateEntry = async (accountCode, action) => {
   //remove entry
   if (action === "remove") {
     formData.value.entries = formData.value.entries.filter(
-      (item) =>
-        item.acctcode !== accountCode && item?.payee !== formData.value.payee
+      (item) => item.acctcode !== accountCode
     );
     return;
   }
@@ -279,8 +331,7 @@ const manipulateEntry = async (accountCode, action) => {
 
   //add entry (check if exists first then add amounts)
   const exists = formData.value.entries.find(
-    (item) =>
-      item.acctcode === accountCode && item?.payee == formData.value.payee
+    (item) => item.acctcode === accountCode
   );
 
   if (exists) {
@@ -374,6 +425,8 @@ const consoAction = (params, action) => {
     cancel: true,
     persistent: true,
   }).onOk(async (data) => {
+    utility.loading = true;
+
     const extractParams = {
       dvnumber: formData.value.dvnumber,
       brcode: formData.value.brcode,
@@ -382,7 +435,6 @@ const consoAction = (params, action) => {
       type: action,
       subtype: data,
     };
-    utility.loading = true;
     try {
       const res = await fetchData(extractParams, "util-fetch-consolidated");
 
@@ -567,7 +619,7 @@ onMounted(() => {
     </div>
 
     <div class="row">
-      <q-select
+      <!-- <q-select
         outlined
         :disable="dialog.show == true"
         clearable
@@ -617,7 +669,54 @@ onMounted(() => {
             </q-tooltip>
           </q-btn>
         </template>
-      </q-select>
+      </q-select> -->
+      <q-input
+        outlined
+        :disable="dialog.show == true"
+        clearable
+        list="payees"
+        class="col-xs-12 col-md-4 q-pa-md"
+        v-model="formData.payee"
+        label="Pay To"
+        :null-value="null"
+      >
+        <template v-slot:append>
+          <q-btn
+            flat
+            dense
+            :icon="
+              dialog.show == true || dialog.data.payees?.length > 0
+                ? 'check_box'
+                : 'check_box_outline_blank'
+            "
+            size="16px"
+            @click="
+              () => {
+                dialog.show = true;
+                dialog.type = 'payee';
+                dialog.action = null;
+              }
+            "
+            color="blue"
+          >
+            VARIOUS
+            <q-tooltip
+              anchor="top middle"
+              self="bottom middle"
+              class="bg-white text-black text-caption shadow-2"
+            >
+              Encode various payees
+            </q-tooltip>
+          </q-btn>
+        </template>
+      </q-input>
+      <datalist id="payees">
+        <option
+          v-for="payee in options.taxpayers['dump']"
+          :key="payee.TIN"
+          :value="String(payee.RegName ?? '').trim()"
+        />
+      </datalist>
       <q-input
         outlined
         class="col-xs-12 col-md-4 q-pa-md"

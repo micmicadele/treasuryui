@@ -117,13 +117,16 @@ const manipulateEntry = async (params, action) => {
 
   let accountCode = params?.acctcode;
   let atc_code = params?.atc;
+  let tin = params?.tin;
+  let details = params?.details;
 
   if (action === "remove") {
     dialog.value.data.accounts = dialog.value.data.accounts.filter(
       (item) =>
-        item.acctcode !== accountCode &&
-        item.tin !== tin &&
-        item.atc_code !== atc_code
+        item.acctcode != accountCode &&
+        item.tin != tin &&
+        item.atc_code != atc_code &&
+        item.details != details
     );
     return;
   }
@@ -164,9 +167,10 @@ const manipulateEntry = async (params, action) => {
   //add entry (check if exists first then add amounts)
   const exists = dialog.value.data.accounts.find(
     (item) =>
-      item.acctcode === accountCode &&
-      item.tin === tin &&
-      item.atc_code === atc_code
+      item.acctcode == accountCode &&
+      item.tin == tin &&
+      item.atc_code == atc_code &&
+      item.details == details
   );
 
   if (exists) {
@@ -230,6 +234,16 @@ const autoComputeTax = async (atc) => {
 
     formData.credit = "";
     formData.credit = (gross * (parseFloat(rate) / 100)).toFixed(2);
+    return;
+  }
+
+  if (formData.acctcode == "100 500-01") {
+    var gross = parseFloat(formData.gross);
+    var percent = gross / 1.12;
+
+    formData.debit = "";
+    formData.debit = (gross - percent).toFixed(2);
+    return;
   }
 };
 
@@ -437,7 +451,12 @@ const clearForm = () => {
               icon="add"
               @click="
                 confirmAction(
-                  { acctcode: formData.acctcode, atc: formData.atc_code },
+                  {
+                    acctcode: formData.acctcode,
+                    atc: formData.atc_code,
+                    details: formData.details,
+                    tin: formData.tin,
+                  },
                   'add'
                 )
               "
@@ -465,7 +484,12 @@ const clearForm = () => {
                   flat
                   @click="
                     confirmAction(
-                      { acctcode: formData.acctcode, atc: formData.atc_code },
+                      {
+                        acctcode: formData.acctcode,
+                        atc: formData.atc_code,
+                        details: formData.details,
+                        tin: formData.tin,
+                      },
                       'remove'
                     )
                   "

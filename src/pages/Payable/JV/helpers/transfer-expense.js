@@ -1,14 +1,14 @@
-const HO_TRANSFER_BRANCHES = ["011"];
+const HO_TRANSFER_BRANCHES = ["003"];
 
 export const isHoTransferBranch = (branch) =>
   HO_TRANSFER_BRANCHES.includes(String(branch || "").trim());
 
 export const transferShareBranches = [
-  "003",
   "004",
   "005",
   "009",
   "010",
+  "011",
   "018",
   "019",
   "020",
@@ -27,10 +27,13 @@ const visibleTransferEntry = (recno, accountCode, accountName) => ({
   credit: "",
 });
 
+const hasTransferEntryAmount = (entry = {}) =>
+  Number(entry.debit || 0) > 0 || Number(entry.credit || 0) > 0;
+
 const LOCAL_TRANSFER_ENTRY_DEFINITIONS = [
-  [1, "100 900-01", "ADVANCES TO EGMPC MAIN"],
+  [1, "100 900-03", "ADVANCES TO EGMPC LIPA"],
   [2, "900 000", "HEAD OFFICE EXPENSE"],
-  [3, "1000 000", "CONFIDENTIAL EXPENSE"],
+  [3, "1000 000", "EXECUTIVE EXPENSE"],
   [4, "1100 000", "CENTRAL DEPARTMENT EXPENSE"],
 ];
 
@@ -43,7 +46,7 @@ const HO_TRANSFER_ENTRY_DEFINITIONS = [
   [13, "905 100", "MANAGEMENT INFORMATION SYSTEM DEPARTMENT"],
   [14, "906 100", "OFFICE OF THE PRESIDENT"],
   [15, "907 100", "CREMATORY BRANCH 907"],
-  [16, "1000 000", "CONFIDENTIAL EXPENSES"],
+  [16, "1000 000", "EXECUTIVE EXPENSE"],
   [17, "1100 000", "CENTRAL DEPARTMENT EXPENSES"],
 ];
 
@@ -93,7 +96,7 @@ const distributeTransferShare = ({ branch, jvNo, expense, netAmount }) => {
   return [
     {
       source: branch,
-      brcode: "011",
+      brcode: "003",
       jvnumber: jvNo,
       acctcode: expense.accountCode,
       acctname: expense.accountName,
@@ -149,6 +152,8 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
       ...distributeTransferShare({ branch, jvNo, expense, netAmount })
     );
 
+    // Transfer detail rows carry the reversed net expense so the JV detail
+    // total stays aligned with the transfer JV body total.
     details.push({
       id: transferRecno(index + 1),
       accountCode: expense.accountCode,
@@ -157,8 +162,8 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
       tin: "",
       particulars: "",
       gross: "",
-      debit: credit,
-      credit: debit,
+      debit: 0,
+      credit: moneyValue(netAmount),
     });
   });
 
@@ -196,7 +201,7 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
   }
 
   return {
-    entries,
+    entries: entries.filter(hasTransferEntryAmount),
     shareArray,
     details,
   };

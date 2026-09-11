@@ -41,6 +41,7 @@ const acctDetails = ref([]);
 const filteredAcctDetails = ref([]);
 const VARIOUS_PAYEE = "VARIOUS";
 const VARIOUS_TIN = "xxx";
+
 const dialog = reactive({
   show: false,
   type: "",
@@ -114,6 +115,19 @@ watch(totals, (val) => {
 const formatDecimal = (val) => {
   if (val === null || val === undefined || val === "") return null;
   return parseFloat(val).toFixed(2); // always 2 decimal places
+};
+const autoTax = (val) => {
+  const gross = parseFloat(val);
+  if (isNaN(gross)) {
+    newAccount.gross = 0;
+    return;
+  }
+  newAccount.gross = Number(gross.toFixed(2));
+  if (newAccount.accountcode.trim() === "100 500-01") {
+    const tax = gross / 1.12;
+
+    newAccount.debit = Number((gross - tax).toFixed(2));
+  }
 };
 
 ///Accounts
@@ -226,14 +240,6 @@ const addDetails = () => {
   details.value.tableData.push(accountEntry);
   details.value.Accounts.push(accountEntry);
 
-  const hasTaxAccount = details.value.Accounts.some((item) => {
-    const acctname = item?.acctname?.toUpperCase() || "";
-
-    return acctname.includes("WITHHOLDING TAX");
-  });
-
-  details.value.vatable = hasTaxAccount ? 1 : 0;
-
   Object.keys(newAccount).forEach((key) => (newAccount[key] = ""));
 };
 
@@ -312,12 +318,6 @@ const removeRow = (row) => {
     details.value.tableData = [...tableData];
     details.value.Accounts = [...accounts];
   }
-
-  const hasTaxAccount = accounts.some((item) =>
-    (item?.acctname || "").toUpperCase().includes("WITHHOLDING TAX")
-  );
-
-  details.value.vatable = hasTaxAccount ? 1 : 0;
 };
 
 const validateDetailsBeforeSave = () => {
@@ -456,6 +456,18 @@ const filterPaidTo = (val, update) => {
 };
 
 watch(
+  () => details.value.Accounts,
+  (accounts) => {
+    const hasTaxAccount = (accounts || []).some((item) =>
+      (item?.acctname || "").toUpperCase().includes("WITHHOLDING TAX")
+    );
+
+    details.value.vatable = hasTaxAccount ? 1 : 0;
+  },
+  { deep: true, immediate: true }
+);
+
+watch(
   () => details.value.payto,
   (newVal) => {
     const selected = payToList.value.find((p) => p.RegName === newVal);
@@ -530,6 +542,25 @@ watch(
     );
     if (selected) {
       newAccount.accountname = selected.acctname.trim();
+
+      const totalDebit = details.value.tableData?.reduce(
+        (a, b) => parseFloat(a) + parseFloat(b.debit),
+        0
+      );
+
+      const totalCredit = details.value.tableData?.reduce(
+        (a, b) => parseFloat(a) + parseFloat(b.credit),
+        0
+      );
+
+      const acct = selected.acctname.trim();
+      if (
+        acct.includes("REVOLVING FUND") ||
+        acct.includes("VOUCHERS PAYABLE")
+      ) {
+        newAccount.credit = totalDebit - totalCredit;
+        newAccount.debit = 0;
+      }
     } else {
       newAccount.accountname = "";
     }
@@ -840,7 +871,7 @@ onMounted(async () => {
         />
         <q-select
           :hint="details.payto ? `TIN #: ${details.tin}` : ''"
-          class="col-xs-4 col-md-4 q-pa-sm"
+          class="col-xs-3 col-md-3 q-pa-sm"
           label="Pay To"
           outlined
           clearable
@@ -882,7 +913,14 @@ onMounted(async () => {
           </template>
         </q-select>
         <q-input
-          class="col-xs-4 col-md-4 q-pa-sm"
+          class="col-xs-4 col-md-3 q-pa-sm"
+          label="TIN Number"
+          outlined
+          v-model="details.tin"
+        />
+
+        <q-input
+          class="col-xs-4 col-md-3 q-pa-sm"
           label="CV Number"
           placeholder="###-######"
           outlined
@@ -890,7 +928,7 @@ onMounted(async () => {
         />
 
         <q-input
-          class="col-xs-4 col-sm-4 q-pa-sm"
+          class="col-xs-4 col-sm-3 q-pa-sm"
           label="Total"
           outlined
           readonly
@@ -987,7 +1025,7 @@ onMounted(async () => {
         type="number"
         step="0.01"
         v-model.number="newAccount.gross"
-        @blur="newAccount.gross = formatDecimal(newAccount.gross)"
+        @blur="autoTax(newAccount.gross)"
       />
 
       <q-input

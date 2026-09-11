@@ -4,6 +4,19 @@ import { useNotify } from "src/hooks/useNotify";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import { money, normalizeJvEntries } from "../helpers/jv-entry";
 
+const sourceBranchOptions = [
+  { label: "[004] Batangas", value: "004" },
+  { label: "[002] Binan", value: "002" },
+  { label: "[010] Cabanatuan", value: "010" },
+  { label: "[020] Cabuyao", value: "020" },
+  { label: "[021] Cagayan De Oro", value: "021" },
+  { label: "[019] Concepcion", value: "019" },
+  { label: "[005] Dagupan", value: "005" },
+  { label: "[011] Baesa", value: "011" },
+  { label: "[009] Naga", value: "009" },
+  { label: "[018] Sta. Rosa", value: "018" },
+];
+
 const props = defineProps({
   modelValue: {
     type: Boolean,
@@ -25,6 +38,7 @@ const notify = useNotify();
 const jvStore = useJVStore();
 
 const form = reactive({
+  sourceBrcode: "",
   jvnos: "",
 });
 
@@ -46,6 +60,14 @@ const summary = computed(
       total_debit: 0,
       total_credit: 0,
     }
+);
+
+const needsSourceBranch = computed(() =>
+  ["003", "001"].includes(String(props.brcode || "").trim())
+);
+
+const sourceBrcode = computed(() =>
+  needsSourceBranch.value ? form.sourceBrcode : props.brcode
 );
 
 const columns = [
@@ -70,13 +92,17 @@ const resetPreview = () => {
 };
 
 const resetReverseForm = () => {
+  form.sourceBrcode = "";
   form.jvnos = "";
   resetPreview();
 };
 
 const extractReverseJv = async () => {
-  if (!props.brcode || !form.jvnos) {
-    notify.showNotify("warning", "Branch and JV Number(s) are required.");
+  if (!props.brcode || !sourceBrcode.value || !form.jvnos) {
+    notify.showNotify(
+      "warning",
+      "Branch, source branch, and JV Number(s) are required."
+    );
     return;
   }
 
@@ -85,7 +111,7 @@ const extractReverseJv = async () => {
   try {
     extracted.value = await jvStore.reverseJv({
       mybrcode: props.brcode,
-      brcode: props.brcode,
+      brcode: sourceBrcode.value,
       myjvnum: props.jvNumber,
       jvnos: form.jvnos,
     });
@@ -112,7 +138,17 @@ const applyToJv = () => {
     return;
   }
 
-  emit("apply", previewRows.value);
+  emit("apply", {
+    entries: previewRows.value,
+    details: normalizeJvEntries(
+      extracted.value?.details || [],
+      "reverse-detail"
+    ),
+    meta: extracted.value?.meta || {},
+    particulars: extracted.value?.particulars || "",
+    transferTakeup: extracted.value?.transferTakeup || "",
+    jvnos: form.jvnos,
+  });
   resetReverseForm();
   notify.showNotify("positive", "Reversed JV entries applied to JV.");
   isOpen.value = false;
@@ -139,18 +175,60 @@ watch(isOpen, (opened) => {
       <q-separator />
 
       <q-card-section>
-        <div class="row q-col-gutter-sm items-start">
-          <q-input
-            v-model.trim="form.jvnos"
-            outlined
-            dense
-            class="col"
-            label="JV Number(s)"
-            hint="Use commas for multiple JV numbers"
-            :rules="[(val) => !!val || 'JV Number is required']"
-          />
+        <div class="reverse-input-strip row q-col-gutter-md items-start">
+          <div
+            v-if="needsSourceBranch"
+            class="reverse-field-wrap col-xs-12 col-md-4"
+          >
+            <div class="reverse-field-label">Source Branch</div>
+            <q-select
+              v-model="form.sourceBrcode"
+              outlined
+              dense
+              emit-value
+              map-options
+              options-dense
+              class="reverse-source-field"
+              :options="sourceBranchOptions"
+              :rules="[(val) => !!val || 'Source branch is required']"
+              hide-bottom-space
+            >
+              <template #prepend>
+                <q-icon name="apartment" />
+              </template>
+            </q-select>
+          </div>
 
-          <div class="col-auto">
+          <div
+            :class="
+              needsSourceBranch
+                ? 'reverse-field-wrap col-xs-12 col-md-5'
+                : 'reverse-field-wrap col'
+            "
+          >
+            <div class="reverse-field-label">JV Number(s)</div>
+            <q-input
+              v-model.trim="form.jvnos"
+              outlined
+              dense
+              class="reverse-jv-field"
+              :rules="[(val) => !!val || 'JV Number is required']"
+              hide-bottom-space
+            >
+              <template #prepend>
+                <q-icon name="tag" />
+              </template>
+            </q-input>
+
+            <div class="reverse-jv-note">
+              <div class="row items-center no-wrap">
+                <q-icon name="format_list_numbered" size="16px" class="q-mr-xs" />
+                <span>Separate multiple JV numbers with commas</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="reverse-button-wrap col-xs-12 col-md-auto">
             <q-btn
               class="reverse-action-btn"
               color="negative"
@@ -216,6 +294,71 @@ watch(isOpen, (opened) => {
 
 .reverse-action-btn {
   min-height: 40px;
+  min-width: 132px;
+  width: 100%;
+}
+
+.reverse-input-strip {
+  align-items: flex-start;
+  background: #f8fafc;
+  border: 1px solid #e5e9f0;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.reverse-field-wrap {
+  min-width: 220px;
+}
+
+.reverse-field-label {
+  color: #475467;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+
+.reverse-source-field :deep(.q-field__control),
+.reverse-jv-field :deep(.q-field__control) {
+  background: #ffffff;
+  min-height: 40px;
+}
+
+.reverse-source-field :deep(.q-field__prepend),
+.reverse-jv-field :deep(.q-field__prepend) {
+  color: #667085;
+}
+
+.reverse-button-wrap {
+  padding-top: 17px;
+}
+
+.reverse-jv-note {
+  align-items: center;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 6px;
+  color: #475467;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 12px;
+  gap: 6px 10px;
+  justify-content: flex-start;
+  line-height: 1.3;
+  margin-top: 6px;
+  padding: 7px 9px;
+}
+
+.reverse-jv-note .q-icon {
+  color: #2563eb;
+}
+
+@media (max-width: 1023px) {
+  .reverse-button-wrap {
+    padding-top: 0;
+  }
 }
 
 .reverse-total-row {

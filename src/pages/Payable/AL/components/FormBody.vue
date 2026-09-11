@@ -101,9 +101,7 @@ const addAccount = () => {
 };
 
 const deleteAccount = (row) => {
-  formdata.value.alform = formdata.value.alform.filter((form) => {
-    form.acctcode !== row.acctcode && form.paidto !== item.paidto;
-  });
+  formdata.value.alform = formdata.value.alform.filter((form) => form.acctcode != row.acctcode);
 };
 
 // const changeGross = async (data) => {
