@@ -289,37 +289,32 @@ const searchDV = async () => {
         v-model="formdata.dvNumber"
         @keyup.enter="searchDV"
       >
+        <template v-slot:prepend>
+          <q-icon name="content_paste_search" />
+        </template>
         <template v-slot:append>
-          <q-btn icon="search" dense color="primary" @click="searchDV" />
+          <q-btn icon="search" color="primary" @click="searchDV" />
         </template>
       </q-input>
 
       <q-input
         outlined
         readonly
-        class="col-xs-12 col-md-4 q-px-sm q-pb-md"
+        class="col-xs-12 col-md-4 q-px-sm q-pb-md branch-input"
         label="Branch"
         v-model="formdata.branchLocation"
       >
-        <template v-slot:prepend>
-          <q-icon name="apartment" />
-        </template>
-      </q-input>
-      <q-input
-        outlined
-        readonly
-        class="col-xs-12 col-md-2 q-px-sm q-pb-md"
-        label="Branch Code"
-        v-model="formdata.branch"
-      >
-        <template v-slot:prepend>
-          <q-icon name="apartment" />
+        <template #prepend>
+          <div>
+            <q-icon name="apartment" size="32px" class="q-mr-sm" />
+            <span class="text-weight-bolder">{{ formdata.branch }}</span>
+          </div>
         </template>
       </q-input>
 
       <q-input
         outlined
-        class="col-xs-12 col-md-2 q-px-sm q-pb-md"
+        class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="Amount"
         v-model="formdata.amount"
         placeholder="0"

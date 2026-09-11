@@ -92,5 +92,23 @@ export const receivables = {
       component: () =>
         import("src/pages/Receivables/OfficialReceipt/BranchOR/OREdit.vue"),
     },
+
+    //account detail lsiting
+    {
+      path: "account-detail-listing",
+      alias: "/account-detail-listing",
+      name: "treasury-route-account-detail-listing-dashboard",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Receivable",
+        show: true,
+        linkLabel: "Account Detail Listing",
+        icon: "account_balance_wallet",
+        title: "Account Detail Listing",
+        NavCode: "003-03",
+      },
+      component: () =>
+        import("src/pages/Receivables/AccountDetailListing/ADLPage.vue"),
+    },
   ],
 };

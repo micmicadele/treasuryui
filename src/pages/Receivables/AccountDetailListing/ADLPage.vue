@@ -1,0 +1,206 @@
+<script setup>
+import PageTitle from "src/components/PageTitle.vue";
+import PageWrapper from "src/components/PageWrapper.vue";
+import { useQuasar } from "quasar";
+import { ref, reactive, onMounted } from "vue";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
+import useAuthStore from "src/stores/auth-user/auth-store";
+import CardContainer from "src/components/CardContainer.vue";
+import { account_columns } from "./constants/columns.js";
+
+const { fetchLibrary } = useLibrariesStore();
+const authStore = useAuthStore();
+
+const utils = reactive({
+  accounts: [],
+  branches: { main: [], dump: [] },
+  filter: "",
+  loading: false,
+});
+
+const formData = reactive({
+  branch_code: "",
+  codes: [],
+  acctcode: "",
+  date: "",
+});
+
+const getAccountCodes = async () => {
+  utils.loading = true;
+  const response = await fetchLibrary(
+    { brcode: formData.branch_code },
+    "accounts"
+  );
+
+  utils.accounts = response.data || [];
+  acctcodes.value = temp_acctcodes.value;
+
+  utils.loading = false;
+  return;
+};
+
+const filterFn = (val, update, abort, type) => {
+  update(() => {
+    const needle = val.toLocaleLowerCase();
+
+    utils[type].main = utils[type].dump.filter(
+      (v) =>
+        v.label.toString().toLocaleLowerCase().indexOf(needle) > -1 ||
+        v.value.toString().toLocaleLowerCase().indexOf(needle) > -1
+    );
+  });
+};
+
+const getDetails = async () => {
+  utils.loading = true;
+
+  const branches = await authStore.fetchBranchAccess();
+
+  utils.branches.main = utils.branches.dump = branches || [];
+
+  utils.loading = false;
+  return;
+};
+
+const manipulateEntry = (code, type) => {
+  if (code == "") {
+    return;
+  }
+
+  if (type == "remove") {
+    formData.codes = formData.codes.filter((item) => item.acctcode !== code);
+    return;
+  }
+
+  const exists = formData.codes.find((item) => item.acctcode === code);
+
+  if (exists) {
+    return;
+  }
+
+  formData.codes.push({ acctcode: code });
+  formData.acctcode = "";
+  return;
+};
+
+const submitForm = async () => {};
+
+onMounted(async () => {
+  await getDetails();
+});
+</script>
+
+<template>
+  <PageWrapper>
+    <PageTitle />
+    <CardContainer>
+      <div class="row q-gutter-md q-pa-md">
+        <q-select
+          class="col-xs-12 col-md-4"
+          label="Branch"
+          outlined
+          :use-input="true"
+          :input-debounce="300"
+          @filter="
+            (val, update, abort) => filterFn(val, update, abort, 'branches')
+          "
+          option-value="value"
+          option-label="label"
+          emit-value
+          map-options
+          hide-selected
+          fill-input
+          :options="utils.branches.main"
+          v-model="formData.branch_code"
+        >
+          <template #prepend>
+            <div>
+              <q-icon name="apartment" size="32px" class="q-mr-sm" />
+              <span class="text-weight-bolder">{{ formData.branch_code }}</span>
+            </div>
+          </template>
+        </q-select>
+      </div>
+
+      <div class="row q-gutter-md q-pa-md">
+        <q-input
+          list="accounts"
+          outlined
+          class="col-12"
+          label="Account"
+          @keyup.enter="manipulateEntry(formData.acctcode, 'add')"
+          v-model="formData.acctcode"
+        >
+          <template #append>
+            <q-btn
+              icon="add"
+              label="Add"
+              color="primary"
+              @click="manipulateEntry(formData.acctcode, 'add')"
+            />
+          </template>
+        </q-input>
+      </div>
+
+      <q-table
+        class="q-ma-md"
+        :dense="$q.screen.lt.md"
+        :rows="formData.codes"
+        :columns="account_columns"
+        :no-data-label="'Please add an account to extract'"
+        hide-title
+        hide-pagination
+      >
+        <template v-slot:body-cell-action="props">
+          <q-td align="right">
+            <q-btn
+              flat
+              dense
+              icon="remove"
+              color="primary"
+              @click="manipulateEntry(props.row.acctcode, 'remove')"
+            />
+          </q-td>
+        </template>
+      </q-table>
+
+      <div align="right">
+        <q-btn
+          :disable="formData.codes?.length == 0"
+          label="Extract"
+          color="primary"
+        />
+      </div>
+    </CardContainer>
+
+    <q-table
+      :dense="$q.screen.lt.md"
+      :rows="[]"
+      :columns="[]"
+      row-key=""
+      :filter="utils.filter"
+      :loading="utils.loading"
+      :rows-per-page-options="[
+        10,
+        20,
+        30,
+        40,
+        50,
+        data?.rows?.length && data?.rows?.length > 50 ? data?.rows.length : 100,
+      ]"
+      :no-data-label="
+        utils.loading
+          ? 'Loading...'
+          : 'Try using filter on the right side of `Search`'
+      "
+    ></q-table>
+
+    <datalist id="accounts">
+      <option
+        v-for="accounts in utils.accounts"
+        :key="accounts.acctcode"
+        :value="String(accounts.acctname ?? 'NOT DEFINED').trim()"
+      />
+    </datalist>
+  </PageWrapper>
+</template>
