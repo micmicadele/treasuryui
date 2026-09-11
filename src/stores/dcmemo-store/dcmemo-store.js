@@ -11,7 +11,6 @@ export const useDCMemoStore = defineStore(storeName, () => {
   const handleApiError = (error, defaultMessage = "An error occurred.") => {
     const message =
       error?.response?.data?.message || error?.message || defaultMessage;
-    console.log(message);
     notify.showNotify("negative", message);
     return;
   };
@@ -67,11 +66,6 @@ export const useDCMemoStore = defineStore(storeName, () => {
 
     try {
       const response = await api.get(`${baseUrl}/${endpoint}/${param_url}`);
-      console.log(
-        "fetch datas",
-        response.data,
-        `${baseUrl}/${endpoint}/${param_url}`
-      );
       return response.data;
     } catch (error) {
       handleApiError(error, "Error fetching data");
@@ -80,12 +74,8 @@ export const useDCMemoStore = defineStore(storeName, () => {
 
   const dashboard_action = async (id, action_type) => {
     // action can be 'post', 'cancel', 'edit'
-
-    console.log(action_type);
-
     try {
       const response = await api.get(`${baseUrl}/${action_type}/${id}`);
-      console.log(response);
       return response.data;
     } catch (error) {
       handleApiError(error, "Error performing action");
@@ -104,7 +94,6 @@ export const useDCMemoStore = defineStore(storeName, () => {
     }
     try {
       const response = await api.get(url);
-      console.log(response);
       return response;
     } catch (error) {
       handleApiError(error, "Error generating print");
