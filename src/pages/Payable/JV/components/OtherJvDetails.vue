@@ -74,7 +74,8 @@ const mapDetailRows = (details = []) =>
     acctname: entry.acctname || entry.accountName || "",
     taxPayer: entry.taxPayer || entry.taxpayer || entry.supplier || "",
     tin: entry.tin || "",
-    purchaseType: entry.purchaseType || entry.details || entry.purchase_type || "",
+    purchaseType:
+      entry.purchaseType || entry.details || entry.purchase_type || "",
     atcCode: entry.atcCode || entry.atc_code || "",
     gross: Number(entry.gross || 0),
     debit: Number(entry.debit || 0),
@@ -168,7 +169,10 @@ const filterSupplier = async (val, update) => {
 };
 
 const getAccountCodes = async () => {
-  const response = await fetchLibrary({ brcode: props.formData.branch }, "accounts");
+  const response = await fetchLibrary(
+    { brcode: props.formData.branch },
+    "accounts"
+  );
 
   temp_acctcodes.value = response.data || [];
   acctcodes.value = temp_acctcodes.value || [];
@@ -232,15 +236,14 @@ const totals = computed(() => ({
   credit: rows.value.reduce((sum, row) => sum + Number(row.credit || 0), 0),
 }));
 
-const totalsAreBalanced = () =>
-  debitCreditBalanced(totals.value);
+const totalsAreBalanced = () => debitCreditBalanced(totals.value);
 
 const clearForm = () => {
   temp_val.acctcode = "";
   temp_val.acctname = "";
-  temp_val.supplier = "";
-  temp_val.tin = "";
-  temp_val.purchaseType = "";
+  // temp_val.supplier = "";
+  // temp_val.tin = "";
+  // temp_val.purchaseType = "";
   temp_val.atcCode = "";
   temp_val.gross = "";
   temp_val.debit = "";
