@@ -2,11 +2,12 @@
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import { useQuasar } from "quasar";
-import { ref, reactive, onMounted } from "vue";
+import { ref, reactive, onMounted, watch } from "vue";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import CardContainer from "src/components/CardContainer.vue";
 import { account_columns } from "./constants/columns.js";
+import { isObject } from "src/hooks/useDataManipulation.js";
 
 const { fetchLibrary } = useLibrariesStore();
 const authStore = useAuthStore();
@@ -14,6 +15,8 @@ const authStore = useAuthStore();
 const utils = reactive({
   accounts: [],
   branches: { main: [], dump: [] },
+  data: [],
+  date: "",
   filter: "",
   loading: false,
 });
@@ -83,7 +86,68 @@ const manipulateEntry = (code, type) => {
   return;
 };
 
-const submitForm = async () => {};
+const submitForm = async () => {
+  utils.loading = true;
+
+  try {
+    let dates = {
+      start_period: "",
+      end_period: "",
+    };
+
+    if (isObject(formData.date)) {
+      g;
+      dates.start_period = formData.date?.from;
+      dates.end_period = formData.date?.to;
+    } else {
+      dates: formData.date;
+    }
+
+    const form = {
+      branch_code: formData.branch_code,
+      codes: formData.codes.map((code) => code?.acctcode),
+      date: dates,
+    };
+
+    const response = [];
+
+    utils.data = response;
+  } catch (e) {
+    $q.notify({
+      type: "negative",
+      message: "Something went wrong, please try again.",
+    });
+  }
+
+  utils.loading = false;
+};
+
+watch(
+  () => formData.date,
+  async (newVal) => {
+    if (!newVal) {
+      return;
+    }
+
+    if (isObject(formData.date)) {
+      utils.date = `${newVal?.from} to ${newVal?.to}`;
+      return;
+    }
+
+    utils.date = newVal;
+  }
+);
+
+watch(
+  () => formData.branch_code,
+  async (newVal) => {
+    if (!newVal) {
+      return;
+    }
+
+    await getAccountCodes();
+  }
+);
 
 onMounted(async () => {
   await getDetails();
@@ -94,9 +158,9 @@ onMounted(async () => {
   <PageWrapper>
     <PageTitle />
     <CardContainer>
-      <div class="row q-gutter-md q-pa-md">
+      <div class="row">
         <q-select
-          class="col-xs-12 col-md-4"
+          class="col-xs-12 col-md-6 q-pa-md"
           label="Branch"
           outlined
           :use-input="true"
@@ -120,13 +184,36 @@ onMounted(async () => {
             </div>
           </template>
         </q-select>
+        <q-input
+          class="col-xs-12 col-md-6 q-pa-md"
+          outlined
+          v-model="utils.date"
+          label="Date Period"
+          readonly
+        >
+          <template v-slot:append>
+            <q-icon name="event" class="cursor-pointer">
+              <q-popup-proxy
+                cover
+                transition-show="scale"
+                transition-hide="scale"
+              >
+                <q-date v-model="formData.date" range mask="YYYY-MM-DD">
+                  <div class="row items-center justify-end">
+                    <q-btn v-close-popup label="Close" color="primary" flat />
+                  </div>
+                </q-date>
+              </q-popup-proxy>
+            </q-icon>
+          </template>
+        </q-input>
       </div>
 
-      <div class="row q-gutter-md q-pa-md">
+      <div class="row">
         <q-input
           list="accounts"
           outlined
-          class="col-12"
+          class="col-12 q-pa-md"
           label="Account"
           @keyup.enter="manipulateEntry(formData.acctcode, 'add')"
           v-model="formData.acctcode"
@@ -174,8 +261,9 @@ onMounted(async () => {
     </CardContainer>
 
     <q-table
+      v-if="utils.data?.length > 0"
       :dense="$q.screen.lt.md"
-      :rows="[]"
+      :rows="utils.data"
       :columns="[]"
       row-key=""
       :filter="utils.filter"
@@ -186,14 +274,15 @@ onMounted(async () => {
         30,
         40,
         50,
-        data?.rows?.length && data?.rows?.length > 50 ? data?.rows.length : 100,
+        utils.data?.length && utils.data?.length > 50 ? utils.data.length : 100,
       ]"
       :no-data-label="
         utils.loading
           ? 'Loading...'
           : 'Try using filter on the right side of `Search`'
       "
-    ></q-table>
+    >
+    </q-table>
 
     <datalist id="accounts">
       <option
