@@ -110,5 +110,22 @@ export const receivables = {
       component: () =>
         import("src/pages/Receivables/AccountDetailListing/ADLPage.vue"),
     },
+
+    //subsidiary ledger
+    {
+      path: "subsidiary-ledger",
+      alias: "/subsidiary-ledger",
+      name: "treasury-route-subsidiary-ledger-dashboard",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Receivable",
+        show: true,
+        linkLabel: "Subsidiary Ledger",
+        icon: "account_balance_wallet",
+        title: "Subsidiary Ledger",
+        NavCode: "003-04",
+      },
+      component: () => import("src/pages/Receivables/SubsidiaryLedger/SL.vue"),
+    },
   ],
 };
