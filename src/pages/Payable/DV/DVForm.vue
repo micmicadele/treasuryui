@@ -534,6 +534,13 @@ watch(
   }
 );
 
+watch(
+  () => detailedAccts.value.data,
+  (newVal, oldVal) => {
+    dialog.data.accounts = detailedAccts.value.data;
+  }
+);
+
 const loadDetails = async () => {
   if (formData.value.dvnumber && formData.value.dvnumber != "") {
     utility.loading = true;
@@ -565,7 +572,6 @@ const loadDetails = async () => {
 onMounted(() => {
   fetch();
   loadDetails();
-  dialog.data.accounts = detailedAccts.value.data;
 });
 </script>
 
