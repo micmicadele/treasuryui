@@ -79,7 +79,7 @@ const prepareForm = async () => {
       "dv-detail"
     );
 
-    const { data, detailed } = response;
+    const { data, detailed } = response?.data;
 
     detailedEntries.data = detailed;
 
