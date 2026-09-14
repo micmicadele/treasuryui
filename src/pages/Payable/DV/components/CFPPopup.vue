@@ -176,7 +176,7 @@ const manipulateEntry = async (params, action) => {
     data.cfpDetails = data.cfpDetails.filter(
       (item) =>
         item.AcctCode !== params.AcctCode &&
-        item.atc_code !== params.atc_cod &&
+        item.atc_code !== params.atc_code &&
         item.tin !== params.tin
     );
     return;
@@ -264,7 +264,7 @@ const manipulateEntry = async (params, action) => {
   const exists = data.cfpDetails.find(
     (item) =>
       item.AcctCode === params.AcctCode &&
-      item.atc_code === params.atc_cod &&
+      item.atc_code === params.atc_code &&
       item.tin === params.tin
   );
 
