@@ -510,6 +510,7 @@ onMounted(() => {
               class="col-xs-12 col-md-4"
               label="Certification #"
               v-model="utility.cfpnum"
+              @keyup.enter="confirmAction(null, 'fetch')"
             />
 
             <q-btn
