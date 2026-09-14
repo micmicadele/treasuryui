@@ -118,7 +118,6 @@ const printLedger = async (dmcm_no, data) => {
 
   try {
     const response = await dcmemoStore.printing("print-ledger", formPrint);
-    console.log(response);
     const { responseURL } = response.request;
 
     window.open(

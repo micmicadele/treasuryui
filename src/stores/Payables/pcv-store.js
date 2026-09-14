@@ -10,7 +10,6 @@ export const usePCVStore = defineStore(storeName, () => {
 
   const handleApiError = (error, defaultMessage = "An error occurred.") => {
     const message = error?.response?.data?.message || error || defaultMessage;
-    console.log(error);
     notify.showNotify("negative", message);
     return;
   };
@@ -157,7 +156,6 @@ export const usePCVStore = defineStore(storeName, () => {
       const response = await api.get(
         `${baseUrl}/utilities/rate/taxcode-${taxcode}/tin-${tin}`
       );
-      console.log("fetch rate", response);
       return response;
     } catch (error) {
       handleApiError(error, "Error fetching rate");
@@ -167,7 +165,6 @@ export const usePCVStore = defineStore(storeName, () => {
   const getATC = async (tin) => {
     try {
       const response = await api.get(`${baseUrl}/utilities/atc/tin-${tin}`);
-      console.log("fetch atc", response);
       return response.data;
     } catch (error) {
       handleApiError(error, "Error fetching ATC");
@@ -206,7 +203,6 @@ export const usePCVStore = defineStore(storeName, () => {
       const res_url = window.URL.createObjectURL(blob);
       window.open(res_url, `${print_type}`, "status=1,toolbar=1,menubar=1");
     } catch (error) {
-      console.log(error);
       handleApiError(error, "Error printing");
     }
   };

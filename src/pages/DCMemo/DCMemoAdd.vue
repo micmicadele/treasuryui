@@ -70,8 +70,6 @@ const storeMemo = async () => {
     encoder: user_details.EmpId,
   };
 
-  console.log(formData);
-
   SessionStorage.set("dcmemo-form", formData);
 
   const response = await dcmemoStore.submitForm("save-memo", formData);

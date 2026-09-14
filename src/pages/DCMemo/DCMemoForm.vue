@@ -132,7 +132,6 @@ const handleNameOnChange = (val) => {
   const company_details = dump_companies.value.find(
     (data) => data.brloc === payco
   );
-  console.log([payco, company_details, dump_companies.value]);
 
   data.value.PayCoBrCode = company_details ? company_details.brcode : null;
   data.value.company = company_details ? company_details.brloc : null;
@@ -165,8 +164,6 @@ const handleAddEntry = () => {
     // hidden values
     advid: particular_details[0],
   });
-
-  console.log(data.value.body);
 
   temp_val.particular = "";
   temp_val.monthly_due = "";
@@ -355,11 +352,7 @@ onMounted(async () => {
         ref="particular"
         design="col-xs-12 col-md-6 q-px-sm q-pt-md q-py-md"
         :optionProps="particularOptions"
-        @action="
-          (val) => {
-            console.log(val);
-          }
-        "
+        @action="(val) => {}"
         :single="true"
         :required="false"
         clearable

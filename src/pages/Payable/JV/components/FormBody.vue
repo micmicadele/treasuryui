@@ -56,7 +56,10 @@ const rows = computed({
 });
 
 const getAccountCodes = async () => {
-  const response = await fetchLibrary({ brcode: formData.value.branch }, "accounts");
+  const response = await fetchLibrary(
+    { brcode: formData.value.branch },
+    "accounts"
+  );
 
   temp_acctcodes.value = response.data || [];
   acctcodes.value = temp_acctcodes.value;
