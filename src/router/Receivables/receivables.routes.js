@@ -125,7 +125,8 @@ export const receivables = {
         title: "Subsidiary Ledger",
         NavCode: "003-04",
       },
-      component: () => import("src/pages/Receivables/SubsidiaryLedger/SL.vue"),
+      component: () =>
+        import("src/pages/Receivables/SubsidiaryLedger/SLPage.vue"),
     },
   ],
 };
