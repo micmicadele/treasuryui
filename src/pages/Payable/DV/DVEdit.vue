@@ -22,6 +22,10 @@ const loading = ref(false);
 const dvnumber = route?.currentRoute?.value?.params?.dvnumber || null;
 const brcode = route?.currentRoute?.value?.params?.brcode || null;
 
+const detailedEntries = reactive({
+  data: [],
+});
+
 const details = reactive({
   vatable: 0,
   dvnumber: dvnumber,
@@ -75,7 +79,9 @@ const prepareForm = async () => {
       "dv-detail"
     );
 
-    const { data } = response;
+    const { data, detailed } = response;
+
+    detailedEntries.data = detailed;
 
     Object.keys(data).forEach((key) => {
       if (details.hasOwnProperty(key)) {
@@ -160,7 +166,11 @@ onMounted(async () => {
       </div>
     </div>
 
-    <DVForm :details="details" :action="saveForm" />
+    <DVForm
+      :details="details"
+      :action="saveForm"
+      :detailedEntries="detailedEntries"
+    />
 
     <LoadingComponent :isSubmitting="loading" />
   </PageWrapper>
