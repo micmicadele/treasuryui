@@ -157,7 +157,7 @@ const saveUserData = async () => {
       company: "EGMPC",
       modified_by: currentUser.EmpId,
     };
-    console.log("Form Data to Save:", formData);
+
     const response = await saveMenu(formData);
     if (response.status === 200) {
       success(response.data?.message || "Menu access saved successfully.");
@@ -167,7 +167,7 @@ const saveUserData = async () => {
   }
 };
 
-const optionAgentProps = reactive({
+const optionEmployeeProps = reactive({
   label: "Select Employee",
   options: employees.value,
   optionClone: employees,
@@ -194,7 +194,7 @@ const handleSave = () => {
     <CardContainer>
       <div class="row">
         <SelectFilter
-          :optionProps="optionAgentProps"
+          :optionProps="optionEmployeeProps"
           icon=""
           design="col-12"
           :emitValue="true"

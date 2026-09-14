@@ -170,11 +170,14 @@ const saveChanges = async () => {
   return;
 };
 
-const manipulateEntry = async (accountCode, action) => {
+const manipulateEntry = async (params, action) => {
   //remove entry
   if (action === "remove") {
     data.cfpDetails = data.cfpDetails.filter(
-      (item) => item.AcctCode !== accountCode
+      (item) =>
+        item.AcctCode !== params.AcctCode &&
+        item.atc_code !== params.atc_cod &&
+        item.tin !== params.tin
     );
     return;
   }
@@ -258,7 +261,12 @@ const manipulateEntry = async (accountCode, action) => {
   }
 
   //add entry (check if exists first then add amounts)
-  const exists = data.cfpDetails.find((item) => item.AcctCode === accountCode);
+  const exists = data.cfpDetails.find(
+    (item) =>
+      item.AcctCode === params.AcctCode &&
+      item.atc_code === params.atc_cod &&
+      item.tin === params.tin
+  );
 
   if (exists) {
     const index = data.cfpDetails.indexOf(exists);
@@ -629,7 +637,7 @@ onMounted(() => {
               icon="add_circle"
               color="primary"
               class="col-xs-12 col-md-1"
-              @click="confirmAction(formData.AcctCode, 'add')"
+              @click="confirmAction(formData, 'add')"
             >
               <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
                 Add Account
@@ -658,7 +666,7 @@ onMounted(() => {
                   icon="remove_circle"
                   dense
                   flat
-                  @click="confirmAction(props.row.AcctCode, 'remove')"
+                  @click="confirmAction({ ...props.row }, 'remove')"
                 >
                   <q-tooltip
                     content-class="bg-grey-9 text-white"
