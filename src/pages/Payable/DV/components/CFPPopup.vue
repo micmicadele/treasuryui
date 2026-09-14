@@ -279,7 +279,7 @@ const manipulateEntry = async (params, action) => {
     data.cfpDetails[index].Credit += formData.Credit;
     data.cfpDetails[index].gross += formData.gross;
   } else {
-    data.cfpDetails.push({ ...formData, AcctCode: accountCode });
+    data.cfpDetails.push({ ...formData, AcctCode: formData.AcctCode });
   }
 
   Object.keys(formData).forEach((key) => {
