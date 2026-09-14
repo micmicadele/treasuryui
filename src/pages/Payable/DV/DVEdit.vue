@@ -79,7 +79,9 @@ const prepareForm = async () => {
       "dv-detail"
     );
 
-    const { data } = response;
+    const { data, detailed } = response;
+
+    detailedEntries.data = detailed;
 
     Object.keys(data).forEach((key) => {
       if (details.hasOwnProperty(key)) {
