@@ -13,8 +13,6 @@ const { fetchLibrary } = useLibrariesStore();
 const authStore = useAuthStore();
 
 const utils = reactive({
-  accounts: [],
-  branches: { main: [], dump: [] },
   data: [],
   date: "",
   filter: "",
@@ -22,69 +20,10 @@ const utils = reactive({
 });
 
 const formData = reactive({
-  branch_code: "",
-  codes: [],
-  acctcode: "",
-  date: "",
+  UserID: "",
+  contract_number: "",
+  request_type: "extract",
 });
-
-const getAccountCodes = async () => {
-  utils.loading = true;
-  const response = await fetchLibrary(
-    { brcode: formData.branch_code },
-    "accounts"
-  );
-
-  utils.accounts = response.data || [];
-  acctcodes.value = temp_acctcodes.value;
-
-  utils.loading = false;
-  return;
-};
-
-const filterFn = (val, update, abort, type) => {
-  update(() => {
-    const needle = val.toLocaleLowerCase();
-
-    utils[type].main = utils[type].dump.filter(
-      (v) =>
-        v.label.toString().toLocaleLowerCase().indexOf(needle) > -1 ||
-        v.value.toString().toLocaleLowerCase().indexOf(needle) > -1
-    );
-  });
-};
-
-const getDetails = async () => {
-  utils.loading = true;
-
-  const branches = await authStore.fetchBranchAccess();
-
-  utils.branches.main = utils.branches.dump = branches || [];
-
-  utils.loading = false;
-  return;
-};
-
-const manipulateEntry = (code, type) => {
-  if (code == "") {
-    return;
-  }
-
-  if (type == "remove") {
-    formData.codes = formData.codes.filter((item) => item.acctcode !== code);
-    return;
-  }
-
-  const exists = formData.codes.find((item) => item.acctcode === code);
-
-  if (exists) {
-    return;
-  }
-
-  formData.codes.push({ acctcode: code });
-  formData.acctcode = "";
-  return;
-};
 
 const submitForm = async () => {
   utils.loading = true;
@@ -121,37 +60,6 @@ const submitForm = async () => {
 
   utils.loading = false;
 };
-
-watch(
-  () => formData.date,
-  async (newVal) => {
-    if (!newVal) {
-      return;
-    }
-
-    if (isObject(formData.date)) {
-      utils.date = `${newVal?.from} to ${newVal?.to}`;
-      return;
-    }
-
-    utils.date = newVal;
-  }
-);
-
-watch(
-  () => formData.branch_code,
-  async (newVal) => {
-    if (!newVal) {
-      return;
-    }
-
-    await getAccountCodes();
-  }
-);
-
-onMounted(async () => {
-  await getDetails();
-});
 </script>
 
 <template>
@@ -159,104 +67,18 @@ onMounted(async () => {
     <PageTitle />
     <CardContainer>
       <div class="row">
-        <q-select
-          class="col-xs-12 col-md-6 q-pa-md"
-          label="Branch"
-          outlined
-          :use-input="true"
-          :input-debounce="300"
-          @filter="
-            (val, update, abort) => filterFn(val, update, abort, 'branches')
-          "
-          option-value="value"
-          option-label="label"
-          emit-value
-          map-options
-          hide-selected
-          fill-input
-          :options="utils.branches.main"
-          v-model="formData.branch_code"
-        >
-          <template #prepend>
-            <div>
-              <q-icon name="apartment" size="32px" class="q-mr-sm" />
-              <span class="text-weight-bolder">{{ formData.branch_code }}</span>
-            </div>
-          </template>
-        </q-select>
+        <p>Please indicate contract number.</p>
         <q-input
-          class="col-xs-12 col-md-6 q-pa-md"
+          class="col-12 q-pa-md"
           outlined
-          v-model="utils.date"
-          label="Date Period"
-          readonly
+          v-model="formData.contract_number"
+          label="Contract Number"
+          @keyup.enter="console.log('')"
         >
           <template v-slot:append>
-            <q-icon name="event" class="cursor-pointer">
-              <q-popup-proxy
-                cover
-                transition-show="scale"
-                transition-hide="scale"
-              >
-                <q-date v-model="formData.date" range mask="YYYY-MM-DD">
-                  <div class="row items-center justify-end">
-                    <q-btn v-close-popup label="Close" color="primary" flat />
-                  </div>
-                </q-date>
-              </q-popup-proxy>
-            </q-icon>
+            <q-btn dense color="primary" icon="search" />
           </template>
         </q-input>
-      </div>
-
-      <div class="row">
-        <q-input
-          list="accounts"
-          outlined
-          class="col-12 q-pa-md"
-          label="Account"
-          @keyup.enter="manipulateEntry(formData.acctcode, 'add')"
-          v-model="formData.acctcode"
-        >
-          <template #append>
-            <q-btn
-              icon="add"
-              label="Add"
-              color="primary"
-              @click="manipulateEntry(formData.acctcode, 'add')"
-            />
-          </template>
-        </q-input>
-      </div>
-
-      <q-table
-        class="q-ma-md"
-        :dense="$q.screen.lt.md"
-        :rows="formData.codes"
-        :columns="account_columns"
-        :no-data-label="'Please add an account to extract'"
-        hide-title
-        hide-pagination
-      >
-        <template v-slot:body-cell-action="props">
-          <q-td align="right">
-            <q-btn
-              flat
-              dense
-              icon="remove"
-              color="primary"
-              @click="manipulateEntry(props.row.acctcode, 'remove')"
-            />
-          </q-td>
-        </template>
-      </q-table>
-
-      <div align="right">
-        <q-btn
-          :disable="formData.codes?.length == 0"
-          label="Extract"
-          color="primary"
-        />
       </div>
     </CardContainer>
 
@@ -283,13 +105,5 @@ onMounted(async () => {
       "
     >
     </q-table>
-
-    <datalist id="accounts">
-      <option
-        v-for="accounts in utils.accounts"
-        :key="accounts.acctcode"
-        :value="String(accounts.acctname ?? 'NOT DEFINED').trim()"
-      />
-    </datalist>
   </PageWrapper>
 </template>
