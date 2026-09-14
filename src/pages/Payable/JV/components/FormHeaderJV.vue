@@ -287,7 +287,7 @@ const searchDV = async () => {
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="DV Number"
         v-model="formdata.dvNumber"
-        @keyup.enter="searchDV"
+        @blur="searchDV"
       >
         <template v-slot:append>
           <q-btn icon="search" dense color="primary" @click="searchDV" />
@@ -322,7 +322,8 @@ const searchDV = async () => {
         class="col-xs-12 col-md-2 q-px-sm q-pb-md"
         label="Amount"
         v-model="formdata.amount"
-        placeholder="0"
+        placeholder="0.00"
+        type="number"
       >
         <template v-slot:prepend>
           <q-icon name="payments" />
