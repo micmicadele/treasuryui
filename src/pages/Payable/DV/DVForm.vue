@@ -565,7 +565,7 @@ const loadDetails = async () => {
 onMounted(() => {
   fetch();
   loadDetails();
-  dialog.data.accounts = detailedAccts.value;
+  dialog.data.accounts = detailedAccts.value.data;
 });
 </script>
 
