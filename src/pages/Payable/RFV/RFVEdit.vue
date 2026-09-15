@@ -54,23 +54,16 @@ const fetchDetails = async () => {
   }
 };
 const updateRFV = async () => {
+  loading.value = true;
   try {
     const response = await reportStore.updateRFV(rfvDetails);
 
-    if (response?.message === "RFV updated successfully!") {
-      $q.notify({ type: "positive", message: response.message });
-      ///Print rfv after update
-      await reportStore.printRfv(rfvDetails.rfvnum, rfvDetails.brcode);
+    $q.notify({ type: "positive", message: response.data?.message });
+    ///Print rfv after update
+    await reportStore.printRfv(rfvDetails.rfvnum, rfvDetails.brcode);
 
-      if (rfvDetails.vatable == 1) {
-        await reportStore.print2307(rfvDetails.rfvnum, rfvDetails.brcode);
-      }
-      console.log(rfvDetails);
-    } else {
-      $q.notify({
-        type: "negative",
-        message: response?.message || "An error occurred while updating.",
-      });
+    if (rfvDetails.vatable == 1) {
+      await reportStore.print2307(rfvDetails.rfvnum, rfvDetails.brcode);
     }
   } catch (err) {
     const msg =
@@ -78,6 +71,8 @@ const updateRFV = async () => {
     $q.notify({ type: "negative", message: msg });
     console.error(err);
   }
+  loading.value = false;
+  return;
 };
 
 onMounted(() => {

@@ -27,6 +27,7 @@ const details = reactive({
   chkbookcode: "",
   chkbookname: "",
   bankname: "",
+  project_code: "",
   cvnumber: "",
   tin: "",
   vatable: 0,
@@ -86,25 +87,18 @@ const SaveDetails = async () => {
   const current_user = await authStore.getSessionStorage();
   details.empid = current_user.EmpId;
 
-  const response = await reportStore.save(details);
-
   try {
-    if (response?.message === "RFV saved successfully!") {
-      $q.notify({ type: "positive", message: response.message });
-      //print rfv
-      await reportStore.printRfv(details.rfvnum, details.brcode);
+    const response = await reportStore.save(details);
 
-      if (details.vatable == 1) {
-        await reportStore.print2307(details.rfvnum, details.brcode);
-      }
+    $q.notify({ type: "positive", message: response.data?.message });
+    //print rfv
+    await reportStore.printRfv(details.rfvnum, details.brcode);
 
-      resetForm();
-    } else {
-      $q.notify({
-        type: "negative",
-        message: response?.message || "An error occurred.",
-      });
+    if (details.vatable == 1) {
+      await reportStore.print2307(details.rfvnum, details.brcode);
     }
+
+    resetForm();
   } catch (error) {
     const msg =
       error.response?.data?.message || "An error occurred while saving.";
