@@ -72,6 +72,13 @@ const details = reactive({
   invoicenumber: "",
   sidrEntries: [],
   entries: [],
+  // engrng
+  project_code: "",
+  // fund transfer
+
+  is_fundtransfer: 0,
+  fundtransferto: "",
+  fundtransferacct: "",
 });
 
 const prepareForm = async () => {

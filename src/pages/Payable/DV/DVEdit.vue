@@ -44,6 +44,7 @@ const details = reactive({
   rpcfnumber: null,
   rrfnumber: null,
   cancelled: 0,
+  is_fundtransfer: 0,
   posted: 0,
   canceldate: "",
   ContraBranch: "",
@@ -66,6 +67,12 @@ const details = reactive({
   referenceNo: "",
   invoicenumber: "",
   entries: [],
+  // engrng
+  project_code: "",
+  // fund transfer
+  is_fundtransfer: 0,
+  fundtransferto: "",
+  fundtransferacct: "",
 });
 
 const prepareForm = async () => {
