@@ -29,11 +29,7 @@ const loading = ref(false);
 const handlePrint = async (row) => {
   loading.value = true;
   pageLoading(loading.value);
-  try {
-    await printAL(row);
-  } catch (e) {
-    console.log(e);
-  }
+  await printAL(row);
   loading.value = false;
   pageLoading(loading.value);
 };
@@ -42,14 +38,11 @@ const handleCancel = async (row) => {
   loading.value = true;
   pageLoading(loading.value);
   try {
-    console.log(row);
-
     const response = await cancelAL({ ...row, empid: currentUser?.EmpId });
 
     rows.value = await getDashboard(filter);
     success(response?.data?.message ?? "Successfully cancelled.");
   } catch (e) {
-    console.log(e);
     warning(e?.response?.data?.message ?? "Failed to cancel.");
   }
   loading.value = false;
@@ -105,20 +98,20 @@ watchEffect(async () => {
       <template #action="{ row }">
         <BaseButton
           color="black"
-          icon="visibility"
-          tooltip="view"
+          icon="edit"
+          tooltip="Edit"
           @click="handleView(row)"
         />
         <BaseButton
           color="black"
           icon="print"
-          tooltip="print"
+          tooltip="Print"
           @click="handlePrint(row)"
         />
         <BaseButton
           color="black"
           icon="cancel"
-          tooltip="cancel"
+          tooltip="Cancel"
           @click="handleCancel(row)"
         />
       </template>
