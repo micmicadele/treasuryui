@@ -72,28 +72,33 @@ const storePCV = async () => {
   }
 
   loading.value = true;
-
-  const formData = {
-    ...data,
-    EmpID: user_details.EmpId,
-  };
-
-  SessionStorage.set("pcv-form", formData);
-
-  const response = await pcvStore.storePCV(formData);
-  notify.showNotify("positive", `${response.data.message}`);
-
-  if (response.status == 200) {
-    const formPrint = {
-      BrCode: data.brcode?.trim?.(),
-      pcvNumber: data.pcvnum,
+  try {
+    const formData = {
+      ...data,
+      EmpID: user_details.EmpId,
     };
 
-    await pcvStore.printing("print-pcv", formPrint);
-  }
+    SessionStorage.set("pcv-form", formData);
 
-  SessionStorage.remove("pcv-form");
-  resetForm();
+    const response = await pcvStore.storePCV(formData);
+
+    notify.showNotify("positive", `${response.data.message}`);
+
+    if (response.status == 200) {
+      const formPrint = {
+        BrCode: data.brcode?.trim?.(),
+        pcvNumber: data.pcvnum,
+      };
+
+      await pcvStore.printing("print-pcv", formPrint);
+    }
+
+    SessionStorage.remove("pcv-form");
+    resetForm();
+  } catch (e) {
+    console.log(e);
+    notify.showNotify("negative", `${e?.response?.data.message}`);
+  }
 
   loading.value = false;
   return;
