@@ -51,12 +51,8 @@ export const usePCVStore = defineStore(storeName, () => {
   };
 
   const storePCV = async (formData) => {
-    try {
-      const response = await api.post(`${baseUrl}/transactions/save`, formData);
-      return response;
-    } catch (error) {
-      handleApiError(error, "Error storing PCV");
-    }
+    const response = await api.post(`${baseUrl}/transactions/save`, formData);
+    return response;
   };
 
   const getHOCOA = async () => {
@@ -92,15 +88,11 @@ export const usePCVStore = defineStore(storeName, () => {
   };
 
   const updatePCV = async (formData, brcode, id) => {
-    try {
-      const response = await api.patch(
-        `${baseUrl}/transactions/update/brcode-${brcode}/pcvnum-${id}`,
-        formData
-      );
-      return response;
-    } catch (error) {
-      handleApiError(error, "Error updating PCV");
-    }
+    const response = await api.patch(
+      `${baseUrl}/transactions/update/brcode-${brcode}/pcvnum-${id}`,
+      formData
+    );
+    return response;
   };
 
   const getPreviousSignatory = async (brcode) => {
