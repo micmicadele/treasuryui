@@ -1,10 +1,75 @@
-export const account_columns = [
+export const columns = [
   {
-    name: "acctcode",
+    name: "dv_number",
     required: true,
-    label: "Accounts",
+    label: "DV #",
     align: "left",
-    field: "acctcode",
+    field: "dv_number",
+  },
+
+  {
+    name: "dv_date",
+    required: true,
+    label: "DV Date",
+    align: "left",
+    field: "dv_date",
+  },
+  {
+    name: "payee",
+    required: true,
+    label: "Payee",
+    align: "left",
+    field: "payee",
+  },
+  {
+    name: "vouchers_payable",
+    required: true,
+    label: "Amount",
+    align: "right",
+    field: "vouchers_payable",
+  },
+  {
+    name: "particulars",
+    required: true,
+    label: "Particulars",
+    align: "left",
+    field: "particulars",
+  },
+  {
+    name: "check_number",
+    required: true,
+    label: "Check #",
+    align: "left",
+    field: "check_number",
+  },
+  {
+    name: "check_date",
+    required: true,
+    label: "Check Date",
+    align: "left",
+    field: "check_date",
+  },
+  {
+    name: "check_amount",
+    required: true,
+    label: "Check Amount",
+    align: "right",
+    field: "check_amount",
+  },
+  {
+    name: "check_status",
+    required: true,
+    label: "Check Status",
+    align: "left",
+    field: "check_status",
+  },
+
+  {
+    name: "transmit",
+    required: true,
+    label: "Transmit",
+    align: "left",
+    field: "transmit",
   },
   {
     name: "action",
