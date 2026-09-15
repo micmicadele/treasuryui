@@ -589,8 +589,21 @@ onMounted(() => {
           class="q-ml-lg"
           size="lg"
         />
+
+        <q-checkbox
+          v-model="formData.is_fundtransfer"
+          disabled
+          :true-value="1"
+          :false-value="0"
+          label="FUND TRANSFER"
+          color="primary"
+          class="q-ml-lg"
+          size="lg"
+        />
       </div>
     </div>
+
+    <div v-if="formData.is_fundtransfer" class="row"></div>
 
     <div class="row">
       <q-select
@@ -760,7 +773,7 @@ onMounted(() => {
     <div class="row">
       <q-input
         outlined
-        class="col-xs-12 col-md-4 q-pa-md"
+        class="col-xs-12 col-md-3 q-pa-md"
         label="Due Date"
         readonly
         v-model="formData.duedate"
@@ -784,15 +797,22 @@ onMounted(() => {
 
       <q-input
         outlined
-        class="col-xs-12 col-md-4 q-pa-md"
+        class="col-xs-12 col-md-3 q-pa-md"
         label="Reference No."
         v-model="formData.referenceNo"
       />
       <q-input
         outlined
-        class="col-xs-12 col-md-4 q-pa-md"
+        class="col-xs-12 col-md-3 q-pa-md"
         label="Reference Document"
         v-model="formData.referenceDoc"
+      />
+
+      <q-input
+        outlined
+        class="col-xs-12 col-md-3 q-pa-md"
+        label="Project Code (Optional)"
+        v-model="formData.project_code"
       />
     </div>
 
