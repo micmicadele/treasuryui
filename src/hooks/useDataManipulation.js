@@ -5,6 +5,10 @@ export const checkData = (str) => {
   if (typeof str === "number") return ParseCurrency(str);
 };
 
+export function isObject(value) {
+  return value !== null && typeof value === "object";
+}
+
 export const ParseCurrency = (num) => {
   if (
     num === undefined ||

@@ -15,9 +15,14 @@ import DocumentsPopup from "./components/DocumentsPopup.vue";
 const props = defineProps({
   details: Object,
   action: Function,
+  detailedEntries: Object,
 });
 
-const { details: formData, action: saveForm } = toRefs(props);
+const {
+  details: formData,
+  action: saveForm,
+  detailedEntries: detailedAccts,
+} = toRefs(props);
 
 const { fetchLibrary } = useLibrariesStore();
 const { submitForm, fetchData } = useDVStore();
@@ -254,8 +259,9 @@ watch(
     if (payee) {
       const selected = options.taxpayers.dump.find(
         (item) =>
-          String(item.RegName ?? "").trim().toLowerCase() ===
-          payee.toLowerCase()
+          String(item.RegName ?? "")
+            .trim()
+            .toLowerCase() === payee.toLowerCase()
       );
       formData.value.tin =
         selected && String(selected.TIN ?? "").trim()
@@ -525,6 +531,13 @@ watch(
       formData.value.payto = newVal;
       utility.dateto = newVal;
     }
+  }
+);
+
+watch(
+  () => detailedAccts.value.data,
+  (newVal, oldVal) => {
+    dialog.data.accounts = detailedAccts.value.data;
   }
 );
 
