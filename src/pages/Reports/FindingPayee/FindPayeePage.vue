@@ -5,15 +5,23 @@ import { useQuasar } from "quasar";
 import { ref, reactive, onMounted, watch } from "vue";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
+import LoadingComponent from "src/components/LoadingComponent.vue";
 import CardContainer from "src/components/CardContainer.vue";
-import { account_columns } from "./constants/columns.js";
 import { isObject } from "src/hooks/useDataManipulation.js";
+import { columns } from "./constants/columns.js";
+import useADLStore from "src/stores/Receivables/ADL/adl-store.js";
+import { useDVStore } from "src/stores/Payables/DV/dv-store";
+import useFindPayeeStore from "src/stores/Reports/FindPayee/findpayee-store.js";
 
 const { fetchLibrary } = useLibrariesStore();
 const authStore = useAuthStore();
+const findPayeeStore = useFindPayeeStore();
+const dvStore = useDVStore();
+
+const $q = useQuasar();
 
 const utils = reactive({
-  accounts: [],
+  payees: [],
   branches: { main: [], dump: [] },
   data: [],
   date: "",
@@ -23,20 +31,15 @@ const utils = reactive({
 
 const formData = reactive({
   branch_code: "",
-  codes: [],
-  acctcode: "",
+  payee: "",
   date: "",
 });
 
-const getAccountCodes = async () => {
+const getPayee = async () => {
   utils.loading = true;
-  const response = await fetchLibrary(
-    { brcode: formData.branch_code },
-    "accounts"
-  );
+  const response = await fetchLibrary({ search: formData.payee }, "tax-payers");
 
-  utils.accounts = response.data || [];
-  acctcodes.value = temp_acctcodes.value;
+  utils.payees = response.data?.tax_payers || [];
 
   utils.loading = false;
   return;
@@ -65,28 +68,7 @@ const getDetails = async () => {
   return;
 };
 
-const manipulateEntry = (code, type) => {
-  if (code == "") {
-    return;
-  }
-
-  if (type == "remove") {
-    formData.codes = formData.codes.filter((item) => item.acctcode !== code);
-    return;
-  }
-
-  const exists = formData.codes.find((item) => item.acctcode === code);
-
-  if (exists) {
-    return;
-  }
-
-  formData.codes.push({ acctcode: code });
-  formData.acctcode = "";
-  return;
-};
-
-const submitForm = async () => {
+const submitForm = async (type) => {
   utils.loading = true;
 
   try {
@@ -96,7 +78,6 @@ const submitForm = async () => {
     };
 
     if (isObject(formData.date)) {
-      g;
       dates.start_period = formData.date?.from;
       dates.end_period = formData.date?.to;
     } else {
@@ -105,17 +86,52 @@ const submitForm = async () => {
 
     const form = {
       branch_code: formData.branch_code,
-      codes: formData.codes.map((code) => code?.acctcode),
+      payee: formData.payee,
       date: dates,
+      type: type,
     };
 
-    const response = [];
+    if (type == "printing") {
+      const response = await findPayeeStore.printData(form);
 
-    utils.data = response;
+      window.open(response, `payee-printing`, "status=1,toolbar=1,menubar=1");
+    } else {
+      const response = await findPayeeStore.extractData(form);
+
+      utils.data = response?.data.data || [];
+    }
   } catch (e) {
     $q.notify({
       type: "negative",
-      message: "Something went wrong, please try again.",
+      message: `${
+        e.response?.data?.message || "Something went wrong, please try again."
+      }`,
+    });
+  }
+
+  utils.loading = false;
+};
+
+const printDV = async (formData) => {
+  utils.loading = true;
+  try {
+    const printouts = ["dv", "dv-detail", "2307"];
+
+    for (const type of printouts) {
+      const res = await dvStore.printReport(formData, type);
+
+      window.open(
+        res,
+        `${type}-${formData.dvnumber}-${formData.brcode}`,
+        "status=1,toolbar=1,menubar=1"
+      );
+    }
+  } catch (e) {
+    $q.notify({
+      type: "negative",
+      message: `${
+        e.response?.data?.message || "Something went wrong, please try again"
+      }`,
     });
   }
 
@@ -139,13 +155,17 @@ watch(
 );
 
 watch(
-  () => formData.branch_code,
+  () => formData.payee,
   async (newVal) => {
     if (!newVal) {
       return;
     }
 
-    await getAccountCodes();
+    if (newVal && newVal.length < 3) {
+      return;
+    }
+
+    await getPayee();
   }
 );
 
@@ -211,52 +231,17 @@ onMounted(async () => {
 
       <div class="row">
         <q-input
-          list="accounts"
+          list="payees"
           outlined
           class="col-12 q-pa-md"
-          label="Account"
-          @keyup.enter="manipulateEntry(formData.acctcode, 'add')"
-          v-model="formData.acctcode"
+          label="Payee"
+          v-model="formData.payee"
         >
-          <template #append>
-            <q-btn
-              icon="add"
-              label="Add"
-              color="primary"
-              @click="manipulateEntry(formData.acctcode, 'add')"
-            />
-          </template>
         </q-input>
       </div>
 
-      <q-table
-        class="q-ma-md"
-        :dense="$q.screen.lt.md"
-        :rows="formData.codes"
-        :columns="account_columns"
-        :no-data-label="'Please add an account to extract'"
-        hide-title
-        hide-pagination
-      >
-        <template v-slot:body-cell-action="props">
-          <q-td align="right">
-            <q-btn
-              flat
-              dense
-              icon="remove"
-              color="primary"
-              @click="manipulateEntry(props.row.acctcode, 'remove')"
-            />
-          </q-td>
-        </template>
-      </q-table>
-
       <div align="right">
-        <q-btn
-          :disable="formData.codes?.length == 0"
-          label="Extract"
-          color="primary"
-        />
+        <q-btn label="Extract" color="primary" @click="submitForm('extract')" />
       </div>
     </CardContainer>
 
@@ -264,8 +249,8 @@ onMounted(async () => {
       v-if="utils.data?.length > 0"
       :dense="$q.screen.lt.md"
       :rows="utils.data"
-      :columns="[]"
-      row-key=""
+      :columns="columns"
+      row-key="dv_number"
       :filter="utils.filter"
       :loading="utils.loading"
       :rows-per-page-options="[
@@ -282,14 +267,54 @@ onMounted(async () => {
           : 'Try using filter on the right side of `Search`'
       "
     >
+      <template v-slot:top>
+        <q-space />
+
+        <q-btn
+          icon="print"
+          color="primary"
+          label="Print"
+          @click="submitForm('printing')"
+        />
+      </template>
+
+      <template v-slot:body-cell-transmit="props">
+        <q-td align="center">
+          {{ props.row.transmit_date }} <br />
+          {{ props.row.transmit_for }}
+        </q-td>
+      </template>
+
+      <template v-slot:body-cell-action="props">
+        <q-td align="center">
+          <q-btn
+            color="black"
+            icon="print"
+            dense
+            flat
+            @click="
+              printDV({
+                dvnumber: props.row.dv_number,
+                brcode: props.row.branch_code,
+              })
+            "
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Print DV
+            </q-tooltip>
+          </q-btn>
+        </q-td>
+      </template>
     </q-table>
 
-    <datalist id="accounts">
+    <datalist id="payees">
       <option
-        v-for="accounts in utils.accounts"
-        :key="accounts.acctcode"
-        :value="String(accounts.acctname ?? 'NOT DEFINED').trim()"
+        v-for="payee in utils.payees"
+        :key="payee.TIN"
+        :value="String(payee.RegName ?? 'NOT DEFINED').trim()"
       />
     </datalist>
   </PageWrapper>
+
+  <LoadingComponent :isSubmitting="utils.loading" />
 </template>
