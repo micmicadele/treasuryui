@@ -17,6 +17,10 @@ import {
   uniqueSidrValues,
 } from "../SIDRMonitoring/helpers/sidr-handoff";
 
+const detailedEntries = reactive({
+  data: [],
+});
+
 const { dashboard_page } = redirect();
 const { fetchData, submitForm, printReport } = useDVStore();
 const authStore = useAuthStore();
@@ -182,7 +186,11 @@ onMounted(async () => {
       </div>
     </div>
 
-    <DVForm :details="details" :action="saveForm" />
+    <DVForm
+      :details="details"
+      :action="saveForm"
+      :detailedEntries="detailedEntries"
+    />
 
     <LoadingComponent :isSubmitting="loading" />
   </PageWrapper>
