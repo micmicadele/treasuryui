@@ -185,12 +185,8 @@ export const useReportStore = defineStore(storeName, () => {
     }
   };
   const save = async (formData) => {
-    try {
-      const response = await api.post(`/treasury/save`, formData);
-      return response.data;
-    } catch (error) {
-      console.log(error);
-    }
+    const response = await api.post(`/treasury/save`, formData);
+    return response;
   };
 
   const fetchRowData = async (formData) => {
@@ -202,12 +198,8 @@ export const useReportStore = defineStore(storeName, () => {
     }
   };
   const updateRFV = async (formData) => {
-    try {
-      const response = await api.post(`/treasury/updateRFV`, formData);
-      return response.data;
-    } catch (error) {
-      console.log(error);
-    }
+    const response = await api.post(`/treasury/updateRFV`, formData);
+    return response;
   };
 
   const fetchAccount = async (formData) => {

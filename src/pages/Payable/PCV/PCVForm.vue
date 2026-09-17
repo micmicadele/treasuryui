@@ -516,7 +516,7 @@ onMounted(async () => {
 
       <q-input
         outlined
-        class="col-xs-12 col-md-6 q-px-sm q-pt-lg"
+        class="col-xs-12 col-md-4 q-px-sm q-pt-lg"
         type="textarea"
         label="Particulars"
         v-model="data.particular"
@@ -531,11 +531,18 @@ onMounted(async () => {
 
       <q-input
         outlined
-        class="col-xs-12 col-md-6 q-px-sm q-pt-lg"
+        class="col-xs-12 col-md-4 q-px-sm q-pt-lg"
         label="Amount"
         type="number"
         v-model="data.pcvamount"
         placeholder="0"
+      />
+
+      <q-input
+        outlined
+        class="col-xs-12 col-md-4 q-px-sm q-pt-lg"
+        label="Project Code (Optional)"
+        v-model="data.project_code"
       />
     </div>
   </CardContainer>

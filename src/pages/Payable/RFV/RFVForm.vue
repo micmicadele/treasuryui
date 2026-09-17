@@ -782,7 +782,7 @@ onMounted(async () => {
 
       <div class="row">
         <q-select
-          class="col-xs-6 col-md-4 q-pa-sm"
+          class="col-xs-6 col-md-3 q-pa-sm"
           label="Branch Name"
           outlined
           :disable="true"
@@ -801,7 +801,7 @@ onMounted(async () => {
           v-model="details.brcode"
         />
         <q-input
-          class="col-xs-3 col-md-4 q-pa-sm"
+          class="col-xs-3 col-md-3 q-pa-sm"
           label="RFV Number"
           outlined
           :disable="true"
@@ -809,12 +809,19 @@ onMounted(async () => {
         />
 
         <q-input
-          class="col-xs-3 col-md-4 q-pa-sm"
+          class="col-xs-3 col-md-3 q-pa-sm"
           type="date"
           label="Date"
           outlined
           v-model="details.rfvdate"
           readonly
+        />
+
+        <q-input
+          class="col-xs-3 col-md-3 q-pa-sm"
+          label="Project Code (Optional)"
+          outlined
+          v-model="details.project_code"
         />
       </div>
 
