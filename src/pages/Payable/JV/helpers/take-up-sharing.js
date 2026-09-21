@@ -36,7 +36,9 @@ export const normalizeTakeUpSharingPayload = (response) => {
   return {
     entries,
     shareArray: firstArray(data.shareArray, data.share_array, data.shares),
-    details: firstArray(data.details, data.dvd, data.dvds, data.dvdArray),
+    details: normalizeTakeUpSharingRows(
+      firstArray(data.details, data.dvd, data.dvds, data.dvdArray)
+    ),
     particulars: firstValue(
       data.particulars,
       data.particular,
@@ -56,5 +58,49 @@ export const takeUpSharingTotals = (rows) => ({
   debit: jvEntryTotals(firstArray(rows)).debit,
   credit: jvEntryTotals(firstArray(rows)).credit,
 });
+
+// Extraction keeps individual records. Only Apply JV groups posting accounts.
+export const buildTakeUpSharingApplication = (payload) => {
+  const grouped = new Map();
+  for (const row of normalizeTakeUpSharingRows(payload.entries)) {
+    const key = String(row.acctcode).trim();
+    if (!grouped.has(key)) {
+      grouped.set(key, { ...row, acctcode: key, debit: 0, credit: 0 });
+    }
+    const entry = grouped.get(key);
+    entry.debit += Math.round(row.debit * 100);
+    entry.credit += Math.round(row.credit * 100);
+  }
+
+  const entries = normalizeTakeUpSharingRows(
+    [...grouped.values()]
+      .filter((row) => row.debit !== 0 || row.credit !== 0)
+      .map((row) => ({
+        ...row,
+        debit: row.debit / 100,
+        credit: row.credit / 100,
+        formattedDebit: undefined,
+        formattedCredit: undefined,
+        amounts: undefined,
+      }))
+  );
+  const details = buildTakeUpSharingDetails(payload);
+
+  return { ...payload, entries, details };
+};
+
+export const buildTakeUpSharingDetails = (payload) => {
+  if (!payload) return [];
+  const details = payload.details.map((row) => ({ ...row }));
+  // Include balancing accounts without replacing individual expense records.
+  const controls = normalizeTakeUpSharingRows(payload.entries).filter(
+    (row) => !/^(90[1-6]|1000|1100)/.test(row.acctcode)
+  );
+  for (const row of controls) {
+    details.push({ ...row, id: `takeup-control-${row.acctcode}` });
+  }
+
+  return normalizeTakeUpSharingRows(details);
+};
 
 export { money };
