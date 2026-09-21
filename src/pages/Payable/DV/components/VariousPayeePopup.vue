@@ -65,7 +65,7 @@ const manipulateEntry = async (details, action) => {
   //remove entry
   if (action === "remove") {
     dialog.value.data.payees = dialog.value.data.payees.filter(
-      (item) => item.tin !== details.TIN && item.amount !== details.amount
+      (item) => item.tin !== details.TIN && item.amount != details.amount
     );
     return;
   }
