@@ -1112,110 +1112,46 @@ onMounted(() => {
 
   <CardContainer title="Signatories">
     <div class="row">
-      <q-select
+      <q-input
+        list="employees"
         dense
         outlined
-        fill-input
-        hide-selected
         class="col-xs-12 col-md-4 q-pa-md"
         v-model="formData.preparedby"
-        use-input
-        @filter="
-          (val, update, abort) =>
-            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
-        "
-        :options="options.employees['main']"
-        option-label="wname"
-        option-value="wname"
-        emit-value
-        map-options
         label="Prepared By"
-        :null-value="null"
       />
 
-      <q-select
+      <q-input
+        list="employees"
         dense
         outlined
-        clearable
-        fill-input
-        hide-selected
         class="col-xs-12 col-md-4 q-pa-md"
         v-model="formData.checkedby"
-        use-input
-        @filter="
-          (val, update, abort) =>
-            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
-        "
-        :options="options.employees['main']"
-        option-label="wname"
-        option-value="wname"
-        emit-value
-        map-options
         label="Checked By"
-        :null-value="null"
       />
-      <q-select
+      <q-input
+        list="employees"
         dense
         outlined
-        clearable
-        fill-input
-        hide-selected
         class="col-xs-12 col-md-4 q-pa-md"
         v-model="formData.auditedby"
-        use-input
-        @filter="
-          (val, update, abort) =>
-            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
-        "
-        :options="options.employees['main']"
-        option-label="wname"
-        option-value="wname"
-        emit-value
-        map-options
         label="Audited By"
-        :null-value="null"
       />
-      <q-select
+      <q-input
+        list="employees"
         dense
         outlined
-        clearable
-        fill-input
-        hide-selected
         class="col-xs-12 col-md-6 q-pa-md"
         v-model="formData.recommendapp"
-        use-input
-        @filter="
-          (val, update, abort) =>
-            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
-        "
-        :options="options.employees['main']"
-        option-label="wname"
-        option-value="wname"
-        emit-value
-        map-options
         label="Recommending Approval"
-        :null-value="null"
       />
-      <q-select
+      <q-input
+        list="employees"
         dense
         outlined
-        clearable
-        fill-input
-        hide-selected
         class="col-xs-12 col-md-6 q-pa-md"
         v-model="formData.approvedby"
-        use-input
-        @filter="
-          (val, update, abort) =>
-            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
-        "
-        :options="options.employees['main']"
-        option-label="wname"
-        option-value="wname"
-        emit-value
-        map-options
         label="Approved By"
-        :null-value="null"
       />
     </div>
     <div align="right">
@@ -1241,4 +1177,12 @@ onMounted(() => {
   />
   <DocumentsPopup :dialog="refDocDialog" />
   <LoadingComponent :isSubmitting="utility.loading" />
+
+  <datalist id="employees">
+    <option
+      v-for="ee in options.employees['main']"
+      :key="ee.wname"
+      :value="String(ee.wname ?? 'NOT DEFINED').trim()"
+    />
+  </datalist>
 </template>
