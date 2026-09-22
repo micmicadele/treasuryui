@@ -106,10 +106,42 @@ const distributeTransferShare = ({ branch, jvNo, expense, netAmount }) => {
   ];
 };
 
+const groupTransferExpenses = (expenses) => {
+  const accounts = new Map();
+  expenses.forEach((expense) => {
+    const accountCode = String(expense.accountCode || expense.acctcode || "").trim();
+    if (!/^(90[1-7]|1000|1100)/.test(accountCode)) return;
+    const row = accounts.get(accountCode) || {
+      accountCode,
+      accountName: expense.accountName || expense.acctname || "",
+      debit: 0,
+      credit: 0,
+    };
+    row.debit = moneyValue(row.debit + Number(expense.debit || 0));
+    row.credit = moneyValue(row.credit + Number(expense.credit || 0));
+    accounts.set(accountCode, row);
+  });
+  return [...accounts.values()].filter((row) => row.debit !== 0 || row.credit !== 0);
+};
+
+// Legacy details reverse the two totals separately, retaining both sides.
+export const buildTransferExpenseDetails = (expenses) =>
+  groupTransferExpenses(expenses).map((expense, index) => ({
+    id: transferRecno(index + 1),
+    accountCode: expense.accountCode,
+    accountName: expense.accountName,
+    taxpayer: "",
+    tin: "",
+    particulars: "",
+    gross: "",
+    debit: expense.credit,
+    credit: expense.debit,
+  }));
+
 export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
   const entries = transferExpenseTemplateEntries(branch);
   const shareArray = [];
-  const details = [];
+  const details = buildTransferExpenseDetails(expenses);
   const totals = {
     total9: 0,
     total10: 0,
@@ -125,7 +157,7 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
     total11x: 0,
   };
 
-  expenses.forEach((expense, index) => {
+  groupTransferExpenses(expenses).forEach((expense) => {
     const accountCode = String(expense.accountCode || "");
     const debit = Number(expense.debit || 0);
     const credit = Number(expense.credit || 0);
@@ -148,23 +180,9 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
     if (accountCode.substring(0, 2) === "10") totals.total10 += netAmount;
     if (accountCode.substring(0, 2) === "11") totals.total11 += netAmount;
 
-    shareArray.push(
-      ...distributeTransferShare({ branch, jvNo, expense, netAmount })
-    );
-
-    // Transfer detail rows carry the reversed net expense so the JV detail
-    // total stays aligned with the transfer JV body total.
-    details.push({
-      id: transferRecno(index + 1),
-      accountCode: expense.accountCode,
-      accountName: expense.accountName,
-      taxpayer: "",
-      tin: "",
-      particulars: "",
-      gross: "",
-      debit: 0,
-      credit: moneyValue(netAmount),
-    });
+    shareArray.push(...distributeTransferShare({
+      branch, jvNo, expense, netAmount: moneyValue(netAmount),
+    }));
   });
 
   if (!isHoTransferBranch(branch)) {
