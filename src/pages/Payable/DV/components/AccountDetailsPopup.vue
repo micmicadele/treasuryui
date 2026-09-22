@@ -194,15 +194,15 @@ const manipulateEntry = async (params, action) => {
 watch(
   () => formData.gross,
   (newVal) => {
-    let acct = options.accounts.dump.filter(
-      (item) => item.acctcode == formData.acctcode
+    let acct = options.accounts.dump.find(
+      (item) => item.acctcode === formData.acctcode
     );
 
     if (!acct) {
       return;
     }
 
-    if (acct[0].acctname.includes("INPUT")) {
+    if (acct.acctname.includes("INPUT")) {
       if (formData.atc_code == "") {
         return;
       }
@@ -222,15 +222,15 @@ watch(
 );
 
 const autoComputeTax = async (atc) => {
-  let acct = options.accounts.dump.filter(
-    (item) => item.acctcode == formData.acctcode
+  let acct = options.accounts.dump.find(
+    (item) => item.acctcode === formData.acctcode
   );
 
   if (!acct) {
     return;
   }
 
-  if (acct[0].acctname.includes("WITHHOLDING")) {
+  if (acct.acctname.includes("WITHHOLDING")) {
     var gross = parseFloat(formData.gross);
     var rate = 0;
 
@@ -253,7 +253,7 @@ const autoComputeTax = async (atc) => {
     return;
   }
 
-  if (acct[0].acctname.includes("INPUT")) {
+  if (acct.acctname.includes("INPUT")) {
     var gross = parseFloat(formData.gross);
     var percent = gross / 1.12;
 
