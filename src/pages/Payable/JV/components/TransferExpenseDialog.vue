@@ -3,12 +3,12 @@ import { computed, ref, watch } from "vue";
 import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import { buildTransferExpenseDetails } from "../helpers/transfer-expense";
 import {
   jvEntryTotals,
   money,
   normalizeJvEntries,
 } from "../helpers/jv-entry";
-import { buildTransferExpensePayload } from "../helpers/transfer-expense";
 
 const props = defineProps({
   modelValue: {
@@ -126,18 +126,11 @@ const extractTransferExpense = async () => {
     });
 
     extractedPayload.value = extracted;
-    extractedRows.value = mapPreviewRows(extracted.data);
-
-    const finalTransfer = buildTransferExpensePayload({
-      expenses: extractedRows.value,
-      branch: selectedBrcode.value,
-      jvNo: props.jvNo,
-    });
-
-    previewRows.value = normalizeJvEntries(
-      finalTransfer.entries,
-      "transfer-preview"
-    );
+    if (!Array.isArray(extracted.preview_details)) {
+      throw new Error("Detailed Transfer Expense preview is unavailable. Update the backend and extract again.");
+    }
+    extractedRows.value = mapPreviewRows(extracted.preview_details);
+    previewRows.value = mapPreviewRows(buildTransferExpenseDetails(extractedRows.value));
     previewTotals.value = jvEntryTotals(previewRows.value);
     showPreview.value = true;
 
@@ -147,7 +140,7 @@ const extractTransferExpense = async () => {
     );
   } catch (error) {
     const message =
-      error?.response?.data?.message || "Unable to extract Transfer Expense.";
+      error?.response?.data?.message || error.message || "Unable to extract Transfer Expense.";
     notify.showNotify("negative", message);
     emit("update:modelValue", false);
   } finally {
