@@ -91,7 +91,7 @@ watch(
 watch(
   () => formData.acctcode,
   (newVal) => {
-    const selected = options.accounts.main.find(
+    const selected = options.accounts.dump.find(
       (item) => item.acctcode === newVal
     );
 
@@ -202,7 +202,7 @@ watch(
       return;
     }
 
-    if (acct.acctname.includes("INPUT")) {
+    if (acct[0].acctname.includes("INPUT")) {
       if (formData.atc_code == "") {
         return;
       }
@@ -230,7 +230,7 @@ const autoComputeTax = async (atc) => {
     return;
   }
 
-  if (acct.acctname.includes("WITHHOLDING")) {
+  if (acct[0].acctname.includes("WITHHOLDING")) {
     var gross = parseFloat(formData.gross);
     var rate = 0;
 
@@ -253,7 +253,7 @@ const autoComputeTax = async (atc) => {
     return;
   }
 
-  if (acct.acctname.includes("INPUT")) {
+  if (acct[0].acctname.includes("INPUT")) {
     var gross = parseFloat(formData.gross);
     var percent = gross / 1.12;
 
