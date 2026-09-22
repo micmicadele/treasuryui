@@ -8,12 +8,14 @@ import { entryOtherDetails } from "../constants/jv-initial-values";
 import { purchaseTypeOptions } from "../composables/purchase-type-options";
 import CardContainer from "src/components/CardContainer.vue";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import { useDVStore } from "src/stores/Payables/DV/dv-store";
 import { debitCreditBalanced } from "src/hooks/money";
 
 const $q = useQuasar();
 const notify = useNotify();
 const { fetchLibrary } = useLibrariesStore();
 const jvStore = useJVStore();
+const { fetchData } = useDVStore();
 
 const emit = defineEmits(["update:show", "save"]);
 
@@ -66,6 +68,62 @@ const temp_val = reactive({
 });
 
 const rows = ref([]);
+// Match DV tax calculation; changing taxpayer still clears ATC below.
+watch(
+  () => temp_val.gross,
+  (newVal) => {
+    if (temp_val.acctcode == "100 500-01") {
+      if (temp_val.atcCode == "") {
+        return;
+      }
+
+      var lef = temp_val.atcCode.substring(0, 1);
+      if (lef.toUpperCase() == "W") {
+        notify.danger("You may have selected the wrong tax code!");
+        return;
+      }
+    }
+
+    if (newVal > 0 && temp_val.atcCode != "") {
+      //compute tax
+      autoComputeTax(temp_val.atcCode);
+    }
+  }
+);
+
+const autoComputeTax = async (atc) => {
+  if (temp_val.acctcode == "200 500-03" || temp_val.acctcode == "200 500-04") {
+    var gross = parseFloat(temp_val.gross);
+    var rate = 0;
+
+    //fetch rate
+    try {
+      const res = await fetchData(
+        { atc_code: atc, tin: temp_val.tin },
+        "tax-compute"
+      );
+
+      const { rate: atcRate } = res?.data;
+      rate = atcRate || 0;
+    } catch (e) {
+      notify.danger("No tax rate found for the selected ATC.");
+      rate = 0;
+    }
+
+    temp_val.credit = "";
+    temp_val.credit = (gross * (parseFloat(rate) / 100)).toFixed(2);
+    return;
+  }
+
+  if (temp_val.acctcode == "100 500-01") {
+    var gross = parseFloat(temp_val.gross);
+    var percent = gross / 1.12;
+
+    temp_val.debit = "";
+    temp_val.debit = (gross - percent).toFixed(2);
+    return;
+  }
+};
 
 const mapDetailRows = (details = []) =>
   details.map((entry, index) => ({
@@ -263,8 +321,8 @@ const handleSupplierChange = (val) => {
   temp_val.tin = supplier.TIN || "";
 
   atcCodes.value = (supplier.atc_code || []).map((code) => ({
-    label: code,
-    value: code,
+    label: code.label || code.value || code,
+    value: code.value || code,
   }));
 
   temp_val.atcCode = "";
@@ -377,7 +435,7 @@ watch(
             <q-icon name="numbers" />
           </template>
         </q-input>
-        <div class="row q-gutter-sm items-center no-wrap">
+        <div class="jv-detail-fields">
           <q-select
             outlined
             dense
@@ -389,7 +447,7 @@ watch(
             clearable
             behavior="menu"
             options-cover
-            class="col-xs-12 col-md-2"
+            :title="temp_val.acctcode"
             v-model="temp_val.acctcode"
             :options="acctcodes"
             option-label="custom_value"
@@ -404,7 +462,7 @@ watch(
             outlined
             dense
             readonly
-            class="col-xs-12 col-md-2"
+            :title="temp_val.acctname"
             label="Account Name"
             v-model="temp_val.acctname"
           />
@@ -418,7 +476,7 @@ watch(
             input-debounce="300"
             behavior="menu"
             options-cover
-            class="col-xs-12 col-md-2"
+            :title="temp_val.supplier"
             label="Supplier"
             v-model="temp_val.supplier"
             :options="suppliers"
@@ -434,30 +492,35 @@ watch(
           <q-select
             outlined
             dense
-            class="col-xs-12 col-md-1"
+            :title="temp_val.purchaseType"
             label="Purchase Type"
             v-model="temp_val.purchaseType"
             :options="purchaseTypeOptions"
           />
 
-          <q-select
+          <q-input
             outlined
             dense
-            class="col-md-1"
-            label="ATC Code"
+            :title="temp_val.atcCode"
+            label="Tax"
+            list="jv_detail_atc_codes"
             v-model="temp_val.atcCode"
-            :options="atcCodes"
-            option-label="label"
-            option-value="value"
-            emit-value
-            map-options
           />
+          <datalist id="jv_detail_atc_codes">
+            <option
+              v-for="item in atcCodes"
+              :key="item.value || item"
+              :value="item.value || item"
+            >
+              {{ item.label || item }}
+            </option>
+          </datalist>
 
           <q-input
             outlined
             dense
             type="number"
-            class="col-xs-12 col-md-1"
+            :title="String(temp_val.gross)"
             label="Gross"
             placeholder="0"
             v-model="temp_val.gross"
@@ -467,34 +530,39 @@ watch(
             outlined
             dense
             type="number"
-            class="col-xs-12 col-md-1"
+            :title="String(temp_val.debit)"
             label="Debit"
             placeholder="0"
             v-model="temp_val.debit"
           />
 
-          <q-input
-            outlined
-            dense
-            type="number"
-            class="col-xs-12 col-md-1"
-            label="Credit"
-            placeholder="0"
-            v-model="temp_val.credit"
-          />
+          <div class="jv-detail-last-field">
+            <q-input
+              outlined
+              dense
+              type="number"
+              :title="String(temp_val.credit)"
+              label="Credit"
+              placeholder="0"
+              v-model="temp_val.credit"
+            />
 
-          <q-btn
-            dense
-            push
-            color="accent"
-            icon="add"
-            class="col-auto"
-            @click="handleAddEntry"
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Add Item
-            </q-tooltip>
-          </q-btn>
+            <q-btn
+              dense
+              push
+              color="accent"
+              icon="add"
+              label="Add"
+              no-caps
+              no-wrap
+              class="jv-detail-add"
+              @click="handleAddEntry"
+            >
+              <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+                Add Item
+              </q-tooltip>
+            </q-btn>
+          </div>
         </div>
 
         <q-table
@@ -502,7 +570,7 @@ watch(
           :rows="rows"
           :columns="entryOtherDetails"
           row-key="id"
-          class="q-mt-md q-mb-xl"
+          class="jv-detail-table q-mt-md q-mb-xl"
           flat
           bordered
           hide-bottom
@@ -599,5 +667,86 @@ watch(
 .otherdetails-dialog {
   width: min(1400px, 96vw);
   max-width: 96vw;
+}
+
+.jv-detail-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.jv-detail-fields > * {
+  min-width: 0;
+}
+
+.jv-detail-fields :deep(.q-field__control-container),
+.jv-detail-fields :deep(.q-field__native) {
+  min-width: 0;
+}
+
+.jv-detail-fields :deep(.q-field__native) {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.jv-detail-fields :deep(.q-field__native > span),
+.jv-detail-fields :deep(input) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jv-detail-last-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  gap: 8px;
+  align-items: start;
+}
+
+.jv-detail-last-field > * {
+  min-width: 0;
+}
+
+.jv-detail-add {
+  width: 76px;
+  height: 40px;
+  padding: 0 8px;
+}
+
+.jv-detail-table {
+  max-width: 100%;
+}
+
+.jv-detail-table :deep(table) {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 1100px;
+}
+
+.jv-detail-table :deep(th:nth-child(2)),
+.jv-detail-table :deep(th:nth-child(3)) {
+  width: 18%;
+}
+
+.jv-detail-table :deep(th:last-child) {
+  width: 64px;
+}
+
+.jv-detail-table :deep(td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1023px) {
+  .jv-detail-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  .jv-detail-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>
