@@ -91,7 +91,7 @@ watch(
 watch(
   () => formData.acctcode,
   (newVal) => {
-    const selected = options.accounts.main.find(
+    const selected = options.accounts.dump.find(
       (item) => item.acctcode === newVal
     );
 
@@ -194,8 +194,8 @@ const manipulateEntry = async (params, action) => {
 watch(
   () => formData.gross,
   (newVal) => {
-    let acct = options.accounts.dump.filter(
-      (item) => item.acctcode == formData.acctcode
+    let acct = options.accounts.dump.find(
+      (item) => item.acctcode === formData.acctcode
     );
 
     if (!acct) {
@@ -222,8 +222,8 @@ watch(
 );
 
 const autoComputeTax = async (atc) => {
-  let acct = options.accounts.dump.filter(
-    (item) => item.acctcode == formData.acctcode
+  let acct = options.accounts.dump.find(
+    (item) => item.acctcode === formData.acctcode
   );
 
   if (!acct) {
