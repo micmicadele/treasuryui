@@ -194,7 +194,15 @@ const manipulateEntry = async (params, action) => {
 watch(
   () => formData.gross,
   (newVal) => {
-    if (formData.acctcode == "100 500-01") {
+    let acct = options.accounts.dump.filter(
+      (item) => item.acctcode == formData.acctcode
+    );
+
+    if (!acct) {
+      return;
+    }
+
+    if (acct.acctname.includes("INPUT")) {
       if (formData.atc_code == "") {
         return;
       }
@@ -214,7 +222,15 @@ watch(
 );
 
 const autoComputeTax = async (atc) => {
-  if (formData.acctcode == "200 500-03" || formData.acctcode == "200 500-04") {
+  let acct = options.accounts.dump.filter(
+    (item) => item.acctcode == formData.acctcode
+  );
+
+  if (!acct) {
+    return;
+  }
+
+  if (acct.acctname.includes("WITHHOLDING")) {
     var gross = parseFloat(formData.gross);
     var rate = 0;
 
@@ -227,8 +243,6 @@ const autoComputeTax = async (atc) => {
 
       const { rate: atcRate } = res?.data;
       rate = atcRate || 0;
-      console.log(atcRate);
-      console.log(res);
     } catch (e) {
       danger("No tax rate found for the selected ATC.");
       rate = 0;
@@ -239,7 +253,7 @@ const autoComputeTax = async (atc) => {
     return;
   }
 
-  if (formData.acctcode == "100 500-01") {
+  if (acct.acctname.includes("INPUT")) {
     var gross = parseFloat(formData.gross);
     var percent = gross / 1.12;
 
