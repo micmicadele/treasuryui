@@ -206,9 +206,7 @@ watch(
       }
     }
 
-    console.log(formData.gross, formData.atc_code);
     if (Number(formData.gross) > 0 && formData.atc_code != "") {
-      console.log(formData.gross, formData.atc_code);
       //compute tax
       autoComputeTax(formData.atc_code);
     }
@@ -229,6 +227,8 @@ const autoComputeTax = async (atc) => {
 
       const { rate: atcRate } = res?.data;
       rate = atcRate || 0;
+      console.log(atcRate);
+      console.log(res);
     } catch (e) {
       danger("No tax rate found for the selected ATC.");
       rate = 0;
