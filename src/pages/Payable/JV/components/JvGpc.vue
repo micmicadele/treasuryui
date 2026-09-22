@@ -429,7 +429,7 @@ watch(
             outlined
             dense
             clearable
-            class="col-xs-12 col-md-1"
+            class="col-xs-12 col-md-1 fixed-select"
             label="Area"
             v-model="temp_val.areaid"
             :options="areas"
@@ -543,7 +543,26 @@ watch(
 
 <style scoped>
 .jvgpc-dialog {
-  width: min(1600px, 96vw);
+  width: min(1700px, 96vw);
   max-width: 96vw;
+}
+
+.fixed-select {
+  min-width: 0 !important;
+}
+
+.fixed-select :deep(.q-field__control) {
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+.fixed-select :deep(.q-field__native),
+.fixed-select :deep(.q-field__input) {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
 }
 </style>

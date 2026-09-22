@@ -408,17 +408,14 @@ watch(
             label="Account Name"
             v-model="temp_val.acctname"
           />
-
           <q-select
             outlined
             dense
-            use-input
-            fill-input
             clearable
             input-debounce="300"
             behavior="menu"
             options-cover
-            class="col-xs-12 col-md-2"
+            class="col-xs-12 col-md-2 fixed-select"
             label="Supplier"
             v-model="temp_val.supplier"
             :options="suppliers"
@@ -434,7 +431,8 @@ watch(
           <q-select
             outlined
             dense
-            class="col-xs-12 col-md-1"
+            clearable
+            class="col-xs-12 col-md-1 fixed-select"
             label="Purchase Type"
             v-model="temp_val.purchaseType"
             :options="purchaseTypeOptions"
@@ -443,7 +441,7 @@ watch(
           <q-select
             outlined
             dense
-            class="col-md-1"
+            class="col-xs-12 col-md-1 fixed-select"
             label="ATC Code"
             v-model="temp_val.atcCode"
             :options="atcCodes"
@@ -597,7 +595,26 @@ watch(
 </template>
 <style scoped>
 .otherdetails-dialog {
-  width: min(1400px, 96vw);
+  width: min(1700px, 96vw);
   max-width: 96vw;
+}
+
+.fixed-select {
+  min-width: 0 !important;
+}
+
+.fixed-select :deep(.q-field__control) {
+  min-width: 0 !important;
+  width: 100% !important;
+}
+
+.fixed-select :deep(.q-field__native),
+.fixed-select :deep(.q-field__input) {
+  min-width: 0 !important;
+  max-width: 100% !important;
+  width: 100% !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
 }
 </style>

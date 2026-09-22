@@ -431,6 +431,7 @@ const searchDV = async () => {
 
           <div v-if="formdata.branch === '003'" class="col-xs-12 col-sm-auto">
             <q-btn
+              push
               class="jv-action-btn full-width"
               label="TAKE UP EXPENSE"
               color="deep-orange"
