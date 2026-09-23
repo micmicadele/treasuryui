@@ -61,11 +61,11 @@ watch(
   }
 );
 
-const manipulateEntry = async (TIN, action) => {
+const manipulateEntry = async (details, action) => {
   //remove entry
   if (action === "remove") {
     dialog.value.data.payees = dialog.value.data.payees.filter(
-      (item) => item.tin !== TIN
+      (item) => item.tin !== details.TIN && item.amount != details.amount
     );
     return;
   }
@@ -81,27 +81,31 @@ const manipulateEntry = async (TIN, action) => {
   }
 
   //add entry (check if exists first then add amounts)
-  const exists = dialog.value.data.payees.find((item) => item.tin === TIN);
+  //const exists = dialog.value.data.payees.find((item) => item.tin === TIN);
 
-  if (exists) {
-    const index = dialog.value.data.payees.indexOf(exists);
+  //if (exists) {
+  //  const index = dialog.value.data.payees.indexOf(exists);
 
-    if (index === -1) {
-      return;
-    }
+  //  if (index === -1) {
+  //   return;
+  // }
 
-    let amt = parseFloat(dialog.value.data.payees[index].amount);
+  // let amt = parseFloat(dialog.value.data.payees[index].amount);
 
-    dialog.value.data.payees[index].amount = parseFloat(formData.amount) + amt;
-  } else {
-    let payeeName = options.taxpayers.main.find(
-      (item) => item.TIN === TIN
-    )?.RegName;
+  // dialog.value.data.payees[index].amount = parseFloat(formData.amount) + amt;
+  //} else {
+  let payeeName = options.taxpayers.main.find(
+    (item) => item.TIN === details.TIN
+  )?.RegName;
 
-    let payee = payeeName ? payeeName : formData.payee;
+  let payee = payeeName ? payeeName : formData.payee;
 
-    dialog.value.data.payees.push({ ...formData, tin: TIN, payee: payee });
-  }
+  dialog.value.data.payees.push({
+    ...formData,
+    tin: details.TIN,
+    payee: payee,
+  });
+  // }
 
   clearForm();
 
@@ -240,7 +244,12 @@ const clearForm = () => {
               color="primary"
               label="Add"
               icon="add"
-              @click="confirmAction(formData.tin, 'add')"
+              @click="
+                confirmAction(
+                  { TIN: formData.tin, amount: formData.amount },
+                  'add'
+                )
+              "
             />
           </div>
           <q-table
@@ -263,7 +272,12 @@ const clearForm = () => {
                   icon="remove_circle"
                   dense
                   flat
-                  @click="confirmAction(props.row.tin, 'remove')"
+                  @click="
+                    confirmAction(
+                      { TIN: props.row.tin, amount: props.row.amount },
+                      'remove'
+                    )
+                  "
                 >
                   <q-tooltip
                     content-class="bg-grey-9 text-white"

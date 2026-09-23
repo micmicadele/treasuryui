@@ -8,8 +8,9 @@ import { usePrintPopup } from "./usePrintPopup";
 const normalizeBrcode = (value) =>
   String(value?.branch_code ?? value?.brcode ?? value ?? "").trim();
 
-const shouldPrintTransferSummary = (brcode) =>
-  ["003", "011"].includes(normalizeBrcode(brcode));
+const shouldPrintTransferSummary = ({ brcode, jvnumber }) =>
+  ["003", "011"].includes(normalizeBrcode(brcode)) &&
+  String(jvnumber ?? "").trim().endsWith("-05");
 
 export const useJvPrintRunner = ({ danger }) => {
   const jvStore = useJVStore();
@@ -37,7 +38,7 @@ export const useJvPrintRunner = ({ danger }) => {
       `JV_Transfer_${formData.jvnumber}`,
       `${JV_PRINT_POPUP_SIZE},left=0,top=${posy}`
     );
-    const jvTransferSummaryWindow = shouldPrintTransferSummary(formData.brcode)
+    const jvTransferSummaryWindow = shouldPrintTransferSummary(formData)
       ? openPrintWindow(
           `JV_Transfer_Summary_${formData.jvnumber}`,
           `${JV_PRINT_POPUP_SIZE},left=${posx},top=0`
@@ -71,7 +72,7 @@ export const useJvPrintRunner = ({ danger }) => {
         required: false,
         fallback: "Failed to print JV Transfer",
       },
-      ...(shouldPrintTransferSummary(formData.brcode)
+      ...(shouldPrintTransferSummary(formData)
         ? [
             {
               title: `JV_transfer_summary_${formData.jvnumber}`,

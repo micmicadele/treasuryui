@@ -347,7 +347,7 @@ watch(
           </template>
         </q-input>
 
-        <div class="row q-gutter-sm items-center no-wrap">
+        <div class="jvgpc-fields">
           <q-select
             outlined
             dense
@@ -360,7 +360,7 @@ watch(
             placeholder="0"
             behavior="menu"
             options-cover
-            class="col-xs-12 col-md-2"
+            :title="temp_val.acctcode"
             v-model="temp_val.acctcode"
             :options="acctcodes"
             option-label="custom_value"
@@ -375,7 +375,7 @@ watch(
             outlined
             dense
             readonly
-            class="col-xs-12 col-md-2"
+            :title="temp_val.acctname"
             label="Account Name"
             v-model="temp_val.acctname"
           />
@@ -384,7 +384,7 @@ watch(
             outlined
             dense
             type="number"
-            class="col-xs-12 col-md-1"
+            :title="String(temp_val.debit)"
             label="Debit"
             placeholder="0"
             v-model="temp_val.debit"
@@ -394,7 +394,7 @@ watch(
             outlined
             dense
             type="number"
-            class="col-xs-12 col-md-1"
+            :title="String(temp_val.credit)"
             label="Credit"
             placeholder="0"
             v-model="temp_val.credit"
@@ -403,7 +403,7 @@ watch(
           <q-input
             outlined
             dense
-            class="col-xs-12 col-md-1"
+            :title="String(temp_val.contractnumber || '')"
             label="Contract No."
             v-model="temp_val.contractnumber"
           />
@@ -411,7 +411,7 @@ watch(
           <q-input
             outlined
             dense
-            class="col-xs-12 col-md-1"
+            :title="String(temp_val.contractyear || '')"
             label="Contract Year"
             v-model="temp_val.contractyear"
           />
@@ -419,35 +419,40 @@ watch(
           <q-select
             outlined
             dense
-            class="col-xs-12 col-md-2"
+            :title="temp_val.plantype"
             label="Plan Type"
             v-model="temp_val.plantype"
             :options="planTypeOptions"
           />
 
-          <q-select
-            outlined
-            dense
-            clearable
-            class="col-xs-12 col-md-1 fixed-select"
-            label="Area"
-            v-model="temp_val.areaid"
-            :options="areas"
-            :loading="isLoadingAreas"
-          />
+          <div class="jvgpc-last-field">
+            <q-select
+              outlined
+              dense
+              clearable
+              :title="temp_val.areaid"
+              label="Area"
+              v-model="temp_val.areaid"
+              :options="areas"
+              :loading="isLoadingAreas"
+            />
 
-          <q-btn
-            dense
-            push
-            color="accent"
-            icon="add"
-            class="col-auto"
-            @click="handleAddEntry"
-          >
-            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              Add Item
-            </q-tooltip>
-          </q-btn>
+            <q-btn
+              dense
+              push
+              color="accent"
+              icon="add"
+              label="Add"
+              no-caps
+              no-wrap
+              class="jvgpc-add"
+              @click="handleAddEntry"
+            >
+              <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+                Add Item
+              </q-tooltip>
+            </q-btn>
+          </div>
         </div>
 
         <q-table
@@ -455,7 +460,7 @@ watch(
           :rows="rows"
           :columns="entryJvGpc"
           row-key="id"
-          class="q-mt-md q-mb-xl"
+          class="jvgpc-table q-mt-md q-mb-xl"
           flat
           bordered
           hide-bottom
@@ -521,7 +526,7 @@ watch(
                 }}
               </q-td>
 
-              <q-td />
+              <q-td colspan="5" />
             </q-tr>
           </template>
         </q-table>
@@ -547,22 +552,80 @@ watch(
   max-width: 96vw;
 }
 
-.fixed-select {
-  min-width: 0 !important;
+.jvgpc-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  align-items: start;
 }
 
-.fixed-select :deep(.q-field__control) {
-  min-width: 0 !important;
-  width: 100% !important;
+.jvgpc-fields > *,
+.jvgpc-fields :deep(.q-field__control-container),
+.jvgpc-fields :deep(.q-field__native) {
+  min-width: 0;
 }
 
-.fixed-select :deep(.q-field__native),
-.fixed-select :deep(.q-field__input) {
-  min-width: 0 !important;
-  max-width: 100% !important;
-  width: 100% !important;
-  overflow: hidden !important;
-  text-overflow: ellipsis !important;
-  white-space: nowrap !important;
+.jvgpc-fields :deep(.q-field__native) {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+
+.jvgpc-fields :deep(.q-field__native > span),
+.jvgpc-fields :deep(input) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.jvgpc-last-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px;
+  gap: 8px;
+  align-items: start;
+}
+
+.jvgpc-last-field > * {
+  min-width: 0;
+}
+
+.jvgpc-add {
+  width: 76px;
+  height: 40px;
+  padding: 0 8px;
+}
+
+.jvgpc-table {
+  max-width: 100%;
+}
+
+.jvgpc-table :deep(table) {
+  table-layout: fixed;
+  width: 100%;
+  min-width: 1100px;
+}
+
+.jvgpc-table :deep(th:nth-child(2)) {
+  width: 20%;
+}
+
+.jvgpc-table :deep(th:last-child) {
+  width: 64px;
+}
+
+.jvgpc-table :deep(td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1023px) {
+  .jvgpc-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  .jvgpc-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>

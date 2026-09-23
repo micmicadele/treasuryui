@@ -204,6 +204,9 @@ const submitJV = () => {
 };
 
 const clearTransferExpenseState = () => {
+  if (formData.transferTakeup === "takeup") {
+    formData.entryAccountDetails = [];
+  }
   formData.transferTakeup = "";
   formData.shareArray = [];
   formData.entryDetails = [];
@@ -326,6 +329,9 @@ const applyTakeUpSharingEntries = (payload) => {
 
   formData.entryDetails = payload.details || [];
 
+  // Replace stale details so the popup and Submit use this extraction.
+  formData.entryAccountDetails = (payload.details || []).map((row) => ({ ...row }));
+
   formData.takeUpSharingDetails = payload.details || [];
 
   formData.transferTakeup = payload.transferTakeup || "takeup";
@@ -364,6 +370,7 @@ const loadData = ({
   ugpDetails,
   jvdvarDetails,
 }) => {
+  if (head.transtype === "takeup") formData.transferTakeup = "takeup";
   Object.assign(formData, {
     jvNo: head.jvnumber || "",
     branch: head.brcode || "",

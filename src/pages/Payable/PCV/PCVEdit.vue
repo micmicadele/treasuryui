@@ -51,9 +51,10 @@ const updatePCV = async () => {
 
     link.dashboard_page();
   } catch (error) {
+    console.log(error);
     $q.notify({
       type: "negative",
-      message: `${error.response.data.message}`,
+      message: `${error.response?.message}`,
     });
   }
 

@@ -164,6 +164,8 @@ const clearForm = () => {
 const handleSaveOtherDetails = (entries) => {
   formData.value.entryAccountDetails = [...entries];
 
+  if (formData.value.transferTakeup === "takeup") return;
+
   if (rows.value.length) {
     $q.dialog({
       title: "Replace Entries",
