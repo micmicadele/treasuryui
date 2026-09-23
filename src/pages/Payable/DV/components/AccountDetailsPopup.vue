@@ -502,10 +502,10 @@ const clearForm = () => {
                   @click="
                     confirmAction(
                       {
-                        acctcode: formData.acctcode,
-                        atc: formData.atc_code,
-                        details: formData.details,
-                        tin: formData.tin,
+                        acctcode: props.row.acctcode,
+                        atc: props.row.atc_code,
+                        details: props.row.details,
+                        tin: props.row.tin,
                       },
                       'remove'
                     )
