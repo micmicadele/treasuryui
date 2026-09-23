@@ -466,12 +466,9 @@ watch(
             label="Account Name"
             v-model="temp_val.acctname"
           />
-
           <q-select
             outlined
             dense
-            use-input
-            fill-input
             clearable
             input-debounce="300"
             behavior="menu"
@@ -665,7 +662,7 @@ watch(
 </template>
 <style scoped>
 .otherdetails-dialog {
-  width: min(1400px, 96vw);
+  width: min(1700px, 96vw);
   max-width: 96vw;
 }
 

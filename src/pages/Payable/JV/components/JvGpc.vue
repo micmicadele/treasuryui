@@ -548,7 +548,7 @@ watch(
 
 <style scoped>
 .jvgpc-dialog {
-  width: min(1600px, 96vw);
+  width: min(1700px, 96vw);
   max-width: 96vw;
 }
 
