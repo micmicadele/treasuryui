@@ -287,7 +287,7 @@ const searchDV = async () => {
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="DV Number"
         v-model="formdata.dvNumber"
-        @keyup.enter="searchDV"
+        @blur="searchDV"
       >
         <template v-slot:prepend>
           <q-icon name="content_paste_search" />
@@ -317,7 +317,8 @@ const searchDV = async () => {
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="Amount"
         v-model="formdata.amount"
-        placeholder="0"
+        placeholder="0.00"
+        type="number"
       >
         <template v-slot:prepend>
           <q-icon name="payments" />
@@ -430,6 +431,7 @@ const searchDV = async () => {
 
           <div v-if="formdata.branch === '003'" class="col-xs-12 col-sm-auto">
             <q-btn
+              push
               class="jv-action-btn full-width"
               label="TAKE UP EXPENSE"
               color="deep-orange"
