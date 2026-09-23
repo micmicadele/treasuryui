@@ -237,7 +237,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div class="row justify-center q-gutter-md">
+    <div class="row justify q-gutter-md">
       <q-select
         outlined
         use-input
@@ -246,7 +246,7 @@ onMounted(async () => {
         input-debounce="0"
         clearable
         @filter="filterAccount"
-        class="col-xs-12 col-md-3"
+        class="col-xs-12 col-md-2"
         v-model="temp_val.acctcode"
         :options="acctcodes"
         option-label="custom_value"
@@ -260,7 +260,7 @@ onMounted(async () => {
       <q-input
         outlined
         readonly
-        class="col-xs-12 col-md-3"
+        class="col-xs-12 col-md-4"
         label="Account Name"
         v-model="temp_val.acctname"
       />
