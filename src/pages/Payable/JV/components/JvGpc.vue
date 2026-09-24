@@ -6,11 +6,13 @@ import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { entryJvGpc } from "../constants/jv-initial-values";
 import { planTypeOptions } from "../composables/plan-type-options";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import { useAuthStore } from "src/stores/auth-user/auth-store";
 import { debitCreditBalanced } from "src/hooks/money";
 
 const notify = useNotify();
 const { fetchLibrary } = useLibrariesStore();
 const jvStore = useJVStore();
+const authStore = useAuthStore();
 const rows = ref([]);
 
 const emit = defineEmits(["update:show", "save"]);
@@ -132,12 +134,11 @@ const getAccountCodes = async () => {
 };
 
 const getAreas = async () => {
-  const brcode =
+  const brcode = String(authStore.getSessionStorage()?.brcode || "").trim();
+  const bookcode =
     props.formData.branch || props.formData.brcode || props.formData.BrCode;
 
-  console.log("BRANCH FOR AREA:", brcode);
-
-  if (!brcode) {
+  if (!brcode || !bookcode) {
     areas.value = [];
     return;
   }
@@ -145,13 +146,10 @@ const getAreas = async () => {
   isLoadingAreas.value = true;
 
   try {
-    const response = await jvStore.getArea(brcode);
-
-    console.log("AREA API RESPONSE:", response);
+    const response = await jvStore.getArea(brcode, bookcode);
 
     areas.value = response?.areanames || [];
 
-    console.log("AREA OPTIONS:", areas.value);
   } catch (error) {
     console.error("Failed to fetch areas:", error);
     areas.value = [];

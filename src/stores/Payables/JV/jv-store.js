@@ -355,9 +355,11 @@ export const useJVStore = defineStore("jvStore", () => {
     return response.data;
   };
 
-  const getArea = async (brcode) => {
+  const getArea = async (brcode, bookcode) => {
     try {
-      const response = await api.get(`${baseURL}/area/${brcode}`);
+      const response = await api.get(`${baseURL}/area/${brcode}`, {
+        params: { bookcode },
+      });
       return response.data;
     } catch (error) {
       console.error("Failed to fetch area:", error);
