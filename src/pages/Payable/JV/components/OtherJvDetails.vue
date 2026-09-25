@@ -188,42 +188,43 @@ const filterAccount = (val, update) => {
   });
 };
 
+let supplierSearchId = 0;
+
 const getSuppliers = async () => {
   try {
     const response = await jvStore.searchTaxPayers("a");
-
-    suppliers.value = response.tax_payers || [];
-    temp_suppliers.value = [...suppliers.value];
+    temp_suppliers.value = response.tax_payers || [];
+    if (supplierSearchId === 0) {
+      suppliers.value = [...temp_suppliers.value];
+    }
   } catch (error) {
     console.error(error);
   }
 };
 
-const filterSupplier = async (val, update) => {
-  update(async () => {
-    if (!val) {
+const filterSupplier = async (val, update, abort) => {
+  const searchId = ++supplierSearchId;
+  const search = val.trim();
+
+  if (!search) {
+    update(() => {
       suppliers.value = [...temp_suppliers.value];
-      return;
-    }
+    });
+    return;
+  }
 
-    const needle = val.toLowerCase();
+  try {
+    const response = await jvStore.searchTaxPayers(encodeURIComponent(search));
+    if (searchId !== supplierSearchId) return;
 
-    suppliers.value = temp_suppliers.value.filter(
-      (item) =>
-        item.RegName?.toLowerCase().includes(needle) ||
-        item.TIN?.toLowerCase().includes(needle)
-    );
-
-    if (!suppliers.value.length) {
-      try {
-        const response = await jvStore.searchTaxPayers(val);
-
-        suppliers.value = response.tax_payers || [];
-      } catch (error) {
-        console.error(error);
-      }
-    }
-  });
+    update(() => {
+      suppliers.value = response.tax_payers || [];
+    });
+  } catch (error) {
+    if (searchId !== supplierSearchId) return;
+    console.error(error);
+    abort();
+  }
 };
 
 const getAccountCodes = async () => {
@@ -481,7 +482,6 @@ watch(
             option-value="RegName"
             emit-value
             map-options
-            @popup-show="getSuppliers"
             @filter="filterSupplier"
             @update:model-value="handleSupplierChange"
           />
