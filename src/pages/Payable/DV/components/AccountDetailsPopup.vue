@@ -114,8 +114,7 @@ watch(
 
 const manipulateEntry = async (params, action) => {
   //remove entry
-  console.log(params);
-  console.log(dialog.value.data);
+
   let accountCode = params?.acctcode;
   let atc_code = params?.atc;
   let tin = params?.tin;
