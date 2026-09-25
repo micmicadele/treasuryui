@@ -470,9 +470,9 @@ watch(
             outlined
             dense
             clearable
+            fill-input
+            use-input
             input-debounce="300"
-            behavior="menu"
-            options-cover
             :title="temp_val.supplier"
             label="Supplier"
             v-model="temp_val.supplier"
