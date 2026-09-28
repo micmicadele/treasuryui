@@ -123,12 +123,14 @@ const manipulateEntry = async (params, action) => {
   if (action === "remove") {
     let entries = dialog.value.data.accounts;
 
-    dialog.value.data.accounts = entries.filter(
+    dialog.value.data.accounts = dialog.value.data.accounts.filter(
       (item) =>
-        item.acctcode != accountCode &&
-        item.tin != tin &&
-        item.atc_code != atc_code &&
-        item.details != details
+        !(
+          item.acctcode === accountCode &&
+          item.tin === tin &&
+          item.atc_code === atc_code &&
+          item.details === details
+        )
     );
     return;
   }
