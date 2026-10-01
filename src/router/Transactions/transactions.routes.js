@@ -55,7 +55,7 @@ export const transaction = {
         groupName: "Debit / Credit Memo",
         show: true,
         linkLabel: "Memo Entry",
-        icon: "add_card",
+        icon: "post_add",
         title: "Memo Entry",
         NavCode: "004-03",
       },
