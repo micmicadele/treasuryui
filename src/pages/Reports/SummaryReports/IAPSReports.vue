@@ -441,161 +441,176 @@ function rowsFromColumns(columns, rows) {
   });
 }
 const handleExcelDownload = async () => {
-  const formData = {
-    dateFrom: iapsData.dateFrom,
-    dateTo: iapsData.dateTo,
-    brcode: iapsData.brcode,
-    rpType: iapsData.rpType,
-  };
-  iapsData.columns = [];
-  const response = await getReport(formData);
+  const { dateFrom, dateTo, brcode, rpType } = iapsData;
+
   const wb = XLSX.utils.book_new();
-  if (response.success == true) {
+
+  const getReportData = (reportType) =>
+    getReport({
+      dateFrom,
+      dateTo,
+      brcode,
+      rpType: reportType,
+    });
+
+  const addSheet = async ({
+    reportType,
+    sheetName,
+    columns,
+    summary = false,
+    onlyIfSuccess = false,
+  }) => {
+    const response = await getReportData(reportType);
+
+    if (onlyIfSuccess && !response.success) return;
+
+    const data = rowsFromColumns(
+      columns,
+      summary ? response.Summary : response.Rows
+    );
+
+    const ws = XLSX.utils.json_to_sheet(data);
+    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  };
+
+  try {
+    // Main sheet
+    const response = await getReportData(rpType);
+
+    if (!response.success) {
+      danger(response.message);
+      return;
+    }
+
     setColumns();
-    // Sheet 1
-    const sheet1Data = rowsFromColumns(iapsData.columns, response.Rows);
-    const ws1 = XLSX.utils.json_to_sheet(sheet1Data);
-    XLSX.utils.book_append_sheet(wb, ws1, iapsData.rpType);
-  } else {
-    danger(`${response.message}`);
+
+    const mainData = rowsFromColumns(iapsData.columns, response.Rows);
+    const mainSheet = XLSX.utils.json_to_sheet(mainData);
+
+    XLSX.utils.book_append_sheet(wb, mainSheet, rpType);
+
+    // Additional sheets
+    const reportSheets = {
+      RFRB: [
+        {
+          reportType: "RFVSum",
+          sheetName: "RFVSum",
+          columns: rfvsumCols,
+        },
+        {
+          reportType: "RFVCRB",
+          sheetName: "RFVCRB",
+          columns: rfvCrbCols,
+        },
+      ],
+
+      VRB: [
+        {
+          reportType: "VRB1",
+          sheetName: "VRB1",
+          columns: vrb1Cols,
+        },
+      ],
+
+      JVRB: [
+        {
+          reportType: "JVRB1",
+          sheetName: "JVRB1",
+          columns: jvrb1Cols,
+        },
+      ],
+
+      CRB: [
+        {
+          reportType: "CRB2",
+          sheetName: "CRB2",
+          columns: cdr2Cols,
+          onlyIfSuccess: true,
+        },
+        {
+          reportType: "CRB3",
+          sheetName: "CRB3",
+          columns: cdr3Cols,
+          onlyIfSuccess: true,
+        },
+        {
+          reportType: "CRB4",
+          sheetName: "CRB4",
+          columns: cdr4Cols,
+          onlyIfSuccess: true,
+        },
+      ],
+
+      SA: [
+        {
+          reportType: "advances1",
+          sheetName: "Advances1",
+          columns: advances1Cols,
+        },
+        {
+          reportType: "advances1",
+          sheetName: "Summary1",
+          columns: saSummCols,
+          summary: true,
+        },
+        {
+          reportType: "advances2",
+          sheetName: "Advances2",
+          columns: advances2Cols,
+        },
+        {
+          reportType: "advances2",
+          sheetName: "Summary2",
+          columns: saSummCols,
+          summary: true,
+        },
+      ],
+
+      CFR: [
+        {
+          reportType: rpType,
+          sheetName: "Summary1",
+          columns: cfrSumm,
+          summary: true,
+        },
+      ],
+    };
+
+    const sheets = reportSheets[rpType] || [];
+
+    // Group requests so the same report isn't fetched twice
+    const reportCache = {};
+
+    for (const sheet of sheets) {
+      if (!reportCache[sheet.reportType]) {
+        reportCache[sheet.reportType] = getReportData(sheet.reportType);
+      }
+
+      const reportResponse = await reportCache[sheet.reportType];
+
+      if (sheet.onlyIfSuccess && !reportResponse.success) {
+        continue;
+      }
+
+      const data = rowsFromColumns(
+        sheet.columns,
+        sheet.summary ? reportResponse.Summary : reportResponse.Rows
+      );
+
+      const ws = XLSX.utils.json_to_sheet(data);
+
+      XLSX.utils.book_append_sheet(wb, ws, sheet.sheetName);
+    }
+
+    XLSX.writeFile(wb, `${rpType}.xlsx`);
+  } catch (error) {
+    console.error("Excel export failed:", error);
+    danger("Failed to generate Excel report.");
+  } finally {
     isLoading.value = false;
   }
-
-  // Sheet 1
-  if (iapsData.rpType == "RFRB") {
-    const rfvSumData = {
-      dateFrom: iapsData.dateFrom,
-      dateTo: iapsData.dateTo,
-      brcode: iapsData.brcode,
-      rpType: "RFVSum",
-    };
-    iapsData.columns = [];
-    // Sheet 2
-    const rfvRes = await getReport(rfvSumData);
-    const sheet2Data = rowsFromColumns(rfvsumCols, rfvRes.Rows);
-    const ws2 = XLSX.utils.json_to_sheet(sheet2Data);
-
-    XLSX.utils.book_append_sheet(wb, ws2, "RFVSum");
-    const rfvcrbData = {
-      dateFrom: iapsData.dateFrom,
-      dateTo: iapsData.dateTo,
-      brcode: iapsData.brcode,
-      rpType: "RFVCRB",
-    };
-    iapsData.columns = [];
-    // Sheet 3
-    const rfvcrbRes = await getReport(rfvcrbData);
-    const sheet3Data = rowsFromColumns(rfvCrbCols, rfvcrbRes.Rows);
-    const ws3 = XLSX.utils.json_to_sheet(sheet3Data);
-    XLSX.utils.book_append_sheet(wb, ws3, "RFVCRB");
-  }
-  if (iapsData.rpType == "VRB") {
-    const vrb1Data = {
-      dateFrom: iapsData.dateFrom,
-      dateTo: iapsData.dateTo,
-      brcode: iapsData.brcode,
-      rpType: "VRB1",
-    };
-    const vrb1Res = await getReport(vrb1Data);
-    const sheet2Data = rowsFromColumns(vrb1Cols, vrb1Res.Rows);
-    const ws2 = XLSX.utils.json_to_sheet(sheet2Data);
-    XLSX.utils.book_append_sheet(wb, ws2, "VRB1");
-  }
-  if (iapsData.rpType == "JVRB") {
-    const jvrb1Data = {
-      dateFrom: iapsData.dateFrom,
-      dateTo: iapsData.dateTo,
-      brcode: iapsData.brcode,
-      rpType: "JVRB1",
-    };
-    const jvrb1Res = await getReport(jvrb1Data);
-    const sheet2Data = rowsFromColumns(jvrb1Cols, jvrb1Res.Rows);
-    const ws2 = XLSX.utils.json_to_sheet(sheet2Data);
-    XLSX.utils.book_append_sheet(wb, ws2, "JVRB1");
-  }
-
-  if (iapsData.rpType == "CRB") {
-    const crb2Data = {
-      dateFrom: iapsData.dateFrom,
-      dateTo: iapsData.dateTo,
-      brcode: iapsData.brcode,
-      rpType: "CRB2",
-    };
-    const crb2Res = await getReport(crb2Data);
-
-    if (crb2Res.success == true) {
-      const sheet2Data = rowsFromColumns(cdr2Cols, crb2Res.Rows);
-      const ws2 = XLSX.utils.json_to_sheet(sheet2Data);
-      XLSX.utils.book_append_sheet(wb, ws2, "CRB2");
-    }
-
-    const crb3Data = {
-      dateFrom: iapsData.dateFrom,
-      dateTo: iapsData.dateTo,
-      brcode: iapsData.brcode,
-      rpType: "CRB3",
-    };
-    const crb3Res = await getReport(crb3Data);
-
-    if (crb3Res.success == true) {
-      const sheet3Data = rowsFromColumns(cdr3Cols, crb3Res.Rows);
-      const ws3 = XLSX.utils.json_to_sheet(sheet3Data);
-      XLSX.utils.book_append_sheet(wb, ws3, "CRB3");
-    }
-
-    const crb4Data = {
-      dateFrom: iapsData.dateFrom,
-      dateTo: iapsData.dateTo,
-      brcode: iapsData.brcode,
-      rpType: "CRB4",
-    };
-    const crb4Res = await getReport(crb4Data);
-    if (crb4Res.success == true) {
-      const sheet4Data = rowsFromColumns(cdr4Cols, crb4Res.Rows);
-      const ws4 = XLSX.utils.json_to_sheet(sheet4Data);
-      XLSX.utils.book_append_sheet(wb, ws4, "CRB4");
-    }
-  }
-  if (iapsData.rpType == "SA") {
-    const advances1Data = {
-      dateFrom: iapsData.dateFrom,
-      dateTo: iapsData.dateTo,
-      brcode: iapsData.brcode,
-      rpType: "advances1",
-    };
-    const advances1Res = await getReport(advances1Data);
-    const sheet2Data = rowsFromColumns(advances1Cols, advances1Res.Rows);
-    const ws2 = XLSX.utils.json_to_sheet(sheet2Data);
-    XLSX.utils.book_append_sheet(wb, ws2, "Advances1");
-    const summary1Data = rowsFromColumns(saSummCols, advances1Res.Summary);
-    const ws3 = XLSX.utils.json_to_sheet(summary1Data);
-    XLSX.utils.book_append_sheet(wb, ws3, "Summary1");
-
-    const advances2Data = {
-      dateFrom: iapsData.dateFrom,
-      dateTo: iapsData.dateTo,
-      brcode: iapsData.brcode,
-      rpType: "advances2",
-    };
-    const advances2Res = await getReport(advances2Data);
-    const sheet4Data = rowsFromColumns(advances2Cols, advances2Res.Rows);
-    const ws4 = XLSX.utils.json_to_sheet(sheet4Data);
-    XLSX.utils.book_append_sheet(wb, ws4, "Advances2");
-    const summary2Data = rowsFromColumns(saSummCols, advances2Res.Summary);
-    const ws5 = XLSX.utils.json_to_sheet(summary2Data);
-    XLSX.utils.book_append_sheet(wb, ws5, "Summary2");
-  }
-  if (iapsData.rpType == "CFR") {
-    const summaryData = rowsFromColumns(cfrSumm, response.Summary);
-    const ws2 = XLSX.utils.json_to_sheet(summaryData);
-    XLSX.utils.book_append_sheet(wb, ws2, "Summary1");
-  }
-
-  // Export
-  XLSX.writeFile(wb, iapsData.rpType + ".xlsx");
-
-  isLoading.value = false;
 };
+
 onMounted(async () => {
   await getData();
   // rows.value = sampleData;
@@ -696,7 +711,7 @@ watch(
         </div>
         <div align="right">
           <q-btn
-            class="q-ma-sm"
+            class="q-ma-md"
             push
             label="Print"
             color="primary"
@@ -705,9 +720,9 @@ watch(
           >
           </q-btn>
           <q-btn
-            class="q-ma-sm"
+            class="q-ma-md"
             push
-            label="CSV"
+            label="Generate Excel"
             color="primary"
             icon="analytics"
             @click="confirmAction('csv')"

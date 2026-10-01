@@ -17,18 +17,18 @@ export const reports = {
         import("src/pages/Reports/FindingPayee/FindPayeePage.vue"),
     },
     {
-      path: "/iaps-report",
-      name: " treasury-route-iaps-report-page",
+      path: "/summary-reports",
+      name: " treasury-route-summary-reports-page",
       meta: {
         role: "treasury",
         groupName: "Reports",
         show: true,
-        linkLabel: "IAPS Reports",
+        linkLabel: "Summary Reports",
         icon: "folder_copy",
-        title: "IAPS Reports",
+        title: "Summary Reports",
         NavCode: "005-02",
       },
-      component: () => import("pages/IAPSReports/IAPSReports.vue"),
+      component: () => import("pages/Reports/SummaryReports/IAPSReports.vue"),
     },
   ],
 };

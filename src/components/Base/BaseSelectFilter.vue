@@ -82,6 +82,7 @@ const setModel = (val) => {
 <template>
   <q-select
     v-if="required"
+    outlined
     :loading="loading"
     :disable="disabled"
     :readonly="readonly"
@@ -119,7 +120,7 @@ const setModel = (val) => {
 
   <q-select
     v-else
-    filled
+    outlined
     :loading="loading"
     :disable="disabled"
     :readonly="readonly"

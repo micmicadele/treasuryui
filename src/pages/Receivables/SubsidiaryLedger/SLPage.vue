@@ -41,7 +41,7 @@ const submitForm = async () => {
       type: "negative",
       message: `${
         err?.response?.data?.message ||
-        "Something went wrong, please try again."
+        "Something went wrong, try a different contract # and try again."
       }`,
     });
   }
