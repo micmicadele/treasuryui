@@ -121,12 +121,16 @@ const manipulateEntry = async (params, action) => {
   let details = params?.details;
 
   if (action === "remove") {
+    let entries = dialog.value.data.accounts;
+
     dialog.value.data.accounts = dialog.value.data.accounts.filter(
       (item) =>
-        item.acctcode != accountCode &&
-        item.tin != tin &&
-        item.atc_code != atc_code &&
-        item.details != details
+        !(
+          item.acctcode === accountCode &&
+          item.tin === tin &&
+          item.atc_code === atc_code &&
+          item.details === details
+        )
     );
     return;
   }
@@ -501,10 +505,10 @@ const clearForm = () => {
                   @click="
                     confirmAction(
                       {
-                        acctcode: formData.acctcode,
-                        atc: formData.atc_code,
-                        details: formData.details,
-                        tin: formData.tin,
+                        acctcode: props.row.acctcode,
+                        atc: props.row.atc_code,
+                        details: props.row.details,
+                        tin: props.row.tin,
                       },
                       'remove'
                     )
