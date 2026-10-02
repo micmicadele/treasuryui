@@ -489,6 +489,7 @@ watch(
           <q-select
             outlined
             dense
+            clearable
             :title="temp_val.purchaseType"
             label="Purchase Type"
             v-model="temp_val.purchaseType"
@@ -498,6 +499,7 @@ watch(
           <q-input
             outlined
             dense
+            clearable
             :title="temp_val.atcCode"
             label="Tax"
             list="jv_detail_atc_codes"
