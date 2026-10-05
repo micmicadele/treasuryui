@@ -702,10 +702,15 @@ watch(
 );
 
 const autoComputeTax = async (atc) => {
-  if (
-    newAccount.accountcode == "200 500-03" ||
-    newAccount.accountcode == "200 500-04"
-  ) {
+  let acct = acctDetails.value?.find(
+    (item) => item.acctcode === newAccount.accountcode
+  );
+
+  if (!acct) {
+    return;
+  }
+
+  if (acct.acctname.includes("WITHHOLDING")) {
     var gross = parseFloat(newAccount.gross);
     var rate = 0;
 
