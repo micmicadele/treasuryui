@@ -76,14 +76,15 @@ export const usePCVStore = defineStore(storeName, () => {
     }
   };
 
-  const editPCV = async (brcode, id) => {
+  const editPCV = async (brcode, id, selectedBranchCode) => {
     try {
       const response = await api.get(
-        `${baseUrl}/transactions/edit/brcode-${brcode}/pcvnum-${id}`
+        `${baseUrl}/transactions/edit/brcode-${brcode}/pcvnum-${id}`,
+        { params: { selectedBranchCode } }
       );
       return response;
     } catch (error) {
-      handleApiError(error, "Error editing PCV");
+      throw error;
     }
   };
 
