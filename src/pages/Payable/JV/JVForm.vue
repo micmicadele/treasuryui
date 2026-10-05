@@ -129,7 +129,9 @@ const applySidrSelection = () => {
 
   formData.particulars = uniqueSidrValues(rows, "particulars").join("; ");
   formData.referenceNumber = uniqueSidrValues(rows, "referencenum").join(", ");
-  formData.referenceDocument = uniqueSidrValues(rows, "referencedoc").join(", ");
+  formData.referenceDocument = uniqueSidrValues(rows, "referencedoc").join(
+    ", "
+  );
   formData.supplier = uniqueSidrValues(rows, "supplier").join(", ");
   formData.sidrEntries = rows.map((row) => ({
     brcode: String(row.brcode || "").trim(),
@@ -145,8 +147,8 @@ const submitJV = () => {
     formData.entryAccountDetails.length
       ? formData.entryAccountDetails
       : Array.isArray(formData.entryDetails)
-        ? formData.entryDetails
-        : [];
+      ? formData.entryDetails
+      : [];
 
   const entryAccountDetails = detailSource
     .map(normalizeDetailPayload)
@@ -330,7 +332,9 @@ const applyTakeUpSharingEntries = (payload) => {
   formData.entryDetails = payload.details || [];
 
   // Replace stale details so the popup and Submit use this extraction.
-  formData.entryAccountDetails = (payload.details || []).map((row) => ({ ...row }));
+  formData.entryAccountDetails = (payload.details || []).map((row) => ({
+    ...row,
+  }));
 
   formData.takeUpSharingDetails = payload.details || [];
 
