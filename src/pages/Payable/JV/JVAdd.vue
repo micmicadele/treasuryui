@@ -53,6 +53,30 @@ const handleSubmit = async () => {
       return;
     }
 
+    const totalDebit = payload.entryAccounts.reduce(
+      (sum, entry) => sum + Number(entry.debit || 0),
+      0
+    );
+
+    const totalCredit = payload.entryAccounts.reduce(
+      (sum, entry) => sum + Number(entry.credit || 0),
+      0
+    );
+
+    const difference = Math.abs(totalDebit - totalCredit);
+
+    if (difference > 0.01) {
+      warning(
+        `JV is not balanced. Debit: ${totalDebit.toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+        })}, Credit: ${totalCredit.toLocaleString(undefined, {
+          minimumFractionDigits: 2,
+        })}.`
+      );
+
+      return;
+    }
+
     const savePayload = {
       ...payload,
       empid: currentUser?.EmpId,
