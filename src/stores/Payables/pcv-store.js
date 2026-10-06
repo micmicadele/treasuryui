@@ -78,10 +78,11 @@ export const usePCVStore = defineStore(storeName, () => {
   };
 
   const editPCV = async (brcode, id, selectedBranchCode) => {
+    const user = useAuthStore().getSessionStorage();
     try {
       const response = await api.get(
         `${baseUrl}/transactions/edit/brcode-${brcode}/pcvnum-${id}`,
-        { params: { selectedBranchCode, editorEmpId: useAuthStore().getSessionStorage()?.EmpId } }
+        { params: { selectedBranchCode, editorEmpId: String(user?.EmpId ?? "").trim() || undefined } }
       );
       return response;
     } catch (error) {
@@ -90,9 +91,10 @@ export const usePCVStore = defineStore(storeName, () => {
   };
 
   const updatePCV = async (formData, brcode, id) => {
+    const user = useAuthStore().getSessionStorage();
     const response = await api.patch(
       `${baseUrl}/transactions/update/brcode-${brcode}/pcvnum-${id}`,
-      { ...formData, editorEmpId: useAuthStore().getSessionStorage()?.EmpId }
+      { ...formData, editorEmpId: String(user?.EmpId ?? "").trim() || undefined }
     );
     return response;
   };
