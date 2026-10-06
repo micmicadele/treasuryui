@@ -28,10 +28,11 @@ export const redirect = () => {
     return router.push({
       name: "treasury-route-al-view",
       params: { rfvnum: rfvnum, brcode: brcode, jvnum: jvnum },
+      query: { selectedBranchCode: data.selectedBranchCode },
     });
   };
 
   const params = route?.params;
 
-  return { dashboard_page, add_page, view_page, params };
+  return { dashboard_page, add_page, view_page, params, query: route.query };
 };

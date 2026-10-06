@@ -555,14 +555,16 @@ onMounted(async () => {
             icon="edit"
             align="center"
             class="q-mx-xs"
-            :disable="props.row.cancelled != 0 || (props.row.posted != 0 && !utility.brcode)"
+            :disable="props.row.cancelled != 0 || (props.row.posted != 0 && String(auth_user?.brcode ?? '').trim() !== '001')"
             @click="confirmAction(`edit`, props.row.brcode, props.row.pcvnum)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               {{
-                props.row.cancelled != 0 || (props.row.posted != 0 && !utility.brcode)
-                  ? "Cannot edit posted/cancelled PCV"
-                  : "Edit PCV"
+                props.row.cancelled != 0
+                  ? "Cannot edit cancelled PCV"
+                  : props.row.posted != 0 && String(auth_user?.brcode ?? "").trim() !== "001"
+                    ? "Editing disabled — already posted"
+                    : "Edit PCV"
               }}
             </q-tooltip>
           </q-btn>

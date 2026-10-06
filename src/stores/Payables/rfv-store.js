@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import useAuthStore from "src/stores/auth-user/auth-store";
 import { useNotify } from "src/hooks/useNotify";
 
 const storeName = "report-store";
@@ -191,7 +192,7 @@ export const useReportStore = defineStore(storeName, () => {
 
   const fetchRowData = async (formData) => {
     try {
-      const response = await api.post(`/treasury/fetchRowData`, formData);
+      const response = await api.post(`/treasury/fetchRowData`, { ...formData, editorEmpId: useAuthStore().getSessionStorage()?.EmpId });
       return response.data;
     } catch (error) {
       console.log(error);
@@ -199,7 +200,7 @@ export const useReportStore = defineStore(storeName, () => {
     }
   };
   const updateRFV = async (formData) => {
-    const response = await api.post(`/treasury/updateRFV`, formData);
+    const response = await api.post(`/treasury/updateRFV`, { ...formData, editorEmpId: useAuthStore().getSessionStorage()?.EmpId });
     return response;
   };
 
