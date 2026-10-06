@@ -135,7 +135,7 @@ const confirmAction = async (type, brcode, id, row = null) => {
     case "edit":
       dialog.icon = "edit";
       dialog.title = "Do you want to edit this PCV?";
-      dialog.action = () => link.edit_page(id, utility.brcode || auth_user.brcode, utility.brcode || undefined);
+      dialog.action = () => link.edit_page(id, String(brcode ?? "").trim(), utility.brcode || undefined);
       break;
     case "post":
       dialog.icon = "post_add";
