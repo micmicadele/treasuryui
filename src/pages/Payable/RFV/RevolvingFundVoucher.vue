@@ -1,10 +1,11 @@
 <script setup>
+import EditingUnavailableDialog from "src/components/EditingUnavailableDialog.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import { computed, onMounted, ref, watch, reactive } from "vue";
 import { useReportStore } from "src/stores/Payables/rfv-store";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
-import { useQuasar, date } from "quasar";
+import { useQuasar, date, SessionStorage } from "quasar";
 import { columns } from "./constants/columns";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { redirect } from "./constants/route-name";
@@ -17,6 +18,7 @@ import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 
 const $q = useQuasar();
 const authStore = useAuthStore();
+const canEditPosted = String(authStore.getSessionStorage()?.brcode ?? "").trim() === "001";
 const brCode = ref(null);
 const rfvNumber = ref("");
 const alNumber = ref("");
@@ -184,7 +186,34 @@ const filteredRows = computed(() => {
   );
 });
 
+const editRFV = async (row) => {
+  if (loadingForm.value) return;
+  loadingForm.value = true;
+  const selectedBranchCode = brCode.value || undefined;
+  try {
+    await reportStore.fetchRowData({ ...row, brcode: String(row.brcode ?? "").trim(), selectedBranchCode });
+    SessionStorage.set("rfv-edit-dashboard-filters", {
+      brcode: brCode.value,
+      dateFrom: dateFrom.value,
+      dateTo: dateTo.value,
+      search: filter.value,
+    });
+    await routeTo.edit_page({ ...row, selectedBranchCode });
+  } catch (error) {
+    $q.dialog({
+      component: EditingUnavailableDialog,
+      componentProps: {
+        message: error.response?.data?.message || "Unable to load RFV for editing.",
+        buttonLabel: "Close",
+      },
+    });
+  } finally {
+    loadingForm.value = false;
+  }
+};
+
 const confirmAction = async (action, row) => {
+  if (action === "edit") return editRFV(row);
   $q.dialog({
     title: "Confirm Action",
     message: `Are you sure you want to ${action} this RFV?`,
@@ -197,12 +226,6 @@ const confirmAction = async (action, row) => {
     },
   }).onOk(async () => {
     switch (action) {
-      case "edit":
-        loadingForm.value = true; // start loading
-        routeTo.edit_page({ ...row, selectedBranchCode: brCode.value || undefined });
-
-        loadingForm.value = false;
-        break;
       case "print":
         loadingForm.value = true; // start loading
 
@@ -317,7 +340,20 @@ watch(
 onMounted(async () => {
   loadingForm.value = true;
   await getBranches();
-  initialRows = await reportStore.fetchAllData(empid.value);
+  const savedFilters = SessionStorage.getItem("rfv-edit-dashboard-filters");
+  if (savedFilters) {
+    brCode.value = savedFilters.brcode;
+    dateFrom.value = savedFilters.dateFrom;
+    dateTo.value = savedFilters.dateTo;
+    filter.value = savedFilters.search;
+    SessionStorage.remove("rfv-edit-dashboard-filters");
+  }
+  initialRows = await reportStore.fetchAllData(
+    empid.value,
+    brCode.value,
+    dateFrom.value,
+    dateTo.value
+  );
   rows.value = [...initialRows];
   loadingForm.value = false;
 });
@@ -477,11 +513,11 @@ onMounted(async () => {
             icon="edit"
             dense
             flat
-            :disable="props.row.posted == 1 && !brCode"
+            :disable="props.row.posted == 1 && !canEditPosted"
             @click="confirmAction('edit', props.row)"
           >
             <q-tooltip
-              v-if="props.row.posted == 0 || brCode"
+              v-if="props.row.posted == 0 || canEditPosted"
               content-class="bg-grey-9 text-white"
               :offset="[5, 5]"
             >

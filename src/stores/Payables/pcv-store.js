@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import useAuthStore from "src/stores/auth-user/auth-store";
 import { useNotify } from "src/hooks/useNotify";
 
 const storeName = "pcv-store";
@@ -77,10 +78,11 @@ export const usePCVStore = defineStore(storeName, () => {
   };
 
   const editPCV = async (brcode, id, selectedBranchCode) => {
+    const user = useAuthStore().getSessionStorage();
     try {
       const response = await api.get(
         `${baseUrl}/transactions/edit/brcode-${brcode}/pcvnum-${id}`,
-        { params: { selectedBranchCode } }
+        { params: { selectedBranchCode, editorEmpId: String(user?.EmpId ?? "").trim() || undefined } }
       );
       return response;
     } catch (error) {
@@ -89,9 +91,10 @@ export const usePCVStore = defineStore(storeName, () => {
   };
 
   const updatePCV = async (formData, brcode, id) => {
+    const user = useAuthStore().getSessionStorage();
     const response = await api.patch(
       `${baseUrl}/transactions/update/brcode-${brcode}/pcvnum-${id}`,
-      formData
+      { ...formData, editorEmpId: String(user?.EmpId ?? "").trim() || undefined }
     );
     return response;
   };
