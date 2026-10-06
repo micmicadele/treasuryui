@@ -1,4 +1,5 @@
 <script setup>
+import EditingUnavailableDialog from "src/components/EditingUnavailableDialog.vue";
 import BaseButton from "src/components/Base/BaseButton.vue";
 import BaseTable from "src/components/Base/BaseTable.vue";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
@@ -14,9 +15,11 @@ import { dashboard_column } from "./constants/columns";
 import moment from "moment/moment";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { redirect } from "./constants/route-names.js";
+import { SessionStorage, useQuasar } from "quasar";
 
 const { branch, filter, rows, dialog } = useInitialData();
-const { getDashboard, printAL, cancelAL } = useALStore();
+const $q = useQuasar();
+const { getDashboard, printAL, cancelAL, getALData } = useALStore();
 const { success, warning } = useNotify();
 const { pageLoading } = useNotify();
 const authStore = useAuthStore();
@@ -61,11 +64,32 @@ const editDisabledReason = (row) => {
   return "";
 };
 
-const handleView = (row) => {
+const handleView = async (row) => {
+  if (loading.value) return;
   const reason = editDisabledReason(row);
   if (reason) return warning(reason);
   const selectedBranchCode = selectedEditBranch();
-  view_page({ ...row, brcode: selectedBranchCode || currentUser.brcode, selectedBranchCode });
+  const record = { ...row, brcode: String(row.brcode ?? "").trim(), selectedBranchCode };
+  loading.value = true;
+  try {
+    await getALData(record);
+    SessionStorage.set("al-edit-dashboard-filters", {
+      brcode: filter.brcode,
+      datefrom: filter.datefrom,
+      dateto: filter.dateto,
+    });
+    await view_page(record);
+  } catch (error) {
+    $q.dialog({
+      component: EditingUnavailableDialog,
+      componentProps: {
+        message: error.response?.data?.message || "Unable to load AL for editing.",
+        buttonLabel: "Close",
+      },
+    });
+  } finally {
+    loading.value = false;
+  }
 };
 
 onMounted(async () => {
@@ -74,6 +98,11 @@ onMounted(async () => {
   filter.brcode = params.brcode && params.brcode !== "1234" ? params.brcode : null;
   filter.datefrom = moment().format("YYYY-MM-DD");
   filter.dateto = moment().format("YYYY-MM-DD");
+  const savedFilters = SessionStorage.getItem("al-edit-dashboard-filters");
+  if (savedFilters) {
+    Object.assign(filter, savedFilters);
+    SessionStorage.remove("al-edit-dashboard-filters");
+  }
   rows.value = await getDashboard(filter);
   loading.value = false;
   pageLoading(loading.value);

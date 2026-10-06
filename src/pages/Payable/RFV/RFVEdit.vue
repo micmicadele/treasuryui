@@ -1,4 +1,5 @@
 <script setup>
+import EditingUnavailableDialog from "src/components/EditingUnavailableDialog.vue";
 import PageTitle from "src/components/PageTitle.vue";
 import PageWrapper from "src/components/PageWrapper.vue";
 import { ref, reactive, onMounted } from "vue";
@@ -34,7 +35,7 @@ const fetchDetails = async () => {
     const response = await reportStore.fetchRowData({
       rfvnum: rfvnumber,
       rfvdate: rfvdate,
-      brcode: selectedBranchCode ? brcode : current_user.brcode,
+      brcode: String(brcode ?? "").trim(),
       selectedBranchCode,
     });
 
@@ -54,6 +55,17 @@ const fetchDetails = async () => {
     rfvDetails.tableData = rfvDetails.Accounts;
   } catch (err) {
     loadError.value = err.response?.data?.message || "Unable to load RFV for editing.";
+    if (loadError.value === "Editing is not allowed. Check for this RFV was already printed.") {
+      loadError.value = "";
+      $q.dialog({
+        component: EditingUnavailableDialog,
+      componentProps: {
+        message: "This record cannot be edited because the linked RFV’s check has already been printed.",
+        buttonLabel: "Back to dashboard",
+      },
+      }).onOk(() => dashboard_page());
+      return;
+    }
     $q.notify({ type: "negative", message: loadError.value });
     console.error("Failed to fetch RFV details:", err);
   } finally {
