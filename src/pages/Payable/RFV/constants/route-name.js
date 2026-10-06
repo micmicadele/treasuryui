@@ -20,6 +20,7 @@ export const redirect = () => {
     return router.push({
       name: "treasury-route-revolving-fund-voucher-edit",
       params: { rfvnum: row.rfvnum, rfvdate: row.rfvdate, brcode: row.brcode },
+      query: { selectedBranchCode: row.selectedBranchCode || undefined },
     });
   };
   const replenish = (brcode) => {

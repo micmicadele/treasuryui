@@ -14,10 +14,11 @@ export const redirect = () => {
     });
   };
 
-  const edit_page = (id, brcode) => {
+  const edit_page = (id, brcode, selectedBranchCode) => {
     return router.push({
       name: "treasury-route-petty-cash-voucher-edit",
       params: { id: id, brcode: brcode },
+      query: { selectedBranchCode },
     });
   };
 
@@ -31,6 +32,7 @@ export const redirect = () => {
   const get_params = () => {
     return {
       id: router.currentRoute.value.params.id,
+      selectedBranchCode: router.currentRoute.value.query.selectedBranchCode,
       brcode: router.currentRoute.value.params.brcode,
     };
   };

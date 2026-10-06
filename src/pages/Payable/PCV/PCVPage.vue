@@ -135,7 +135,7 @@ const confirmAction = async (type, brcode, id, row = null) => {
     case "edit":
       dialog.icon = "edit";
       dialog.title = "Do you want to edit this PCV?";
-      dialog.action = () => link.edit_page(id, brcode.trim());
+      dialog.action = () => link.edit_page(id, utility.brcode || auth_user.brcode, utility.brcode || undefined);
       break;
     case "post":
       dialog.icon = "post_add";
@@ -555,12 +555,12 @@ onMounted(async () => {
             icon="edit"
             align="center"
             class="q-mx-xs"
-            :disable="props.row.posted != 0 || props.row.cancelled != 0"
+            :disable="props.row.cancelled != 0 || (props.row.posted != 0 && !utility.brcode)"
             @click="confirmAction(`edit`, props.row.brcode, props.row.pcvnum)"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
               {{
-                props.row.posted != 0 && props.row.cancelled != 0
+                props.row.cancelled != 0 || (props.row.posted != 0 && !utility.brcode)
                   ? "Cannot edit posted/cancelled PCV"
                   : "Edit PCV"
               }}

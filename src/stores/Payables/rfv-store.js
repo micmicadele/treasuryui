@@ -195,6 +195,7 @@ export const useReportStore = defineStore(storeName, () => {
       return response.data;
     } catch (error) {
       console.log(error);
+      throw error;
     }
   };
   const updateRFV = async (formData) => {

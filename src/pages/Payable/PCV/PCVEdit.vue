@@ -13,12 +13,15 @@ import LoadingComponent from "src/components/LoadingComponent.vue";
 const authStore = useAuthStore();
 const details = reactive({ ...initval });
 const loading = ref(false);
+const loadError = ref("");
+const loaded = ref(false);
 const $q = useQuasar();
 const pcvStore = usePCVStore();
 const link = redirect();
 const { get_params } = redirect();
 const pcv_id = get_params().id;
 const brcode = get_params().brcode;
+const selectedBranchCode = get_params().selectedBranchCode;
 const auth_user = authStore.getSessionStorage();
 
 const form_dialog = reactive({
@@ -38,6 +41,7 @@ const updatePCV = async () => {
   loading.value = true;
   const formData = {
     ...details,
+    selectedBranchCode,
     hoacctbrcode: auth_user.brcode == "001" ? true : false,
   };
 
@@ -54,7 +58,7 @@ const updatePCV = async () => {
     console.log(error);
     $q.notify({
       type: "negative",
-      message: `${error.response?.message}`,
+      message: error.response?.data?.message || "Unable to update PCV.",
     });
   }
 
@@ -65,7 +69,7 @@ const getDetails = async () => {
   loading.value = true;
 
   try {
-    const response = await pcvStore.editPCV(brcode, pcv_id);
+    const response = await pcvStore.editPCV(brcode, pcv_id, selectedBranchCode);
     Object.assign(details, response.data);
     details.payto = response.data.payee;
 
@@ -85,10 +89,11 @@ const getDetails = async () => {
     details.checked_pos = checked_details[1];
     details.audited_pos = audited_details[1];
     details.prepared_pos = prepared_details[1];
+    loaded.value = true;
   } catch (error) {
     $q.notify({
       type: "negative",
-      message: `${error.response.data.message}`,
+      message: (loadError.value = error.response?.data?.message || "Unable to load PCV for editing."),
     });
   }
 
@@ -115,7 +120,9 @@ onMounted(async () => {
       <PageTitle />
     </div>
 
+    <q-banner v-if="loadError" class="bg-red-1 text-negative">{{ loadError }}</q-banner>
     <PCVForm
+      v-if="loaded"
       :data="details"
       :action="handleUpdate"
       :form_dialog="form_dialog"
