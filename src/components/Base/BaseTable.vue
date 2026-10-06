@@ -57,6 +57,7 @@ const tableClass = computed(() =>
         <q-space />
         <q-input
           dense
+          outlined
           class="q-mr-sm"
           debounce="300"
           v-model="filter"

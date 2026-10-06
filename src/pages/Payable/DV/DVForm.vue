@@ -591,10 +591,9 @@ onMounted(() => {
         />
 
         <q-checkbox
-          v-model="formData.is_fundtransfer"
-          disabled
           :true-value="1"
           :false-value="0"
+          v-model="formData.is_fundtransfer"
           label="FUND TRANSFER"
           color="primary"
           class="q-ml-lg"
