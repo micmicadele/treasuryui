@@ -32,7 +32,7 @@ const taxpayerInitialValue = {
   zipcode: "",
   Individual: "",
   purctype: "",
-  atc_code: "",
+  atc_codes: [],
   Remarks: "",
   vat: "",
   status: 0,
