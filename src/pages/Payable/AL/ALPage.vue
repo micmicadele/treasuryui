@@ -65,7 +65,7 @@ const handleView = (row) => {
   const reason = editDisabledReason(row);
   if (reason) return warning(reason);
   const selectedBranchCode = selectedEditBranch();
-  view_page({ ...row, brcode: selectedBranchCode || currentUser.brcode, selectedBranchCode });
+  view_page({ ...row, brcode: String(row.brcode ?? "").trim(), selectedBranchCode });
 };
 
 onMounted(async () => {

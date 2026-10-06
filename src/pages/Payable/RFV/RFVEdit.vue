@@ -34,7 +34,7 @@ const fetchDetails = async () => {
     const response = await reportStore.fetchRowData({
       rfvnum: rfvnumber,
       rfvdate: rfvdate,
-      brcode: selectedBranchCode ? brcode : current_user.brcode,
+      brcode: String(brcode ?? "").trim(),
       selectedBranchCode,
     });
 
