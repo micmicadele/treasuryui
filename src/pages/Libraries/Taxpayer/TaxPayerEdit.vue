@@ -65,7 +65,7 @@ const fetchTaxPayerDetails = async () => {
   pageLoading(true);
 
   try {
-    const response = taxPayerStore.fetchtaxPayer({ uid: param_id });
+    const response = await taxPayerStore.fetchtaxPayer({ uid: param_id });
 
     const { data } = response;
     Object.keys(data).forEach((taxpayer) => {

@@ -36,13 +36,13 @@ const changeStatus = async (params) => {
   pageLoading(true);
 
   try {
-    const response = taxPayerStore.changeStatus({
+    const response = await taxPayerStore.changeStatus({
       uid: params.uid,
       UserID: currentUser?.EmpId,
     });
 
     success(response?.data?.message || "Status has been updated");
-    getAllTaxPayers();
+    await getAllTaxPayers();
   } catch (error) {
     danger(error?.response?.data?.message || "Something went wrong!");
   }
@@ -63,7 +63,7 @@ const confirmAction = (type, params) => {
       color: "green",
     },
   }).onOk(() => {
-    switch (action) {
+    switch (type) {
       case "change-status":
         changeStatus(params);
         break;
@@ -85,11 +85,11 @@ onMounted(async () => {
 
     <q-table
       :dense="$q.screen.lt.md"
-      :rows="rows"
+      :rows="utils.rows"
       :columns="columns"
       row-key="uid"
-      :filter="util.filter"
-      :loading="util.loading"
+      :filter="utils.filter"
+      :loading="utils.loading"
       :rows-per-page-options="[20, 30, 40]"
       no-data-label="No Records Available."
     >
@@ -109,7 +109,7 @@ onMounted(async () => {
           outlined
           dense
           debounce="300"
-          v-model="util.filter"
+          v-model="utils.filter"
           placeholder="Search"
         >
           <template v-slot:append>
