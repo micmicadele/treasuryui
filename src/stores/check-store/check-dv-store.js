@@ -189,6 +189,14 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
     return data;
   };
 
+  const extractChecks = async (formdata) => {
+    const response = await api.post(`${baseUrl}/extract`, {
+      ...formdata,
+      UserID: user?.EmpId,
+    });
+    return response;
+  };
+
   return {
     checkForm,
     getDashboard,
@@ -206,5 +214,6 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
     releaseCheck,
     saveTransmit,
     saveCheckPrep,
+    extractChecks,
   };
 });

@@ -167,7 +167,7 @@ const handleAdd = async () => {
     />
 
     <BaseButton
-      design="col-xs-12 col-md-1 q-mb-md"
+      design="col-xs-12 col-md-1 q-my-md"
       :flat="false"
       icon="add"
       label="Add"
