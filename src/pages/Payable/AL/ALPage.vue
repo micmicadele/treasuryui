@@ -49,20 +49,29 @@ const handleCancel = async (row) => {
   pageLoading(loading.value);
 };
 
-const handleView = (row) => {
-  if (row.status == 2)
-    return warning("Unable to edit the AL. It has already been cancelled.");
-  if (row.status == 1)
-    return warning("Unable to edit the AL. It has already been posted.");
+const selectedEditBranch = () => {
+  const code = String(filter.brcode ?? "").trim();
+  return code && code !== "1234" && code !== "undefined" ? code : undefined;
+};
 
-  view_page(row);
+const editDisabledReason = (row) => {
+  if (row.status == 2) return "Cannot edit cancelled AL.";
+  if (row.status == 1 && String(currentUser?.brcode ?? "").trim() !== "001")
+    return "Editing disabled — already posted";
+  return "";
+};
+
+const handleView = (row) => {
+  const reason = editDisabledReason(row);
+  if (reason) return warning(reason);
+  const selectedBranchCode = selectedEditBranch();
+  view_page({ ...row, brcode: selectedBranchCode || currentUser.brcode, selectedBranchCode });
 };
 
 onMounted(async () => {
   loading.value = true;
   pageLoading(loading.value);
-  branch.value.push({ value: "1234", label: "All Branches" });
-  filter.brcode = params.brcode ?? "1234";
+  filter.brcode = params.brcode && params.brcode !== "1234" ? params.brcode : null;
   filter.datefrom = moment().format("YYYY-MM-DD");
   filter.dateto = moment().format("YYYY-MM-DD");
   rows.value = await getDashboard(filter);
@@ -96,12 +105,16 @@ watchEffect(async () => {
         </BaseTableFilter>
       </template>
       <template #action="{ row }">
-        <BaseButton
+        <q-btn
           color="black"
           icon="edit"
-          tooltip="Edit"
+          dense
+          flat
+          :disable="!!editDisabledReason(row)"
           @click="handleView(row)"
-        />
+        >
+          <q-tooltip>{{ editDisabledReason(row) || "Edit AL" }}</q-tooltip>
+        </q-btn>
         <BaseButton
           color="black"
           icon="print"

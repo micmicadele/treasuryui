@@ -3,12 +3,14 @@ import ALForm from "./ALForm.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import { useInitialData } from "./composable/useInitialData";
 import { redirect } from "./constants/route-names";
-import { onMounted } from "vue";
+import { onMounted, ref } from "vue";
 import { useNotify } from "src/hooks/useNotify.js";
 import { useALStore } from "src/stores/Payables/al-store.js";
 
 const { formdata, taxes } = useInitialData();
-const { params, dashboard_page } = redirect();
+const { params, query, dashboard_page } = redirect();
+const loadError = ref("");
+const loaded = ref(false);
 const { pageLoading, showNotify } = useNotify();
 const { getALData, saveForm, printAL } = useALStore();
 
@@ -25,7 +27,8 @@ const handleSave = async () => {
     showNotify("positive", message);
     return dashboard_page(formdata.brcode);
   } catch (e) {
-    showNotify("negative", e);
+    showNotify("negative", e.response?.data?.message || "Unable to update AL.");
+  } finally {
     pageLoading(false);
   }
 };
@@ -34,14 +37,23 @@ onMounted(async () => {
   pageLoading(true);
   Object.assign(formdata, params);
 
-  const data = await getALData(formdata);
-  Object.assign(formdata, data);
-  pageLoading(false);
+  formdata.selectedBranchCode = query.selectedBranchCode;
+  try {
+    const data = await getALData(formdata);
+    Object.assign(formdata, data);
+    loaded.value = true;
+  } catch (e) {
+    loadError.value = e.response?.data?.message || "Unable to load AL for editing.";
+    showNotify("negative", loadError.value);
+  } finally {
+    pageLoading(false);
+  }
 });
 </script>
 
 <template>
   <PageContainer :redirectPage="() => dashboard_page(formdata.brcode)">
-    <ALForm :formdata="formdata" @save="handleSave" :taxes="taxes" />
+    <q-banner v-if="loadError" class="bg-red-1 text-negative">{{ loadError }}</q-banner>
+    <ALForm v-if="loaded" :formdata="formdata" @save="handleSave" :taxes="taxes" />
   </PageContainer>
 </template>

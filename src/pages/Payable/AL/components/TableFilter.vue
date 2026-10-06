@@ -1,19 +1,29 @@
 <script setup>
-import { ref, toRefs } from "vue";
+import { ref, toRefs, watch } from "vue";
 import DateRange from "src/components/QForms/DateRange.vue";
 
 const props = defineProps({ branch: Array, filter: Object });
 const { branch, filter } = toRefs(props);
 
-const origOption = [...branch.value];
-const branches = ref([...branch.value]);
+const search = ref("");
+const branches = ref([]);
+
+// DV searches both the branch name and code; AL stores them as label/value.
+const filterBranches = () => {
+  const needle = search.value.toLocaleLowerCase();
+  branches.value = (branch.value ?? []).filter(
+    (v) =>
+      String(v.label ?? "").toLocaleLowerCase().indexOf(needle) > -1 ||
+      String(v.value ?? "").toLocaleLowerCase().indexOf(needle) > -1
+  );
+};
+
+watch(branch, filterBranches, { immediate: true, deep: true });
 
 const filterFn = (val, update) => {
   update(() => {
-    const needle = val.toLocaleLowerCase();
-    branches.value = origOption.filter(
-      (v) => v.label.toLocaleLowerCase().indexOf(needle) > -1
-    );
+    search.value = val ?? "";
+    filterBranches();
   });
 };
 </script>
