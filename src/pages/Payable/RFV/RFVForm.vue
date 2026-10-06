@@ -401,6 +401,7 @@ const getCheckNumber = async (BankName, brcode) => {
       rfvnum: details.value.rfvnum,
       rfvdate: details.value.rfvdate,
       brcode: details.value.brcode,
+      selectedBranchCode: details.value.selectedBranchCode,
     });
     ///Use the current Check Number for same bank
     if (response.bankname === details.value.bankname) {

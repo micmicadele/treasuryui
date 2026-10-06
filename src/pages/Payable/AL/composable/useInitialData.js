@@ -24,7 +24,7 @@ export const useInitialData = () => {
   });
   const filter = reactive({
     empid: user.EmpId,
-    brcode: "1234",
+    brcode: null,
     datefrom: "",
     dateto: "",
   });

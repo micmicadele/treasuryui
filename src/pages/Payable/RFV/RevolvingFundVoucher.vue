@@ -17,6 +17,7 @@ import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 
 const $q = useQuasar();
 const authStore = useAuthStore();
+const canEditPosted = String(authStore.getSessionStorage()?.brcode ?? "").trim() === "001";
 const brCode = ref(null);
 const rfvNumber = ref("");
 const alNumber = ref("");
@@ -199,7 +200,7 @@ const confirmAction = async (action, row) => {
     switch (action) {
       case "edit":
         loadingForm.value = true; // start loading
-        routeTo.edit_page(row);
+        routeTo.edit_page({ ...row, selectedBranchCode: brCode.value || undefined });
 
         loadingForm.value = false;
         break;
@@ -477,11 +478,11 @@ onMounted(async () => {
             icon="edit"
             dense
             flat
-            :disable="props.row.posted == 1"
+            :disable="props.row.posted == 1 && !canEditPosted"
             @click="confirmAction('edit', props.row)"
           >
             <q-tooltip
-              v-if="props.row.posted == 0"
+              v-if="props.row.posted == 0 || canEditPosted"
               content-class="bg-grey-9 text-white"
               :offset="[5, 5]"
             >
