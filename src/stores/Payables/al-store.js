@@ -57,7 +57,7 @@ export const useALStore = defineStore("alStore", () => {
   const getALData = async (formdata) => {
     const { rfvnum, brcode, jvnum } = formdata;
     const { data } = await api.get(`al/get-data/${rfvnum}/${brcode}/${jvnum}`, {
-      params: { selectedBranchCode: formdata.selectedBranchCode, editorEmpId: useAuthStore().getSessionStorage()?.EmpId },
+      params: { selectedBranchCode: formdata.selectedBranchCode, editorEmpId: String(useAuthStore().getSessionStorage()?.EmpId ?? "").trim() || undefined },
     });
     return data;
   };
@@ -89,7 +89,7 @@ export const useALStore = defineStore("alStore", () => {
   };
 
   const saveForm = async (formdata) => {
-    const { data } = await api.post(`al/save`, { ...formdata, editorEmpId: useAuthStore().getSessionStorage()?.EmpId });
+    const { data } = await api.post(`al/save`, { ...formdata, editorEmpId: String(useAuthStore().getSessionStorage()?.EmpId ?? "").trim() || undefined });
     return data;
   };
 
