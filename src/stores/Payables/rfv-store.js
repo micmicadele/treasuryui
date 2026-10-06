@@ -191,8 +191,9 @@ export const useReportStore = defineStore(storeName, () => {
   };
 
   const fetchRowData = async (formData) => {
+    const user = useAuthStore().getSessionStorage();
     try {
-      const response = await api.post(`/treasury/fetchRowData`, { ...formData, editorEmpId: String(useAuthStore().getSessionStorage()?.EmpId ?? "").trim() || undefined });
+      const response = await api.post(`/treasury/fetchRowData`, { ...formData, editorEmpId: String(user?.EmpId ?? "").trim() || undefined });
       return response.data;
     } catch (error) {
       console.log(error);
@@ -200,7 +201,8 @@ export const useReportStore = defineStore(storeName, () => {
     }
   };
   const updateRFV = async (formData) => {
-    const response = await api.post(`/treasury/updateRFV`, { ...formData, editorEmpId: String(useAuthStore().getSessionStorage()?.EmpId ?? "").trim() || undefined });
+    const user = useAuthStore().getSessionStorage();
+    const response = await api.post(`/treasury/updateRFV`, { ...formData, editorEmpId: String(user?.EmpId ?? "").trim() || undefined });
     return response;
   };
 
