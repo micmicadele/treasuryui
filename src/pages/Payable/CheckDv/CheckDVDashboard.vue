@@ -14,15 +14,22 @@ import { dashboard_column } from "./constants/columns";
 import { redirect } from "./constants/route-names";
 import { useInitialData } from "./composables/useInitilData";
 import TableHeader from "./components/TableHeader.vue";
+import * as XLSX from "xlsx";
 import TransmitDialog from "./components/TransmitDialog.vue";
+import { useQuasar } from "quasar";
 import moment from "moment/moment";
+import ExtractChecksDialog from "./components/ExtractChecksDialog.vue";
 
 const { branch, dialog, rows, select, year, tablerow, checklist } =
   useInitialData();
+const now = moment();
+
+const $q = useQuasar();
 const releaseDialog = reactive({ show: false });
 const releaseData = ref([]);
 
-const { getDashboard, getTransmital, getForRelease } = useCheckDVStore();
+const { getDashboard, getTransmital, getForRelease, extractChecks } =
+  useCheckDVStore();
 const { getBranches } = useLibraryStore();
 const { pageLoading } = useNotify();
 const { add_page } = redirect();
@@ -33,6 +40,7 @@ const handleGetTransit = async () => (checklist.value = await getTransmital());
 const handleCloseModal = (type) => {
   if (type == "release") releaseDialog.show = false;
   else if (type == "checkprint") dialog.show = false;
+  else if (type == "extract") extractChecksDialog.show = false;
 };
 
 const handleForRelease = async () => {
@@ -66,6 +74,66 @@ watchEffect(async () => {
     );
     pageLoading(false);
   }
+});
+
+const extractCheckDetails = async () => {
+  pageLoading(true);
+  try {
+    let formData = {
+      ...extractChecksDialog.data,
+    };
+
+    const response = await extractChecks(formData);
+
+    const { data } = response;
+
+    // Make sure we actually have data
+    if (!Array.isArray(data) || data.length === 0) {
+      $q.notify({
+        type: "negative",
+        message: `${"No data to export"}`,
+      });
+      pageLoading(false);
+
+      return;
+    }
+
+    // Create workbook
+    const wb = XLSX.utils.book_new();
+
+    // Convert array of objects to worksheet
+    const ws = XLSX.utils.json_to_sheet(data);
+
+    // Add worksheet to workbook
+    XLSX.utils.book_append_sheet(wb, ws, "Checks");
+
+    // Generate Excel file
+    XLSX.writeFile(
+      wb,
+      `extracted-checks-${formData?.start_period}-${formData?.end_period}-${formData.type}.xlsx`
+    );
+
+    extractChecksDialog.show = false;
+  } catch (error) {
+    $q.notify({
+      type: "negative",
+      message: `${
+        error?.response?.data?.message || error || "Something went wrong!"
+      }`,
+    });
+  }
+  pageLoading(false);
+};
+
+const extractChecksDialog = reactive({
+  show: false,
+  action: extractCheckDetails,
+  data: {
+    start_period: now.clone().startOf("month").format("YYYY-MM-DD"),
+    end_period: now.clone().endOf("month").format("YYYY-MM-DD"),
+    checkstatus: "",
+    type: "",
+  },
 });
 </script>
 
@@ -125,6 +193,21 @@ watchEffect(async () => {
             @click="handleForRelease"
           />
         </q-btn-group>
+
+        <BaseButton
+          push
+          :flat="false"
+          :dense="false"
+          color="primary"
+          text-color="white"
+          label="Extract Checks"
+          icon="download"
+          @click="
+            () => {
+              extractChecksDialog.show = !extractChecksDialog.show;
+            }
+          "
+        />
       </template>
       <template #filter>
         <BaseTableFilter>
@@ -150,4 +233,9 @@ watchEffect(async () => {
   />
 
   <CheckPrinting @close="handleCloseModal" :dialog="dialog" />
+
+  <ExtractChecksDialog
+    @close="handleCloseModal"
+    :dialog="extractChecksDialog"
+  />
 </template>

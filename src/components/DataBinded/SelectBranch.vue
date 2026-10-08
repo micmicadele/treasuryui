@@ -38,11 +38,11 @@ onMounted(async () => {
   userBranchAccess.value = branchAccess;
 
   const accessibleBranchCodes = new Set(
-    userBranchAccess.value.map(({ value }) => String(value).trim()),
+    userBranchAccess.value.map(({ value }) => String(value).trim())
   );
 
   branches.value = branchList.filter(({ BrCode }) =>
-    accessibleBranchCodes.has(String(BrCode).trim()),
+    accessibleBranchCodes.has(String(BrCode).trim())
   );
 
   fetching.value = false;
