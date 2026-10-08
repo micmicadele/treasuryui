@@ -168,9 +168,8 @@ const handleSaveOtherDetails = (entries) => {
 
   if (rows.value.length) {
     $q.dialog({
-      title: "Replace Entries",
-      message:
-        "Existing entries will be replaced by this detail entries. Continue?",
+      title: "Confirm Detail Entries",
+      message: "Do you want to proceed with this action?",
       cancel: true,
       persistent: true,
     }).onOk(() => {
