@@ -497,3 +497,31 @@ export const referenceCERT_columns = [
     sortable: false,
   },
 ];
+
+export const attachment_columns = [
+  {
+    name: "name",
+    required: true,
+    label: "Document Type",
+    align: "left",
+    field: "name",
+    sortable: true,
+  },
+
+  {
+    name: "file",
+    required: true,
+    label: "File",
+    align: "left",
+    field: "file",
+    sortable: false,
+  },
+  {
+    name: "action",
+    required: true,
+    label: "Action",
+    align: "center",
+    field: "action",
+    sortable: false,
+  },
+];
