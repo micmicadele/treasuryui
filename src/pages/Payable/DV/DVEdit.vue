@@ -71,8 +71,10 @@ const details = reactive({
   project_code: "",
   // fund transfer
   is_fundtransfer: 0,
-  fundtransferto: "",
-  fundtransferacct: "",
+  fundtrans_dvnum: "",
+  fundtrans_brcode: "",
+  fundtrans_account_from: "",
+  fundtrans_account_to: "",
 });
 
 const prepareForm = async () => {

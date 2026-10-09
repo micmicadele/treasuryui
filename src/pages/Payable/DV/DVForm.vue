@@ -11,6 +11,7 @@ import AccountDetailsPopup from "./components/AccountDetailsPopup.vue";
 import { useDVStore } from "src/stores/Payables/DV/dv-store";
 import { useNotify } from "src/hooks/useNotify";
 import DocumentsPopup from "./components/DocumentsPopup.vue";
+import FundTransfer from "./components/FundTransfer.vue";
 
 const props = defineProps({
   details: Object,
@@ -568,6 +569,20 @@ const loadDetails = async () => {
   return;
 };
 
+watch(
+  [
+    () => formData.value.fundtrans_account_from,
+    () => formData.value.fundtrans_account_to,
+  ],
+  ([source, dest]) => {
+    if (source && dest) {
+      formData.value.particulars = `FUND TRANSFER FROM ${source} to ${dest}`;
+    }
+    return;
+  },
+  { immediate: true }
+);
+
 //if
 onMounted(() => {
   fetch();
@@ -591,6 +606,7 @@ onMounted(() => {
         />
 
         <q-checkbox
+          disable
           :true-value="1"
           :false-value="0"
           v-model="formData.is_fundtransfer"
@@ -602,8 +618,9 @@ onMounted(() => {
       </div>
     </div>
 
-    <div v-if="formData.is_fundtransfer" class="row"></div>
-
+    <!-- ft -->
+    <FundTransfer :form-data="formData" />
+    <!-- end -->
     <div class="row">
       <q-select
         outlined
@@ -644,57 +661,6 @@ onMounted(() => {
     </div>
 
     <div class="row">
-      <!-- <q-select
-        outlined
-        :disable="dialog.show == true"
-        clearable
-        fill-input
-        hide-selected
-        class="col-xs-12 col-md-4 q-pa-md"
-        v-model="formData.payee"
-        use-input
-        @filter="
-          (val, update, abort) =>
-            filterFn(val, update, abort, 'taxpayers', 'RegName', 'TIN')
-        "
-        :options="options.taxpayers['main']"
-        option-label="RegName"
-        option-value="TIN"
-        emit-value
-        map-options
-        label="Pay To"
-        :null-value="null"
-      >
-        <template v-slot:append>
-          <q-btn
-            flat
-            dense
-            :icon="
-              dialog.show == true || dialog.data.payees?.length > 0
-                ? 'check_box'
-                : 'check_box_outline_blank'
-            "
-            size="16px"
-            @click="
-              () => {
-                dialog.show = true;
-                dialog.type = 'payee';
-                dialog.action = null;
-              }
-            "
-            color="blue"
-          >
-            VARIOUS
-            <q-tooltip
-              anchor="top middle"
-              self="bottom middle"
-              class="bg-white text-black text-caption shadow-2"
-            >
-              Encode various payees
-            </q-tooltip>
-          </q-btn>
-        </template>
-      </q-select> -->
       <q-input
         outlined
         :disable="dialog.show == true"
