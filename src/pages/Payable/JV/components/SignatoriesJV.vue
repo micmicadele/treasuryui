@@ -46,7 +46,7 @@ const getEmployeePosition = (employee) => {
   );
 };
 
-const setPosition = (value, positionKey) => {
+const setPosition = (value, positionKey, clearUnmatched = false) => {
   if (!value) {
     formdata.value[positionKey] = "";
     return;
@@ -57,6 +57,7 @@ const setPosition = (value, positionKey) => {
   );
 
   if (!selected) {
+    if (clearUnmatched) formdata.value[positionKey] = "";
     return;
   }
 
@@ -209,100 +210,64 @@ watch(
 </script>
 
 <template>
-  <CardContainer>
-    <div class="row">
-      <q-select
-        outlined
-        readonly
-        class="col-xs-12 col-md-4 q-px-sm q-py-md"
-        v-model="formdata.preparedby"
-        label="Prepared By"
-        :hint="formdata.preparedpos"
-      />
+  <CardContainer title="Signatories">
+    <div class="row q-col-gutter-md">
+      <div class="col-12 col-md-4">
+        <q-input
+          outlined
+          dense
+          readonly
+          v-model="formdata.preparedby"
+          label="Prepared By"
+          hide-bottom-space
+        />
+      </div>
 
-      <!-- <q-select
-        outlined
-        use-input
-        fill-input
-        hide-selected
-        input-debounce="0"
-        class="col-xs-12 col-md-4 q-px-sm q-py-md"
-        v-model="formdata.preparedby"
-        :options="filterPrepared"
-        option-label="wname"
-        option-value="wname"
-        emit-value
-        map-options
-        label="Prepared By"
-        :hint="formdata.preparedpos"
-        @update:model-value="(val) => setPosition(val, 'preparedpos')"
-        @filter="(val, update) => filterFn(val, update, 'prepared')"
-      /> -->
+      <div class="col-12 col-md-4">
+        <q-select
+          outlined
+          dense
+          use-input
+          fill-input
+          hide-selected
+          clearable
+          input-debounce="0"
+          new-value-mode="add-unique"
+          v-model="formdata.checkedby"
+          :options="filterChecked"
+          option-label="wname"
+          option-value="wname"
+          emit-value
+          map-options
+          label="Checked By"
+          hide-bottom-space
+          @update:model-value="(val) => setPosition(val, 'checkedpos', true)"
+          @filter="(val, update) => filterFn(val, update, 'checked')"
+        />
+      </div>
 
-      <q-select
-        outlined
-        use-input
-        fill-input
-        hide-selected
-        input-debounce="0"
-        class="col-xs-12 col-md-4 q-px-sm q-py-md"
-        v-model="formdata.checkedby"
-        :options="filterChecked"
-        option-label="wname"
-        option-value="wname"
-        emit-value
-        map-options
-        label="Checked By"
-        :hint="formdata.checkedpos"
-        @update:model-value="(val) => setPosition(val, 'checkedpos')"
-        @filter="(val, update) => filterFn(val, update, 'checked')"
-      />
-
-      <q-select
-        outlined
-        use-input
-        fill-input
-        hide-selected
-        input-debounce="0"
-        class="col-xs-12 col-md-4 q-px-sm q-py-md"
-        v-model="formdata.approvedby"
-        :options="filterApproved"
-        option-label="wname"
-        option-value="wname"
-        emit-value
-        map-options
-        label="Approved By"
-        :hint="formdata.approvedpos"
-        @update:model-value="(val) => setPosition(val, 'approvedpos')"
-        @filter="(val, update) => filterFn(val, update, 'approved')"
-      />
+      <div class="col-12 col-md-4">
+        <q-select
+          outlined
+          dense
+          use-input
+          fill-input
+          hide-selected
+          clearable
+          input-debounce="0"
+          new-value-mode="add-unique"
+          v-model="formdata.approvedby"
+          :options="filterApproved"
+          option-label="wname"
+          option-value="wname"
+          emit-value
+          map-options
+          label="Approved By"
+          hide-bottom-space
+          @update:model-value="(val) => setPosition(val, 'approvedpos', true)"
+          @filter="(val, update) => filterFn(val, update, 'approved')"
+        />
+      </div>
     </div>
   </CardContainer>
-  <!-- <div class="row">
-    <SignatoryFilter
-      design="col-xs-12 col-md-4 q-px-sm q-py-md"
-      :optionProps="optionPreparedBy"
-      icon=""
-      :required="false"
-      clearable
-      :hint="formdata.preparedpos"
-    />
-    <SignatoryFilter
-      design="col-xs-12 col-md-4 q-px-sm q-py-md"
-      :optionProps="optionCheckedBy"
-      icon=""
-      :required="false"
-      clearable
-      :hint="formdata.checkedpos"
-    />
-
-    <SignatoryFilter
-      design="col-xs-12 col-md-4 q-px-sm q-py-md"
-      :optionProps="optionApprovedBy"
-      icon=""
-      :required="false"
-      clearable
-      :hint="formdata.approvedpos"
-    />
-  </div> -->
 </template>
