@@ -92,6 +92,9 @@ export const useDVStore = defineStore(storeName, () => {
       case "util-fetch-consolidated":
         route = "utilities/fetch-consolidation-details";
         break;
+      case "checking-accounts":
+        route = "utilities/fetch-checking-accounts";
+        break;
     }
 
     const response = await api.post(`${baseURL}/${route}`, formData);
@@ -132,6 +135,9 @@ export const useDVStore = defineStore(storeName, () => {
         break;
       case "fetch-reference-details":
         route = "utilities/fetch-reference-details";
+        break;
+      case "save-attached-documents":
+        route = "utilities/save-attached-documents";
         break;
     }
 

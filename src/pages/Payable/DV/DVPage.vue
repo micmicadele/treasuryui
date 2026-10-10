@@ -15,6 +15,7 @@ import LoadingComponent from "src/components/LoadingComponent.vue";
 import CFPPopup from "./components/CFPPopup.vue";
 import ProFormaPopup from "./components/ProFormaPopup.vue";
 import SelectDialog from "./components/SelectDialog.vue";
+import AttachedDocument from "./components/AttachedDocument.vue";
 import { useRouter } from "vue-router";
 
 const routeTo = redirect();
@@ -44,6 +45,11 @@ const dialog = reactive({
   type: "",
   action: "",
   modelData: { brcode: "" },
+});
+
+const attachmentDialog = reactive({
+  show: false,
+  data: [],
 });
 
 const data = reactive({
@@ -181,6 +187,9 @@ const confirmAction = (action, rowValue) => {
   let title = "this Disbursement Voucher";
 
   switch (action) {
+    case "view":
+      title = `view and upload attachments to this DV?`;
+      break;
     default:
       title = `${action} this Disbursement Voucher`;
       break;
@@ -206,6 +215,9 @@ const confirmAction = (action, rowValue) => {
         break;
       case "print":
         print();
+        break;
+      case "view":
+        attachmentDialog.show = true;
         break;
     }
   });
@@ -404,6 +416,7 @@ onMounted(() => {
               }}
             </q-tooltip>
           </q-btn>
+
           <q-btn
             :disable="props.row.cancelled == 1"
             color="black"
@@ -418,6 +431,18 @@ onMounted(() => {
                   ? "DV Cancelled"
                   : "Edit Disbursement Voucher"
               }}
+            </q-tooltip>
+          </q-btn>
+          <q-btn
+            disable
+            color="black"
+            icon="upload_file"
+            dense
+            flat
+            @click="confirmAction('view', { ...props.row, type: 'docu' })"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Attached Documents
             </q-tooltip>
           </q-btn>
           <q-btn
@@ -453,6 +478,8 @@ onMounted(() => {
     />
     <CFPPopup :dialog="dialog" v-if="dialog.type == 'cfp'" />
     <ProFormaPopup :dialog="dialog" v-if="dialog.type == 'proforma'" />
+
+    <AttachedDocument :dialog="attachmentDialog" />
 
     <LoadingComponent :isSubmitting="utility.loading" />
   </PageWrapper>
