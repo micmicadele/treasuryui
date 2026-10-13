@@ -3,7 +3,7 @@ import { computed, ref, watch } from "vue";
 import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
-import { buildTransferExpenseDetails } from "../helpers/transfer-expense";
+import { buildTransferExpensePreview } from "../helpers/transfer-expense";
 import {
   jvEntryTotals,
   money,
@@ -130,7 +130,10 @@ const extractTransferExpense = async () => {
       throw new Error("Detailed Transfer Expense preview is unavailable. Update the backend and extract again.");
     }
     extractedRows.value = mapPreviewRows(extracted.preview_details);
-    previewRows.value = mapPreviewRows(buildTransferExpenseDetails(extractedRows.value));
+    previewRows.value = mapPreviewRows(buildTransferExpensePreview({
+      expenses: extractedRows.value,
+      branch: selectedBrcode.value,
+    }));
     previewTotals.value = jvEntryTotals(previewRows.value);
     showPreview.value = true;
 
