@@ -218,7 +218,7 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
     }
   }
 
-  // Summarize the same net-per-account rows displayed in the preview.
+  // Summarize the same detailed debit/credit rows displayed in the preview.
   // Retain separate debit/credit sides when different expense accounts offset,
   // so grouping does not change the totals after Apply JV.
   const preview = buildTransferExpensePreview({ expenses, branch });
@@ -252,15 +252,7 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
 // counterpart. Do not add the grouped expense controls again: the details
 // already represent those credits/debits.
 export const buildTransferExpensePreview = ({ expenses, branch }) => {
-  const details = buildTransferExpenseDetails(expenses).map((row) => {
-    const netCents = Math.round(Number(row.credit || 0) * 100)
-      - Math.round(Number(row.debit || 0) * 100);
-    return {
-      ...row,
-      debit: netCents < 0 ? -netCents / 100 : 0,
-      credit: netCents > 0 ? netCents / 100 : 0,
-    };
-  });
+  const details = buildTransferExpenseDetails(expenses);
   const transferCents = details.reduce(
     (sum, row) => sum + Math.round(Number(row.credit || 0) * 100)
       - Math.round(Number(row.debit || 0) * 100),
