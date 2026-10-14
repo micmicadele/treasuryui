@@ -61,17 +61,17 @@ const confirmReservedSeries = () =>
       .onDismiss(() => resolve(false));
   });
 
-// JV number format: YYYY-MM-SERIES
+// JV number format: YYYY-MM followed by a two- to four-digit series.
 const validateJvNumber = async (jvNo) => {
-  const arrjvno = String(jvNo || "").split("-");
+  const value = String(jvNo || "");
 
-  if (arrjvno.length !== 3) {
+  if (!/^\d{4}-\d{2}-\d{2,4}$/.test(value)) {
     return failJvNumber(
-      "JV No. is required and must be in the format YYYY-MM-SERIES!"
+      "Enter a JV No. with a four-digit year, two-digit month, and two- to four-digit series."
     );
   }
 
-  const [year, month, series] = arrjvno;
+  const [year, month, series] = value.split("-");
   const yearNumber = parseInt(year, 10);
   const monthNumber = parseInt(month, 10);
   const seriesNumber = parseInt(series, 10);
@@ -222,6 +222,8 @@ watch(
             class="col-12"
             label="JV No."
             v-model="dialog.jvNo"
+            mask="####-##-####"
+            inputmode="numeric"
             required
           >
             <template v-slot:prepend>

@@ -28,18 +28,14 @@ const loading = ref(false);
 const { params } = useRoute();
 const tableFilter = ref("");
 
-const { success, danger, pageLoading, truncateData, copyText } = useNotify();
+const { success, danger, pageLoading } = useNotify();
 const { jv_edit_page, jv_add_page } = redirect();
 const { printJvForms } = useJvPrintRunner({ danger });
 
 const authStore = useAuthStore();
 const currentUser = authStore.getSessionStorage();
 const jvStore = useJVStore();
-const {
-  fetchAlljvData,
-  postJV,
-  createApprovalRequest,
-} = jvStore;
+const { fetchAlljvData, postJV, createApprovalRequest } = jvStore;
 const { fetchLibrary } = useLibrariesStore();
 
 const filter = reactive({
@@ -124,11 +120,9 @@ const getJvPostingStatusColor = (row) => {
   return "grey";
 };
 
-const canPostJv = (row) =>
-  isPendingJv(row);
+const canPostJv = (row) => isPendingJv(row);
 const canEditJv = (row) =>
-  isStatusZero(row.posted) &&
-  isStatusZero(row.cancelled);
+  isStatusZero(row.posted) && isStatusZero(row.cancelled);
 
 const resolveSelectedBranchCode = (value) => {
   const normalized = normalizeBrcode(value);
@@ -160,7 +154,9 @@ const getDetails = async () => {
     branchOptions.value = branches.filter(
       (branch, index, self) =>
         self.findIndex(
-          (item) => normalizeBrcode(item.branch_code) === normalizeBrcode(branch.branch_code)
+          (item) =>
+            normalizeBrcode(item.branch_code) ===
+            normalizeBrcode(branch.branch_code)
         ) === index
     );
   } catch (error) {
@@ -424,7 +420,14 @@ watch(
 
 <template>
   <PageContainer>
-    <BaseTable :columns="jv_dashboardcolumns" :rows="jvRows" :loading="loading">
+    <BaseTable
+      class="jv-dashboard-table"
+      :columns="jv_dashboardcolumns"
+      :rows="jvRows"
+      :loading="loading"
+      flat
+      bordered
+    >
       <template v-slot:top>
         <q-btn push label="New" icon="add" color="primary" @click="handleNewJv">
           <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
@@ -511,79 +514,63 @@ watch(
         </q-chip>
       </template>
 
-      <template v-slot:body-cell-particulars="props">
-        <q-td :props="props">
-          <q-btn
-            v-if="props.row.particulars"
-            dense
-            round
-            flat
-            icon="content_copy"
-            @click="copyText(props.row.particulars)"
-          />
-
-          {{
-            props.row.particulars
-              ? truncateData(props.row.particulars, 24)
-              : "Not Indicated"
-          }}
-
-          <q-tooltip
-            v-if="props.row.particulars"
-            content-class="bg-grey-9 text-white"
-            :offset="[5, 5]"
-          >
-            {{ props.row.particulars }}
-          </q-tooltip>
-        </q-td>
+      <template #particulars="{ row }">
+        <div
+          class="jv-particulars"
+          :class="{ 'text-grey-6 text-italic': !row.particulars }"
+        >
+          {{ row.particulars || "Not Indicated" }}
+        </div>
       </template>
 
       <template #action="{ row }">
-        <BaseButton
-          color="black"
-          icon="edit"
-          tooltip="Edit"
-          :disable="!canEditJv(row)"
-          @click="handleEditJV(row)"
-        />
+        <div class="jv-row-actions">
+          <BaseButton
+            color="black"
+            icon="edit"
+            tooltip="Edit"
+            :disable="!canEditJv(row)"
+            @click="handleEditJV(row)"
+          />
 
-        <BaseButton
-          color="black"
-          icon="print"
-          tooltip="Print"
-          @click="openPrintDialog(row)"
-        />
+          <BaseButton
+            color="black"
+            icon="print"
+            tooltip="Print"
+            @click="openPrintDialog(row)"
+          />
 
-        <q-btn
-          dense
-          flat
-          color="black"
-          icon="send"
-          :disable="!isPendingJv(row)"
-          @click="openPostDialog(row)"
-        >
-          <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-            Post JV
-          </q-tooltip>
-        </q-btn>
+          <q-btn
+            dense
+            flat
+            color="black"
+            icon="send"
+            :disable="!isPendingJv(row)"
+            @click="openPostDialog(row)"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Post JV
+            </q-tooltip>
+          </q-btn>
 
-        <BaseButton
-          color="black"
-          icon="dynamic_feed"
-          tooltip="Unpost JV"
-          :disable="row.posted == 0"
-          @click="openApprovalRequestDialog(row, 'Unpost')"
-        />
+          <BaseButton
+            color="black"
+            icon="dynamic_feed"
+            tooltip="Unpost JV"
+            :disable="row.posted == 0"
+            @click="openApprovalRequestDialog(row, 'Unpost')"
+          />
 
-        <BaseButton
-          color="black"
-          icon="cancel"
-          tooltip="Delete JV"
-          :disable="row.posted == 1"
-          @click="openApprovalRequestDialog(row, 'Delete')"
-        />
+          <BaseButton
+            color="red"
+            icon="cancel"
+            tooltip="Delete JV"
+            :disable="row.posted == 1"
+            @click="openApprovalRequestDialog(row, 'Delete')"
+          />
 
-        <!-- Delete JV uses the cancellation flow for voiding JV transactions. -->
+          <!-- Delete JV uses the cancellation flow for voiding JV transactions. -->
+        </div>
       </template>
     </BaseTable>
   </PageContainer>
@@ -661,3 +648,5 @@ watch(
     @submit-jv="handleSubmitJV"
   />
 </template>
+
+<style scoped src="./styles/jv-dashboard.css"></style>

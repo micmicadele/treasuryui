@@ -218,9 +218,64 @@ export const buildTransferExpensePayload = ({ expenses, branch, jvNo }) => {
     }
   }
 
+  // Summarize the same net-per-account rows displayed in the preview.
+  // Retain separate debit/credit sides when different expense accounts offset,
+  // so grouping does not change the totals after Apply JV.
+  const preview = buildTransferExpensePreview({ expenses, branch });
+  entries.forEach((entry) => { entry.debit = 0; entry.credit = 0; });
+  preview.forEach((row) => {
+    let code = row.accountCode;
+    if (row.id !== 'transfer-preview-counterpart') {
+      if (isHoTransferBranch(branch)) {
+        if (code.startsWith('90')) code = `${code.substring(0, 3)} 100`;
+        else code = code.startsWith('1000') ? '1000 000' : '1100 000';
+      } else {
+        code = code.startsWith('90') ? '900 000'
+          : code.startsWith('1000') ? '1000 000' : '1100 000';
+      }
+    }
+    const entry = entries.find((item) => item.accountCode === code);
+    if (entry) {
+      entry.debit = moneyValue(Number(entry.debit) + Number(row.debit || 0));
+      entry.credit = moneyValue(Number(entry.credit) + Number(row.credit || 0));
+    }
+  });
+
   return {
     entries: entries.filter(hasTransferEntryAmount),
     shareArray,
     details,
   };
+};
+
+// Expand the transfer into its expense reversals plus the existing transfer
+// counterpart. Do not add the grouped expense controls again: the details
+// already represent those credits/debits.
+export const buildTransferExpensePreview = ({ expenses, branch }) => {
+  const details = buildTransferExpenseDetails(expenses).map((row) => {
+    const netCents = Math.round(Number(row.credit || 0) * 100)
+      - Math.round(Number(row.debit || 0) * 100);
+    return {
+      ...row,
+      debit: netCents < 0 ? -netCents / 100 : 0,
+      credit: netCents > 0 ? netCents / 100 : 0,
+    };
+  });
+  const transferCents = details.reduce(
+    (sum, row) => sum + Math.round(Number(row.credit || 0) * 100)
+      - Math.round(Number(row.debit || 0) * 100),
+    0
+  );
+  if (transferCents === 0) return details;
+
+  const counterpart = transferExpenseTemplateEntries(branch)[0];
+  return [
+    ...details,
+    {
+      ...counterpart,
+      id: 'transfer-preview-counterpart',
+      debit: transferCents > 0 ? transferCents / 100 : 0,
+      credit: transferCents < 0 ? -transferCents / 100 : 0,
+    },
+  ];
 };

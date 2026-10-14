@@ -81,10 +81,10 @@ const syncDefaults = () => {
 };
 
 const extractRrf = async () => {
-  if (!props.brcode || !form.rrfno || !form.dvno) {
+  if (!props.brcode || !form.rrfno) {
     notify.showNotify(
       "warning",
-      "Branch, RRF Number, and DV Number are required."
+      "Branch and RRF Number are required."
     );
     return;
   }
@@ -95,7 +95,7 @@ const extractRrf = async () => {
     extracted.value = await jvStore.extractRrf({
       brcode: props.brcode,
       rrfno: form.rrfno,
-      dvno: form.dvno,
+      ...(form.dvno ? { dvno: form.dvno } : {}),
     });
 
     notify.showNotify(
@@ -163,8 +163,7 @@ watch(isOpen, (opened) => {
                 outlined
                 dense
                 class="col"
-                label="DV Number"
-                :rules="[(val) => !!val || 'DV Number is required']"
+                label="DV Number (optional)"
               />
 
               <div class="col-auto">
