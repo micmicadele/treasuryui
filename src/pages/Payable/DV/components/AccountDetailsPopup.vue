@@ -467,6 +467,7 @@ const clearForm = () => {
               color="primary"
               label="Add"
               icon="add"
+              :disable="formData.debit > 0 && formData.credit > 0"
               @click="
                 confirmAction(
                   {
