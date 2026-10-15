@@ -148,6 +148,14 @@ const print = async () => {
   }
 
   try {
+    const response = await printReport(formData, "dv-detail");
+
+    printPopUp(`dv-detail-#${formData.dvnumber}|${formData.brcode}`, response);
+  } catch (error) {
+    danger(`${error?.response?.data?.message || "Failed to print DV"}`);
+  }
+
+  try {
     const res2 = await printReport(formData, "2307");
 
     printPopUp(`2307-#${formData.dvnumber}|${formData.brcode}`, res2);
