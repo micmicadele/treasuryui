@@ -207,10 +207,6 @@ watch(
     }
 
     if (acct.acctname.includes("INPUT")) {
-      if (formData.atc_code == "") {
-        return;
-      }
-
       var lef = formData.atc_code.substring(0, 1);
       if (lef.toUpperCase() == "W") {
         danger("You may have selected the wrong tax code!");
