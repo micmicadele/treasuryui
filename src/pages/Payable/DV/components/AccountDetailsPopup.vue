@@ -218,7 +218,7 @@ watch(
       }
     }
 
-    if (Number(formData.gross) > 0 && formData.atc_code != "") {
+    if (Number(formData.gross) > 0) {
       //compute tax
       autoComputeTax(formData.atc_code);
     }
