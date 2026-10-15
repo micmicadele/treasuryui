@@ -3,12 +3,16 @@ import { useNotificationChannel } from "src/composables/useNotificationChannel";
 import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { useNotificationStore } from "src/stores/notification-store/notification-store";
+import { useJVStore } from "src/stores/Payables/JV/jv-store";
 import { onMounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 const rows = ref([]);
 const router = useRouter();
 const notifStore = useNotificationStore();
+const jvStore = useJVStore();
+const loading = ref(false);
+const loadError = ref("");
 const { getSessionStorage } = useAuthStore();
 const { popUpNotification } = useNotify();
 const counter = ref(0);
@@ -38,11 +42,9 @@ watch(lastReceivedData, (newData) => {
 });
 
 onMounted(async () => {
-  rows.value = await getNotifications();
-  counter.value = rows.value.length;
-
   // Setup notification channel subscription with callback
   setupNotificationChannel(handleNotificationUpdate);
+  await refreshNotifications();
 });
 
 const countByType = (objList) => {
@@ -71,13 +73,53 @@ const countByType = (objList) => {
   return result;
 };
 
-const getNotifications = async () => {
-  const response = await notifStore.getNotifications(currentUser.EmpId);
-  console.log(response);
+const refreshNotifications = async () => {
+  if (loading.value) return;
+  loading.value = true;
+  loadError.value = "";
 
-  const data = countByType(response);
-  console.log(data);
-  return data;
+  try {
+    if (!currentUser?.EmpId) throw new Error("Missing current user");
+    const [notifications, requests] = await Promise.allSettled([
+      notifStore.getNotifications(),
+      jvStore.fetchApprovalRequests({
+        approver_id: currentUser.EmpId,
+        status: "pending",
+      }),
+    ]);
+
+    let updatedRows = rows.value;
+    if (notifications.status === "fulfilled") {
+      updatedRows = countByType(notifications.value);
+    } else {
+      loadError.value =
+        "Unable to refresh some notifications. Please try again.";
+    }
+
+    if (requests.status === "fulfilled") {
+      // Use pending requests as the source of truth, without duplicating type 2.
+      updatedRows = updatedRows.filter((row) => String(row.status) !== "2");
+      const pending = requests.value.filter(
+        (request) => request.status === "pending"
+      );
+      if (pending.length) {
+        updatedRows.push({
+          notification_label: "JV Unpost/Delete Requests",
+          count: pending.length,
+          status: "2",
+        });
+      }
+    } else {
+      loadError.value = "Unable to refresh JV requests. Please try again.";
+    }
+
+    rows.value = updatedRows;
+    counter.value = updatedRows.length;
+  } catch (error) {
+    loadError.value = "Unable to load notifications. Please try again.";
+  } finally {
+    loading.value = false;
+  }
 };
 
 const notifiUser = (users) => {
@@ -119,6 +161,10 @@ const handleNotif = (event) => {
 
   // Get notification details from event directly
   const notifType = event.notification_type;
+  if (String(notifType) === "2") {
+    void refreshNotifications();
+    return;
+  }
   const notifLabel = event.label;
   const operation = event.operation;
 
@@ -156,6 +202,10 @@ const handleNotif = (event) => {
 
 // subscribe("notifications", ".request", handleNotif);
 const handleRedirect = (type) => {
+  if (String(type) === "2") {
+    router.push({ name: "treasury-route-jv-approval-requests" });
+    return;
+  }
   console.log(type);
   router.push({
     name: "treasury-route-notification-dashboard",
@@ -177,7 +227,17 @@ const handleRedirect = (type) => {
       <q-badge v-if="counter > 0" color="red" floating rounded>{{
         counter
       }}</q-badge>
-      <q-menu transition-show="flip-right" transition-hide="flip-left">
+      <q-menu
+        transition-show="flip-right"
+        transition-hide="flip-left"
+        @before-show="refreshNotifications"
+      >
+        <div v-if="loading" class="q-pa-md" role="status">
+          Loading notifications...
+        </div>
+        <div v-if="loadError" class="q-pa-md text-negative" role="alert">
+          {{ loadError }}
+        </div>
         <q-list
           v-if="counter > 0"
           bordered
@@ -187,7 +247,8 @@ const handleRedirect = (type) => {
             clickable
             v-ripple
             v-for="data in rows"
-            :key="data.id"
+            :key="data.status"
+            v-close-popup
             @click="() => handleRedirect(data.status)"
           >
             <q-item-section side class="text-weight-bolder">
@@ -205,7 +266,7 @@ const handleRedirect = (type) => {
 
         <!-- if no notif -->
         <q-list
-          v-if="counter == 0"
+          v-if="counter == 0 && !loading && !loadError"
           bordered
           style="min-width: 300px; max-height: 500px"
         >
