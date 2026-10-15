@@ -248,6 +248,7 @@ const autoComputeTax = async (atc) => {
       rate = 0;
     }
 
+    formData.debit = "";
     formData.credit = "";
     formData.credit = (gross * (parseFloat(rate) / 100)).toFixed(2);
     return;
@@ -257,6 +258,7 @@ const autoComputeTax = async (atc) => {
     var gross = parseFloat(formData.gross);
     var percent = gross / 1.12;
 
+    formData.credit = "";
     formData.debit = "";
     formData.debit = (gross - percent).toFixed(2);
     return;
