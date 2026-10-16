@@ -271,6 +271,17 @@ export const payables = {
       component: () => import("pages/Payable/JV/JVApprovalRequests.vue"),
     },
     {
+      path: "revolving-fund-voucher/unposting-requests",
+      name: "treasury-route-rfv-unposting-requests",
+      meta: {
+        role: "treasury",
+        show: false,
+        NavCode: "002-02",
+        title: "RFV Unposting Requests",
+      },
+      component: () => import("pages/Payable/RFV/RfvUnpostingRequests.vue"),
+    },
+    {
       path: "sidr-monitoring",
       alias: "/sidr-monitoring",
       name: "treasury-route-sidr-monitoring-dashboard",

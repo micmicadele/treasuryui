@@ -187,5 +187,20 @@ export const libraries = {
       component: () =>
         import("src/pages/Libraries/Approvers/ApproversPage.vue"),
     },
+    {
+      path: "approver-profiles",
+      name: "treasury-route-approver-profiles",
+      meta: {
+        role: "treasury",
+        groupName: "Library",
+        show: true,
+        linkLabel: "Module Approvers",
+        icon: "library_books",
+        title: "Module Approvers",
+        NavCode: "001-06",
+      },
+      component: () =>
+        import("src/pages/Libraries/Approvers/ApproverProfiles.vue"),
+    },
   ],
 };
