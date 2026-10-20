@@ -152,7 +152,7 @@ const print = async () => {
 
     printPopUp(`dv-detail-#${formData.dvnumber}|${formData.brcode}`, res3);
   } catch (error) {
-    console.log(e);
+    console.log(error);
   }
 
   try {
