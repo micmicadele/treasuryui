@@ -39,11 +39,7 @@ const getDetails = async () => {
     utility.document_types = response ?? [];
   } catch (error) {
     console.error("Failed to fetch document types:", error);
-
-    $q.notify({
-      type: "negative",
-      message: "Failed to load document types.",
-    });
+    utility.document_types = [];
   } finally {
     utility.loading = false;
   }
