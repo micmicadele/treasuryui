@@ -1,10 +1,11 @@
 <script setup>
+import { api } from 'src/boot/axios';
 import { useNotificationChannel } from "src/composables/useNotificationChannel";
 import { useNotify } from "src/hooks/useNotify";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { useNotificationStore } from "src/stores/notification-store/notification-store";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
-import { onMounted, ref, watch } from "vue";
+import { onMounted, onUnmounted, ref, watch } from "vue";
 import { useRouter } from "vue-router";
 
 const rows = ref([]);
@@ -13,6 +14,14 @@ const notifStore = useNotificationStore();
 const jvStore = useJVStore();
 const loading = ref(false);
 const loadError = ref("");
+const hasLoaded = ref(false);
+const refreshIntervalMs = 60000;
+let lastRefreshAt = 0;
+let refreshTimer;
+const refreshIfStale = () => {
+  if (document.hidden || Date.now() - lastRefreshAt < refreshIntervalMs) return;
+  void refreshNotifications();
+};
 const { getSessionStorage } = useAuthStore();
 const { popUpNotification } = useNotify();
 const counter = ref(0);
@@ -44,7 +53,14 @@ watch(lastReceivedData, (newData) => {
 onMounted(async () => {
   // Setup notification channel subscription with callback
   setupNotificationChannel(handleNotificationUpdate);
+  refreshTimer = window.setInterval(refreshIfStale, refreshIntervalMs);
+  document.addEventListener('visibilitychange', refreshIfStale);
   await refreshNotifications();
+});
+
+onUnmounted(() => {
+  window.clearInterval(refreshTimer);
+  document.removeEventListener('visibilitychange', refreshIfStale);
 });
 
 const countByType = (objList) => {
@@ -75,22 +91,27 @@ const countByType = (objList) => {
 
 const refreshNotifications = async () => {
   if (loading.value) return;
+  lastRefreshAt = Date.now();
   loading.value = true;
   loadError.value = "";
 
   try {
     if (!currentUser?.EmpId) throw new Error("Missing current user");
-    const [notifications, requests] = await Promise.allSettled([
+    const [notifications, requests, rfvRequests] = await Promise.allSettled([
       notifStore.getNotifications(),
       jvStore.fetchApprovalRequests({
         approver_id: currentUser.EmpId,
         status: "pending",
       }),
+      api.get('/treasury/rfv/unposting-requests', { params: { approver_id: String(currentUser.EmpId) } }),
     ]);
 
-    let updatedRows = rows.value;
+    let updatedRows = [...rows.value];
     if (notifications.status === "fulfilled") {
-      updatedRows = countByType(notifications.value);
+      updatedRows = [
+        ...countByType(notifications.value).filter(row => String(row.status) !== '2' && row.status !== 'rfv-unposting'),
+        ...rows.value.filter(row => String(row.status) === '2' || row.status === 'rfv-unposting'),
+      ];
     } else {
       loadError.value =
         "Unable to refresh some notifications. Please try again.";
@@ -113,8 +134,16 @@ const refreshNotifications = async () => {
       loadError.value = "Unable to refresh JV requests. Please try again.";
     }
 
+    if (rfvRequests.status === 'fulfilled') {
+      updatedRows = updatedRows.filter(row => row.status !== 'rfv-unposting');
+      const pending = rfvRequests.value.data.requests;
+      if (pending.length) updatedRows.push({ notification_label: 'RFV Unposting Requests', count: pending.length, status: 'rfv-unposting' });
+    } else {
+      loadError.value = 'Unable to refresh RFV requests. Please try again.';
+    }
     rows.value = updatedRows;
     counter.value = updatedRows.length;
+    hasLoaded.value = [notifications, requests, rfvRequests].some(result => result.status === 'fulfilled') || hasLoaded.value;
   } catch (error) {
     loadError.value = "Unable to load notifications. Please try again.";
   } finally {
@@ -202,6 +231,10 @@ const handleNotif = (event) => {
 
 // subscribe("notifications", ".request", handleNotif);
 const handleRedirect = (type) => {
+  if (type === 'rfv-unposting') {
+    router.push({ name: 'treasury-route-rfv-unposting-requests' });
+    return;
+  }
   if (String(type) === "2") {
     router.push({ name: "treasury-route-jv-approval-requests" });
     return;
@@ -230,9 +263,12 @@ const handleRedirect = (type) => {
       <q-menu
         transition-show="flip-right"
         transition-hide="flip-left"
-        @before-show="refreshNotifications"
+        @before-show="refreshIfStale"
       >
-        <div v-if="loading" class="q-pa-md" role="status">
+        <div class="row items-center justify-between q-px-md q-py-xs" style="min-width: 300px">
+          <span class="text-weight-medium">Notifications</span>
+        </div>
+        <div v-if="loading && !hasLoaded" class="q-pa-md" role="status">
           Loading notifications...
         </div>
         <div v-if="loadError" class="q-pa-md text-negative" role="alert">
@@ -266,7 +302,7 @@ const handleRedirect = (type) => {
 
         <!-- if no notif -->
         <q-list
-          v-if="counter == 0 && !loading && !loadError"
+          v-if="counter == 0 && (hasLoaded || !loading) && !loadError"
           bordered
           style="min-width: 300px; max-height: 500px"
         >
