@@ -133,6 +133,7 @@ onMounted(async () => {
         :id="formdata.various ? 'dvnumber' : 'checknumber'"
         :model="formdata"
         @blur="handleCheckForm"
+        @enter="handleCheckForm"
         :readonly="formdata.dvchck.length > 0"
       />
       <InputForm

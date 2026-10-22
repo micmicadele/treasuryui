@@ -155,6 +155,11 @@ const confirmAction = (params, action) => {
       break;
     case "close":
       dialog.value.show = false;
+      //
+      if (dialog.value.data.payees?.length > 0) {
+        saveVariousPayee();
+      }
+      //
       clearForm();
       break;
     case "save":
