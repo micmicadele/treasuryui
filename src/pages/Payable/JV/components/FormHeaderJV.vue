@@ -70,7 +70,6 @@ const dvDialog = reactive({
 const { formdata } = toRefs(props);
 const lastAutoBookEntryDate = ref("");
 const bankOptions = ref([]);
-
 const today = () => {
   const date = new Date();
   const year = date.getFullYear();
@@ -347,6 +346,7 @@ const searchDV = async () => {
         class="col-xs-12 col-md-4 q-px-sm q-pb-md"
         label="Check No."
         v-model="formdata.checkNo"
+        hint="Separate multiple check numbers with commas."
       >
         <template v-slot:prepend>
           <q-icon name="receipt_long" />
