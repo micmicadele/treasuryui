@@ -5,6 +5,7 @@ export const columns = [
     label: "DV #",
     align: "left",
     field: "dv_number",
+    val: (val) => ` ${val ?? "-"}`,
   },
 
   {
@@ -13,6 +14,7 @@ export const columns = [
     label: "DV Date",
     align: "left",
     field: "dv_date",
+    val: (val) => ` ${val ?? "-"}`,
   },
   {
     name: "payee",
@@ -20,6 +22,7 @@ export const columns = [
     label: "Payee",
     align: "left",
     field: "payee",
+    val: (val) => ` ${val ?? "-"}`,
   },
   {
     name: "vouchers_payable",
@@ -27,6 +30,7 @@ export const columns = [
     label: "Amount",
     align: "right",
     field: "vouchers_payable",
+    val: (val) => ` ${val ?? "-"}`,
   },
   {
     name: "particulars",
@@ -34,6 +38,7 @@ export const columns = [
     label: "Particulars",
     align: "left",
     field: "particulars",
+    val: (val) => ` ${val ?? "-"}`,
   },
   {
     name: "check_number",
@@ -41,6 +46,7 @@ export const columns = [
     label: "Check #",
     align: "left",
     field: "check_number",
+    val: (val) => ` ${val ?? "-"}`,
   },
   {
     name: "check_date",
@@ -48,6 +54,7 @@ export const columns = [
     label: "Check Date",
     align: "left",
     field: "check_date",
+    val: (val) => ` ${val ?? "-"}`,
   },
   {
     name: "check_amount",
@@ -55,6 +62,7 @@ export const columns = [
     label: "Check Amount",
     align: "right",
     field: "check_amount",
+    val: (val) => ` ${val && val > 0 ? val : "-"}`,
   },
   {
     name: "check_status",
@@ -62,6 +70,7 @@ export const columns = [
     label: "Check Status",
     align: "left",
     field: "check_status",
+    val: (val) => ` ${val ?? "-"}`,
   },
 
   {
@@ -70,6 +79,7 @@ export const columns = [
     label: "Transmit",
     align: "left",
     field: "transmit",
+    val: (val) => ` ${val ?? "-"}`,
   },
   {
     name: "action",
