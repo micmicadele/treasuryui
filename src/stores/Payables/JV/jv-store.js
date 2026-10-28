@@ -271,6 +271,7 @@ export const useJVStore = defineStore("jvStore", () => {
     }));
   };
 
+
   const saveJvDetail = async (payload) => {
     try {
       const response = await api.post(`${baseURL}/save/detail`, payload);
