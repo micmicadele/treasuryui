@@ -5,6 +5,7 @@ import { useQuasar } from "quasar";
 import { onMounted, ref, reactive } from "vue";
 import { useTaxPayerStore } from "src/stores/taxpayer-store/taxpayer-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
+import { useNotify } from "src/hooks/useNotify";
 import { redirect } from "./constants/taxpayer-routes";
 import TaxPayerForm from "./TaxPayerForm.vue";
 
@@ -13,13 +14,12 @@ const { getSessionStorage } = useAuthStore();
 const taxPayerStore = useTaxPayerStore();
 const currentUser = getSessionStorage();
 
+const link = redirect();
 const param_id = link.getParams();
 const $q = useQuasar();
-const link = redirect();
 
 const taxpayerInitialValue = {
   uid: param_id,
-  TIN: "",
   TIN1: "",
   TIN2: "",
   LastName: "",
@@ -31,11 +31,11 @@ const taxpayerInitialValue = {
   Address1: "",
   Address2: "",
   zipcode: "",
-  Individual: "",
+  Individual: 0,
   purctype: "",
-  atc_codes: [],
+  atc_code: "",
   Remarks: "",
-  vat: "",
+  vat: 1,
   status: 0,
   UserID: currentUser?.EmpId,
 };
@@ -68,8 +68,8 @@ const fetchTaxPayerDetails = async () => {
     const response = await taxPayerStore.fetchtaxPayer({ uid: param_id });
 
     const { data } = response;
-    Object.keys(data).forEach((taxpayer) => {
-      data[taxpayer] = taxpayerDetails[taxpayer];
+    Object.keys(taxpayerDetails).forEach((taxpayer) => {
+      taxpayerDetails[taxpayer] = data[taxpayer];
     });
   } catch (error) {
     danger(error?.response?.data?.message || "No data found!");

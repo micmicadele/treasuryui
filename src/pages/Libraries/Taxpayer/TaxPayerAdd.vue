@@ -18,7 +18,7 @@ const $q = useQuasar();
 const link = redirect();
 
 const taxpayerInitialValue = {
-  TIN: "",
+  uid: null,
   TIN1: "",
   TIN2: "",
   LastName: "",
@@ -30,11 +30,11 @@ const taxpayerInitialValue = {
   Address1: "",
   Address2: "",
   zipcode: "",
-  Individual: "",
+  Individual: 0,
   purctype: "",
-  atc_codes: [],
+  atc_code: "",
   Remarks: "",
-  vat: "",
+  vat: 1,
   status: 0,
   UserID: currentUser?.EmpId,
 };
@@ -45,6 +45,7 @@ const storeTaxpayer = async () => {
   const formData = {
     ...taxpayerDetails,
   };
+
   pageLoading(true);
 
   try {
@@ -56,6 +57,7 @@ const storeTaxpayer = async () => {
   } catch (error) {
     danger(error?.response?.data?.message || "Something went wrong!");
   }
+
   pageLoading(false);
   return;
 };

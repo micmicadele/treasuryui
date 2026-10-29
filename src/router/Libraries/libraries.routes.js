@@ -146,7 +146,7 @@ export const libraries = {
     },
 
     {
-      path: "taxpayer",
+      path: "taxpayer-add",
       name: "treasury-route-taxpayer-add",
       meta: {
         // requiresAuth: true,
@@ -158,7 +158,7 @@ export const libraries = {
       component: () => import("pages/Libraries/Taxpayer/TaxPayerAdd.vue"),
     },
     {
-      path: "taxpayer/:id",
+      path: "taxpayer-edit/:id",
       name: "treasury-route-taxpayer-edit",
       meta: {
         // requiresAuth: true,

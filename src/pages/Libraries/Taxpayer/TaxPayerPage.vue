@@ -68,7 +68,7 @@ const confirmAction = (type, params) => {
         changeStatus(params);
         break;
       case "edit":
-        link.edit(params.uid);
+        link.edit_page(params.uid);
         break;
     }
   });
@@ -117,6 +117,12 @@ onMounted(async () => {
           </template>
         </q-input>
       </template>
+
+      <template v-slot:body-cell-Individual="props">
+        <q-td>
+          {{ props.row.Individual == 1 ? "Individual" : "Supplier" }}
+        </q-td>
+      </template>
       <template v-slot:body-cell-vat="props">
         <q-td>
           {{ props.row.vat == 1 ? "VATABLE" : "NON-VATABLE" }}
@@ -126,16 +132,30 @@ onMounted(async () => {
       <template v-slot:body-cell-action="props">
         <q-td>
           <q-btn
+            :disable="props.row.status == 1"
             dense
             round
             flat
-            :icon="props.row.status == 1 ? 'toggle_off' : 'toggle_on'"
+            :icon="'edit'"
+            color="black"
+            align="center"
+            @click="confirmAction('edit', { uid: props.row.uid })"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Edit
+            </q-tooltip>
+          </q-btn>
+          <q-btn
+            dense
+            round
+            flat
+            :icon="'change_circle'"
             :color="props.row.status == 1 ? 'red' : 'green'"
             align="center"
             @click="confirmAction('change-status', { uid: props.row.uid })"
           >
             <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
-              {{ props.row.status == 1 ? "Tag as Inactive" : "Tag as Active" }}
+              {{ props.row.status == 1 ? "Tag as Active" : "Tag as Inactive" }}
             </q-tooltip>
           </q-btn>
         </q-td>

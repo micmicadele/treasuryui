@@ -20,7 +20,14 @@ export const columns = [
     format: (val) => `${val}`,
     sortable: true,
   },
-
+  {
+    name: "Individual",
+    required: true,
+    label: "Type",
+    align: "left",
+    field: "Individual",
+    sortable: true,
+  },
   {
     name: "vat",
     required: true,
