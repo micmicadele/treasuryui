@@ -10,8 +10,10 @@ import CardContainer from "src/components/CardContainer.vue";
 import { accountCol, replenishCol } from "./constants/columns";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 import { useReportStore } from "src/stores/Payables/rfv-store";
+import useAuthStore from "src/stores/auth-user/auth-store";
 
 const reportStore = useReportStore();
+const authStore = useAuthStore();
 const $q = useQuasar();
 const { dashboard_page } = redirect();
 const route = useRoute();
@@ -64,13 +66,15 @@ const getSignatories = async () => {
     Employee.value = await getEmployees();
     allEmployees.value = Employee.value;
 
+    const currentUser = authStore.getSessionStorage();
+    preparedby.value = currentUser?.wname || "";
+    preparedbypos.value = currentUser?.Positn || "";
+
     const signatories = await reportStore.getSignatories(brcode.value);
     checkedby.value = signatories.data.checkedby || "";
-    preparedby.value = signatories.data.preparedby || "";
     notedby.value = signatories.data.approvedby || "";
 
     checkedbypos.value = signatories.data.checkedpos || "";
-    preparedbypos.value = signatories.data.preparedpos || "";
     notedbypos.value = signatories.data.approvedpos || "";
   } catch (error) {
     console.error("Error fetching signatories:", error);
