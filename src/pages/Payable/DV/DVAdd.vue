@@ -139,6 +139,32 @@ const saveForm = async () => {
           console.error(`Error processing report ${report}:`, e);
         }
       }
+
+      //check if with contra dv
+      const { contra_dv } = res?.data;
+      console.log(contra_dv);
+      if (contra_dv?.brcode && contra_dv?.dvnumber) {
+        for (const report of reports) {
+          if (report === "2307" && details.vatable == 0) continue;
+
+          try {
+            const printRes = await printReport(
+              {
+                brcode: contra_dv?.brcode,
+                dvnumber: contra_dv?.dvnumber,
+              },
+              report
+            );
+
+            await printPopUp(
+              `${report}-#${contra_dv?.dvnumber}|${contra_dv?.brcode}`,
+              printRes
+            );
+          } catch (e) {
+            console.error(`Error processing report ${report}:`, e);
+          }
+        }
+      }
     } finally {
       loading.value = false;
     }

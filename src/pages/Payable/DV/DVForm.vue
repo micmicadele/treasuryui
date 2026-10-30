@@ -196,6 +196,7 @@ const refDocDialog = reactive({
 });
 
 const options = reactive({
+  branchList: [],
   branch: { main: [], dump: [] },
   taxpayers: { main: [], dump: [] },
   accounts: { main: [], dump: [] },
@@ -241,6 +242,10 @@ const fetch = async () => {
       );
 
       const { data } = res;
+
+      if (item.key == "branch") {
+        options.branchList = data;
+      }
 
       options[item.key].main = options[item.key].dump = data;
     } catch (e) {
@@ -575,9 +580,28 @@ watch(
     () => formData.value.fundtrans_account_to,
   ],
   ([source, dest]) => {
-    if (source && dest) {
-      formData.value.particulars = `FUND TRANSFER FROM ${source} to ${dest}`;
+    if (!source && !dest) {
+      return;
     }
+
+    let particulars = `FUND TRANSFER FROM ${source} to ${dest}`;
+
+    if (formData.value.fundtrans_brcode != formData.value.brcode) {
+      // Filter branch to get branch details
+      const sourceBrDetails = options.branchList.find(
+        (branch) => branch.BrCode == formData.value.brcode
+      );
+
+      const destinationBrDetails = options.branchList.find(
+        (branch) => branch.BrCode == formData.value.fundtrans_brcode
+      );
+
+      if (sourceBrDetails && destinationBrDetails) {
+        particulars = `FUND TRANSFER FROM ${source} (${sourceBrDetails?.BrLoc}) to ${dest} (${destinationBrDetails?.BrLoc})`;
+      }
+    }
+
+    formData.value.particulars = particulars;
     return;
   },
   { immediate: true }

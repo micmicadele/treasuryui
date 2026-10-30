@@ -91,20 +91,6 @@ watch(
   { immediate: true }
 );
 
-watch(
-  [
-    () => formData.value.fundtrans_account_from,
-    () => formData.value.fundtrans_account_to,
-  ],
-  ([source, dest]) => {
-    if (source && dest) {
-      formData.value.particulars = `FUND TRANSFER FROM ${source} to ${dest}`;
-    }
-    return;
-  },
-  { immediate: true }
-);
-
 onMounted(() => {
   fetchUtilities();
   fetchAccounts(formData.value.brcode, "source_accounts");
