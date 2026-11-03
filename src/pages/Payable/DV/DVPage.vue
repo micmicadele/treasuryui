@@ -54,7 +54,14 @@ const attachmentDialog = reactive({
 
 const data = reactive({
   rows: [],
-  row_val: { dvnumber: "", brcode: "", type: "", vatable: 0 },
+  row_val: {
+    dvnumber: "",
+    brcode: "",
+    type: "",
+    vatable: 0,
+    fundtrans_dvnum: "",
+    fundtrans_brcode: "",
+  },
 });
 
 //onchange of from and to date to auto set
@@ -136,34 +143,39 @@ const print = async () => {
     vatable: data.row_val?.vatable,
   };
 
-  try {
-    const response = await printReport(formData, data.row_val?.type);
+  const print = async (type, payload = formData, filename = type) => {
+    try {
+      const response = await printReport(payload, type);
 
-    printPopUp(
-      `${data.row_val?.type}-#${formData.dvnumber}|${formData.brcode}`,
-      response
-    );
-  } catch (error) {
-    danger(`${error?.response?.data?.message || "Failed to print DV"}`);
+      printPopUp(
+        `${filename}-#${payload.dvnumber}|${payload.brcode}`,
+        response
+      );
+    } catch (error) {
+      console.error(`Failed to print ${type}:`, error);
+
+      if (type === data.row_val?.type) {
+        danger(error?.response?.data?.message || "Failed to print DV");
+      }
+    }
+  };
+  console.log(data.row_val);
+
+  try {
+    await Promise.allSettled([
+      print(data.row_val?.type),
+      print("dv-detail"),
+      print("2307"),
+      print(data.row_val?.type, {
+        dvnumber: data.row_val?.fundtrans_dvnum,
+        brcode: data.row_val?.fundtrans_brcode,
+        vatable: data.row_val?.vatable,
+      }),
+    ]);
+  } finally {
+    utility.loading = false;
   }
 
-  try {
-    const res3 = await printReport(formData, "dv-detail");
-
-    printPopUp(`dv-detail-#${formData.dvnumber}|${formData.brcode}`, res3);
-  } catch (error) {
-    console.log(error);
-  }
-
-  try {
-    const res2 = await printReport(formData, "2307");
-
-    printPopUp(`2307-#${formData.dvnumber}|${formData.brcode}`, res2);
-  } catch (e) {
-    console.log(e);
-  }
-
-  utility.loading = false;
   return;
 };
 

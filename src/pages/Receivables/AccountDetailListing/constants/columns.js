@@ -35,6 +35,7 @@ export const detail_columns = [
     label: "Ref No",
     align: "left",
     field: "dvnumber",
+    val: (val) => ` ${val ?? "-"}`,
   },
   {
     name: "dvdate",
@@ -42,6 +43,7 @@ export const detail_columns = [
     label: "Ref Date",
     align: "left",
     field: "dvdate",
+    val: (val) => ` ${val ?? "-"}`,
   },
   {
     name: "refdoc",
@@ -49,6 +51,7 @@ export const detail_columns = [
     label: "Doc No",
     align: "left",
     field: "refdoc",
+    val: (val) => ` ${val ?? "-"}`,
   },
   {
     name: "particulars",
@@ -56,6 +59,7 @@ export const detail_columns = [
     label: "Particulars",
     align: "left",
     field: "particulars",
+    val: (val) => ` ${val ?? "-"}`,
   },
   {
     name: "debit",
@@ -63,6 +67,7 @@ export const detail_columns = [
     label: "Debit",
     align: "right",
     field: "debit",
+    val: (val) => ` ${val ?? "-"}`,
   },
   {
     name: "credit",
@@ -70,5 +75,6 @@ export const detail_columns = [
     label: "Credit",
     align: "right",
     field: "credit",
+    val: (val) => ` ${val ?? "-"}`,
   },
 ];
