@@ -37,6 +37,10 @@ const props = defineProps({
     type: String,
     default: "text-h6", // default font size
   },
+  allowFreeText: {
+    type: Boolean,
+    default: false,
+  },
 });
 const { label, options, optionClone, optionLabel, optionValue, model, key } =
   toRefs(props.optionProps);
@@ -72,6 +76,7 @@ const setModel = (val) => {
     :option-value="optionValue"
     :emit-value="single"
     :map-options="single"
+    :new-value-mode="allowFreeText ? 'add' : undefined"
     @update:model-value="action"
     @filter="filterFn"
     @input-value="setModel"
@@ -112,6 +117,7 @@ const setModel = (val) => {
     :option-value="optionValue"
     :emit-value="single"
     :map-options="single"
+    :new-value-mode="allowFreeText ? 'add' : undefined"
     @update:model-value="action"
     @filter="filterFn"
     @input-value="setModel"
