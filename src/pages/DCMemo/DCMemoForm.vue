@@ -116,7 +116,15 @@ const optionApp = reactive({
 });
 
 const handleNameOnChange = (val) => {
+  if (!val) return;
   const emp_details = val.split("|");
+
+  if (emp_details.length < 2) {
+    data.value.name = val;
+    data.value.empid = 0;
+    return;
+  }
+
   data.value.name = emp_details[0];
   data.value.empid = emp_details[1];
   let payco = emp_details[2]?.trim();
@@ -143,7 +151,7 @@ const handleAddEntry = () => {
     particular.value.focus();
     return;
   }
-  if (temp_val.monthly_due <= 0) {
+  if (temp_val.monthly_due === null || temp_val.monthly_due === '' || temp_val.monthly_due === undefined) {
     notify.showNotify("warning", "Monthly Due?");
     monthly_due.value.focus();
     return;
@@ -296,6 +304,7 @@ onMounted(async () => {
         :action="handleNameOnChange"
         :single="true"
         :required="false"
+        :allowFreeText="true"
         clearable
       />
       <q-input
