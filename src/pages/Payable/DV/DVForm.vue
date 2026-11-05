@@ -143,11 +143,14 @@ const extractData = async () => {
         }
       });
 
+      //save to dv detail
+      // dialog.data.accounts = data.entries;
+      // await saveAccountDetails();
+
       //add function to set various payees to both database and in form.
       success("Reference details successfully extracted!");
     }
   } catch (e) {
-    console.log(e);
     danger(e?.response?.data?.message || "Error fetching reference details!");
   } finally {
     utility.loading = false;
