@@ -128,7 +128,7 @@ const extractData = async () => {
         if (formData.value.hasOwnProperty(key)) {
           formData.value[key] = data[key];
         }
-        console.log(data);
+
         if (refDocDialog.type != "rrf") {
           if (key === "payees") {
             if (data[key].length > 1) {
@@ -137,8 +137,10 @@ const extractData = async () => {
               saveVariousPayee();
             }
           } else if (data[key].length == 1) {
+            console.log(formData.value);
+            console.log(data[key][0]);
             formData.value.payee = data[key][0].payee;
-            formData.value.valuee.tin = data[key][0].tin;
+            formData.value.tin = data[key][0].tin;
           }
         }
       });
