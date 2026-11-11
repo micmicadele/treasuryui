@@ -135,12 +135,11 @@ const extractData = async () => {
               dialog.data.payees = data[key];
               //save various
               saveVariousPayee();
+            } else {
+              console.log(data[key][0]);
+              formData.value.payee = data[key][0].payee;
+              formData.value.tin = data[key][0].tin;
             }
-          } else if (data[key].length == 1) {
-            console.log(formData.value);
-            console.log(data[key][0]);
-            formData.value.payee = data[key][0].payee;
-            formData.value.tin = data[key][0].tin;
           }
         }
       });
