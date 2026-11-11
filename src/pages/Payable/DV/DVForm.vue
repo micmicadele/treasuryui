@@ -128,7 +128,7 @@ const extractData = async () => {
         if (formData.value.hasOwnProperty(key)) {
           formData.value[key] = data[key];
         }
-
+        console.log(data);
         if (refDocDialog.type != "rrf") {
           if (key === "payees") {
             if (data[key].length > 1) {
