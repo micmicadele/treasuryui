@@ -227,19 +227,12 @@ const filterSupplier = async (val, update, abort) => {
   }
 };
 
-let accountRequestId = 0;
 const getAccountCodes = async () => {
-  const requestId = ++accountRequestId;
-  temp_acctcodes.value = [];
-  acctcodes.value = [];
-  clearForm();
-  if (!props.formData.branch || !props.formData.bookEntryDate) return;
   const response = await fetchLibrary(
-    { brcode: props.formData.branch, bookdate: props.formData.bookEntryDate },
-    "jv-accounts"
+    { brcode: props.formData.branch },
+    "accounts"
   );
 
-  if (requestId !== accountRequestId) return;
   temp_acctcodes.value = response.data || [];
   acctcodes.value = temp_acctcodes.value || [];
 };
@@ -391,6 +384,7 @@ const handleSave = async () => {
   }
 };
 onMounted(async () => {
+  await getAccountCodes();
   await getSuppliers();
   syncRowsFromDetails();
 });
@@ -410,13 +404,6 @@ watch(
       await fetchRowsFromPayload();
     }
   }
-);
-watch(
-  () => [props.formData.branch, props.formData.bookEntryDate],
-  () => getAccountCodes().catch(() => {
-    notify.showNotify("negative", "Unable to load JV accounts. Please try again.");
-  }),
-  { immediate: true }
 );
 </script>
 

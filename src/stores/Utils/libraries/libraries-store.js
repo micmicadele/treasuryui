@@ -18,10 +18,6 @@ export const useLibrariesStore = defineStore(storeName, () => {
     }
 
     switch (type) {
-      case "jv-accounts":
-        return api.get(`accounts-payable/jv/accounts/${formData?.brcode}`, {
-          params: { bookdate: formData?.bookdate || undefined },
-        });
       case "accounts":
         route = `fetch-accounts/${formData?.brcode}`;
         break;
