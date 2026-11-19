@@ -1,5 +1,5 @@
 <script setup>
-import { ref, reactive, onMounted, computed, toRefs } from "vue";
+import { ref, reactive, watch, computed, toRefs } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
 import { useNotify } from "src/hooks/useNotify";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
@@ -55,12 +55,19 @@ const rows = computed({
   },
 });
 
+let accountRequestId = 0;
 const getAccountCodes = async () => {
+  const requestId = ++accountRequestId;
+  temp_acctcodes.value = [];
+  acctcodes.value = [];
+  clearForm();
+  if (!formData.value.branch || !formData.value.bookEntryDate) return;
   const response = await fetchLibrary(
-    { brcode: formData.value.branch },
-    "accounts"
+    { brcode: formData.value.branch, bookdate: formData.value.bookEntryDate },
+    "jv-accounts"
   );
 
+  if (requestId !== accountRequestId) return;
   temp_acctcodes.value = response.data || [];
   acctcodes.value = temp_acctcodes.value;
 };
@@ -205,9 +212,14 @@ const handleSaveJvGpcDetails = (entries) => {
   rows.value = [...entries];
 };
 
-onMounted(async () => {
-  await getAccountCodes();
-});
+
+watch(
+  () => [formData.value.branch, formData.value.bookEntryDate],
+  () => getAccountCodes().catch(() => {
+    notify.showNotify("negative", "Unable to load JV accounts. Please try again.");
+  }),
+  { immediate: true }
+);
 </script>
 
 <template>

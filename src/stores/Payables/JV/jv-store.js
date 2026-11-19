@@ -275,41 +275,21 @@ export const useJVStore = defineStore("jvStore", () => {
 
 
   const saveJvDetail = async (payload) => {
-    try {
-      const response = await api.post(`${baseURL}/save/detail`, { ...payload, empid: authStore.getSessionStorage()?.EmpId });
+    const response = await api.post(`${baseURL}/save/detail`, { ...payload, empid: authStore.getSessionStorage()?.EmpId });
 
-      return response.data;
-    } catch (error) {
-      throw error;
-    }
+    return response.data;
   };
 
-  // const getContracts = async (brcode) => {
-  //   try {
-  //     const { data } = await api.post(`${baseURL}/contract/${brcode}`);
-
-  //     return data?.data ?? [];
-  //   } catch (error) {
-  //     console.error("Failed to fetch contracts:", error);
-  //     return [];
-  //   }
-  // };
-
   const saveJvDvAr = async (payload) => {
-    try {
-      const response = await api.post(`${baseURL}/save/jvdvar`, { ...payload, empid: authStore.getSessionStorage()?.EmpId });
+    const response = await api.post(`${baseURL}/save/jvdvar`, { ...payload, empid: authStore.getSessionStorage()?.EmpId });
 
-      return response.data;
-    } catch (error) {
-      throw error;
-    }
+    return response.data;
   };
 
   const searchTaxPayers = async (search) => {
     const { data } = await api.get(
       `utilities/libraries/fetch-tax-payers/search-${search}`
     );
-    console.log("Store Data:", data);
     return data;
   };
 
@@ -343,11 +323,9 @@ export const useJVStore = defineStore("jvStore", () => {
   };
 
   const getDefaultSignatories = async (brcode) => {
-    console.log("Sending brcode:", brcode);
 
     const response = await api.get(`${baseURL}/default-signatories/${brcode}`);
 
-    console.log("Response:", response.data);
 
     return response.data;
   };
