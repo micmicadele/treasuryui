@@ -20,6 +20,7 @@ const route = useRoute();
 const details = reactive({
   rfvnum: "",
   brcode: "",
+  rfvamount: 0,
   rfvdate: moment().format("YYYY-MM-DD"),
   chknumber: "",
   chkdate: "",
@@ -60,6 +61,7 @@ const resetForm = async () => {
     chkbookcode: "",
     chkbookname: "",
     bankname: "",
+    rfvamount: 0,
     cvnumber: "",
     tin: "",
     vatable: 0,

@@ -135,19 +135,23 @@ const extractData = async () => {
               dialog.data.payees = data[key];
               //save various
               saveVariousPayee();
+            } else {
+              console.log(data[key][0]);
+              formData.value.payee = data[key][0].payee;
+              formData.value.tin = data[key][0].tin;
             }
-          } else if (data[key].length == 1) {
-            formData.value.payee = data[key][0].payee;
-            formData.value.valuee.tin = data[key][0].tin;
           }
         }
       });
+
+      //save to dv detail
+      // dialog.data.accounts = data.entries;
+      // await saveAccountDetails();
 
       //add function to set various payees to both database and in form.
       success("Reference details successfully extracted!");
     }
   } catch (e) {
-    console.log(e);
     danger(e?.response?.data?.message || "Error fetching reference details!");
   } finally {
     utility.loading = false;

@@ -53,7 +53,8 @@ const fetchDetails = async () => {
 
     rfvDetails.tableData = rfvDetails.Accounts;
   } catch (err) {
-    loadError.value = err.response?.data?.message || "Unable to load RFV for editing.";
+    loadError.value =
+      err.response?.data?.message || "Unable to load RFV for editing.";
     $q.notify({ type: "negative", message: loadError.value });
     console.error("Failed to fetch RFV details:", err);
   } finally {
@@ -105,7 +106,9 @@ onMounted(() => {
 
     <LoadingComponent v-if="loading" :isSubmitting="loading" />
 
-    <q-banner v-else-if="loadError" class="bg-red-1 text-negative">{{ loadError }}</q-banner>
+    <q-banner v-else-if="loadError" class="bg-red-1 text-negative">{{
+      loadError
+    }}</q-banner>
     <RFVForm v-else :details="rfvDetails" :action="updateRFV" label="Update" />
   </PageWrapper>
 </template>

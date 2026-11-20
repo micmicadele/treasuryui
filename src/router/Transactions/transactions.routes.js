@@ -52,7 +52,7 @@ export const transaction = {
       meta: {
         // requiresAuth: true,
         role: "treasury",
-        groupName: "Debit / Credit Memo",
+        groupName: "Transaction",
         show: true,
         linkLabel: "Memo Entry",
         icon: "post_add",

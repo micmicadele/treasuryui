@@ -422,37 +422,33 @@ const getCheckNumber = async (BankName, brcode) => {
 const filterPayTo = (val, update) => {
   if (val === "") {
     update(() => {
-      filteredPayTo.value = payToList.value.slice(0, 20);
+      filteredPayTo.value = payToList.value;
     });
     return;
   }
   update(() => {
     const needle = val.toLowerCase();
-    filteredPayTo.value = payToList.value
-      .filter(
-        (item) =>
-          item.RegName.toLowerCase().includes(needle) ||
-          item.TIN.toString().toLowerCase().includes(needle)
-      )
-      .slice(0, 20);
+    filteredPayTo.value = payToList.value.filter(
+      (item) =>
+        item.RegName.toLowerCase().includes(needle) ||
+        item.TIN.toString().toLowerCase().includes(needle)
+    );
   });
 };
 const filterPaidTo = (val, update) => {
   if (val === "") {
     update(() => {
-      filteredPaidTo.value = paidToList.value.slice(0, 20);
+      filteredPaidTo.value = paidToList.value;
     });
     return;
   }
   update(() => {
     const needle = val.toLowerCase();
-    filteredPaidTo.value = paidToList.value
-      .filter(
-        (option) =>
-          option.RegName.toLowerCase().includes(needle) ||
-          option.TIN.toString().toLowerCase().includes(needle)
-      )
-      .slice(0, 20);
+    filteredPaidTo.value = paidToList.value.filter(
+      (option) =>
+        option.RegName.toLowerCase().includes(needle) ||
+        option.TIN.toString().toLowerCase().includes(needle)
+    );
   });
 };
 
@@ -882,24 +878,20 @@ onMounted(async () => {
           outlined
           v-model="details.chkdate"
         />
-        <q-select
-          :hint="details.payto ? `TIN #: ${details.tin}` : ''"
-          class="col-xs-3 col-md-3 q-pa-sm"
-          label="Pay To"
+        <q-input
+          :hint="
+            details.payto && dialog.data.payees?.length == 0
+              ? `TIN #: ${details.tin}`
+              : ''
+          "
           outlined
+          :disable="dialog.show == true"
           clearable
-          use-input
-          fill-input
-          hide-selected
-          input-debounce="0"
-          option-label="RegName"
-          option-value="RegName"
-          popup-content-class="text-h6"
-          emit-value
-          map-options
-          :options="filteredPayTo"
-          @filter="filterPayTo"
+          list="payees"
+          class="col-xs-3 col-md-3 q-pa-sm"
           v-model="details.payto"
+          label="Pay To"
+          :null-value="null"
         >
           <template v-slot:append>
             <q-btn
@@ -911,8 +903,8 @@ onMounted(async () => {
                   : 'check_box_outline_blank'
               "
               size="16px"
-              color="blue"
               @click.stop="openVariousPayeePopup"
+              color="blue"
             >
               VARIOUS
               <q-tooltip
@@ -924,7 +916,15 @@ onMounted(async () => {
               </q-tooltip>
             </q-btn>
           </template>
-        </q-select>
+        </q-input>
+        <datalist id="payees">
+          <option
+            v-for="payee in payToList"
+            :key="payee.RegName"
+            :value="String(payee.RegName ?? '').trim()"
+          />
+        </datalist>
+
         <q-input
           class="col-xs-4 col-md-3 q-pa-sm"
           label="TIN Number"

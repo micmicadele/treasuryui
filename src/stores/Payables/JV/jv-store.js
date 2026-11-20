@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import { useAuthStore } from "src/stores/auth-user/auth-store";
 import {
   PRINT_PDF_MIME_TYPE,
   PRINT_PDF_REQUEST_CONFIG,
@@ -22,6 +23,7 @@ export const JV_APPROVAL_ACTIONS = {
 
 export const useJVStore = defineStore("jvStore", () => {
   const { FullDate } = formatData();
+  const authStore = useAuthStore();
   const baseURL = "accounts-payable/jv";
 
   const formdata = ref({});
@@ -120,7 +122,7 @@ export const useJVStore = defineStore("jvStore", () => {
 
   const saveJV = async (formData) => {
     try {
-      const response = await api.post(`${baseURL}/save`, formData);
+      const response = await api.post(`${baseURL}/save`, { ...formData, empid: authStore.getSessionStorage()?.EmpId });
       return response.data;
     } catch (error) {
       console.error("Error saving JV:", error);
@@ -129,24 +131,24 @@ export const useJVStore = defineStore("jvStore", () => {
   };
 
   const postJV = async (formData) => {
-    const response = await api.post(`${baseURL}/postjv`, formData);
+    const response = await api.post(`${baseURL}/postjv`, { ...formData, empid: authStore.getSessionStorage()?.EmpId });
     return response;
   };
 
   const unpostJV = async (formData) => {
-    const response = await api.post(`${baseURL}/unpost`, formData);
+    const response = await api.post(`${baseURL}/unpost`, { ...formData, empid: authStore.getSessionStorage()?.EmpId });
     return response;
   };
 
   // Delete JV uses the cancellation flow for voiding JV transactions.
 
   const cancelJV = async (formData) => {
-    const response = await api.post(`${baseURL}/cancel`, formData);
+    const response = await api.post(`${baseURL}/cancel`, { ...formData, empid: authStore.getSessionStorage()?.EmpId });
     return response;
   };
 
   const createApprovalRequest = async (formData) => {
-    const response = await api.post(`${baseURL}/approval-requests`, formData);
+    const response = await api.post(`${baseURL}/approval-requests`, { ...formData, empid: authStore.getSessionStorage()?.EmpId });
     return response;
   };
 
@@ -184,7 +186,7 @@ export const useJVStore = defineStore("jvStore", () => {
   const approveApprovalRequest = async (id, formData) => {
     const response = await api.post(
       `${baseURL}/approval-requests/${id}/approve`,
-      formData
+      { ...formData, empid: authStore.getSessionStorage()?.EmpId }
     );
     return response;
   };
@@ -192,7 +194,7 @@ export const useJVStore = defineStore("jvStore", () => {
   const disapproveApprovalRequest = async (id, formData) => {
     const response = await api.post(
       `${baseURL}/approval-requests/${id}/disapprove`,
-      formData
+      { ...formData, empid: authStore.getSessionStorage()?.EmpId }
     );
     return response;
   };
@@ -243,7 +245,7 @@ export const useJVStore = defineStore("jvStore", () => {
     try {
       const response = await api.put(
         `${baseURL}/update/${brcode}/${jvnumber}`,
-        formData
+        { ...formData, empid: authStore.getSessionStorage()?.EmpId }
       );
       return response.data;
     } catch (error) {
@@ -273,41 +275,21 @@ export const useJVStore = defineStore("jvStore", () => {
 
 
   const saveJvDetail = async (payload) => {
-    try {
-      const response = await api.post(`${baseURL}/save/detail`, payload);
+    const response = await api.post(`${baseURL}/save/detail`, { ...payload, empid: authStore.getSessionStorage()?.EmpId });
 
-      return response.data;
-    } catch (error) {
-      throw error;
-    }
+    return response.data;
   };
 
-  // const getContracts = async (brcode) => {
-  //   try {
-  //     const { data } = await api.post(`${baseURL}/contract/${brcode}`);
-
-  //     return data?.data ?? [];
-  //   } catch (error) {
-  //     console.error("Failed to fetch contracts:", error);
-  //     return [];
-  //   }
-  // };
-
   const saveJvDvAr = async (payload) => {
-    try {
-      const response = await api.post(`${baseURL}/save/jvdvar`, payload);
+    const response = await api.post(`${baseURL}/save/jvdvar`, { ...payload, empid: authStore.getSessionStorage()?.EmpId });
 
-      return response.data;
-    } catch (error) {
-      throw error;
-    }
+    return response.data;
   };
 
   const searchTaxPayers = async (search) => {
     const { data } = await api.get(
       `utilities/libraries/fetch-tax-payers/search-${search}`
     );
-    console.log("Store Data:", data);
     return data;
   };
 
@@ -341,17 +323,15 @@ export const useJVStore = defineStore("jvStore", () => {
   };
 
   const getDefaultSignatories = async (brcode) => {
-    console.log("Sending brcode:", brcode);
 
     const response = await api.get(`${baseURL}/default-signatories/${brcode}`);
 
-    console.log("Response:", response.data);
 
     return response.data;
   };
 
   const saveDefaultSignatories = async (formData) => {
-    const response = await api.post(`${baseURL}/default-signatories`, formData);
+    const response = await api.post(`${baseURL}/default-signatories`, { ...formData, empid: authStore.getSessionStorage()?.EmpId });
 
     return response.data;
   };
