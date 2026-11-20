@@ -151,10 +151,15 @@ const handleAddEntry = () => {
     particular.value.focus();
     return;
   }
-  if (temp_val.monthly_due === null || temp_val.monthly_due === '' || temp_val.monthly_due === undefined) {
-    notify.showNotify("warning", "Monthly Due?");
-    monthly_due.value.focus();
-    return;
+  if (
+    temp_val.monthly_due === null ||
+    temp_val.monthly_due === "" ||
+    temp_val.monthly_due === undefined
+  ) {
+    // notify.showNotify("warning", "Monthly Due?");
+    // monthly_due.value.focus();
+    // return;
+    temp_val.monthly_due = 0; // Default to 0 if empty
   }
   if (temp_val.amount <= 0) {
     notify.showNotify("warning", "Amount?");
@@ -192,7 +197,7 @@ const totals = computed(() => ({
   ),
 
   amount: data.value.body.reduce(
-    (sum, row) => sum + Number(row.amount || 0),
+    (sum, row) => sum + Number(row.advamount || 0),
     0
   ),
 }));
