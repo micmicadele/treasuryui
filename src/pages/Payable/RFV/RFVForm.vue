@@ -422,37 +422,33 @@ const getCheckNumber = async (BankName, brcode) => {
 const filterPayTo = (val, update) => {
   if (val === "") {
     update(() => {
-      filteredPayTo.value = payToList.value.slice(0, 20);
+      filteredPayTo.value = payToList.value;
     });
     return;
   }
   update(() => {
     const needle = val.toLowerCase();
-    filteredPayTo.value = payToList.value
-      .filter(
-        (item) =>
-          item.RegName.toLowerCase().includes(needle) ||
-          item.TIN.toString().toLowerCase().includes(needle)
-      )
-      .slice(0, 20);
+    filteredPayTo.value = payToList.value.filter(
+      (item) =>
+        item.RegName.toLowerCase().includes(needle) ||
+        item.TIN.toString().toLowerCase().includes(needle)
+    );
   });
 };
 const filterPaidTo = (val, update) => {
   if (val === "") {
     update(() => {
-      filteredPaidTo.value = paidToList.value.slice(0, 20);
+      filteredPaidTo.value = paidToList.value;
     });
     return;
   }
   update(() => {
     const needle = val.toLowerCase();
-    filteredPaidTo.value = paidToList.value
-      .filter(
-        (option) =>
-          option.RegName.toLowerCase().includes(needle) ||
-          option.TIN.toString().toLowerCase().includes(needle)
-      )
-      .slice(0, 20);
+    filteredPaidTo.value = paidToList.value.filter(
+      (option) =>
+        option.RegName.toLowerCase().includes(needle) ||
+        option.TIN.toString().toLowerCase().includes(needle)
+    );
   });
 };
 
