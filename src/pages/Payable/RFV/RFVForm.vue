@@ -919,7 +919,7 @@ onMounted(async () => {
         </q-input>
         <datalist id="payees">
           <option
-            v-for="payee in filteredPayTo"
+            v-for="payee in payToList"
             :key="payee.RegName"
             :value="String(payee.RegName ?? '').trim()"
           />
