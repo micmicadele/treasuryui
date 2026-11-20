@@ -81,13 +81,15 @@ const submitForm = async (type) => {
       dates.start_period = formData.date?.from;
       dates.end_period = formData.date?.to;
     } else {
-      dates: formData.date;
+      dates.start_period = formData.date;
+      dates.end_period = formData.date;
     }
 
     const form = {
       branch_code: formData.branch_code,
       payee: formData.payee,
-      date: dates,
+      start_period: dates.start_period,
+      end_period: dates.end_period,
       type: type,
     };
 
