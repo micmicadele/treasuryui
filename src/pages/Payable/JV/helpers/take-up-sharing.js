@@ -94,7 +94,7 @@ export const buildTakeUpSharingDetails = (payload) => {
   const details = payload.details.map((row) => ({ ...row }));
   // Include balancing accounts without replacing individual expense records.
   const controls = normalizeTakeUpSharingRows(payload.entries).filter(
-    (row) => !/^(90[1-6]|1000|1100)/.test(row.acctcode)
+    (row) => !/^(90[1-7]|1000|1100)/.test(row.acctcode)
   );
   for (const row of controls) {
     details.push({ ...row, id: `takeup-control-${row.acctcode}` });
