@@ -41,9 +41,18 @@ onMounted(async () => {
     userBranchAccess.value.map(({ value }) => String(value).trim())
   );
 
-  branches.value = branchList.filter(({ BrCode }) =>
+  const filteredBranches = branchList.filter(({ BrCode }) =>
     accessibleBranchCodes.has(String(BrCode).trim())
   );
+
+  // Add "All Branches" option at the beginning
+  branches.value = [
+    {
+      BrCode: "ALL",
+      BrLoc: "All Branches",
+    },
+    ...filteredBranches,
+  ];
 
   fetching.value = false;
 });
