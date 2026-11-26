@@ -2,7 +2,7 @@
 import BaseButton from "src/components/Base/BaseButton.vue";
 import InputForm from "src/components/QForms/InputForm.vue";
 import SelectFilter from "src/components/QForms/SelectFilter.vue";
-import { reactive, ref, toRefs } from "vue";
+import { reactive, ref, toRefs, watch } from "vue";
 import { useCheckDVStore } from "src/stores/check-store/check-dv-store";
 import { useNotify } from "src/hooks/useNotify";
 import { useInitialData } from "../composables/useInitilData";
@@ -44,7 +44,7 @@ const optionPayeeProps = reactive({
   model: select.value,
 });
 
-const { checkForm, getDv } = useCheckDVStore();
+const { checkForm, getDv, getDvPayees } = useCheckDVStore();
 
 const getTotals = () => {
   const { dvchck } = formdata.value;
@@ -135,6 +135,19 @@ const handleAdd = async () => {
 
   emits("add");
 };
+
+watch(
+  () => formdata.value.dvnumber,
+  async (newVal) => {
+    const payeelist = await getDvPayees(
+      formdata.value.brcode,
+      formdata.value.dvnumber
+    );
+
+    payees.value = payeelist;
+    console.log(payeelist);
+  }
+);
 </script>
 
 <template>
@@ -153,7 +166,6 @@ const handleAdd = async () => {
       design="col-xs-12 col-md-4"
       :optionProps="optionPayeeProps"
       :readonly="!formdata.various || payees.length == 0"
-      @blur="handleChangeDV()"
     />
     <InputForm
       v-for="(input, index) in inputs"
@@ -167,7 +179,7 @@ const handleAdd = async () => {
     />
 
     <BaseButton
-      design="col-xs-12 col-md-1 q-mb-md"
+      design="col-xs-12 col-md-1 q-my-md"
       :flat="false"
       icon="add"
       label="Add"

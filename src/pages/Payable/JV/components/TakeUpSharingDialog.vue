@@ -3,7 +3,10 @@ import { computed, reactive, ref, watch } from "vue";
 import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import { debitCreditBalanced } from "src/hooks/money";
 import {
+  buildTakeUpSharingApplication,
+  buildTakeUpSharingDetails,
   isMainTakeUpSharingBranch,
   money,
   normalizeTakeUpSharingPayload,
@@ -36,35 +39,27 @@ const notify = useNotify();
 const jvStore = useJVStore();
 
 const form = reactive({
-  baesaJvNo: "",
+  lipaJvNo: "",
 });
 
 const loading = ref(false);
 const loadingPanel = ref(false);
 const previewPayload = ref(null);
 const showPreview = ref(false);
-
 const usesCurrentJvNo = computed(() => isMainTakeUpSharingBranch(props.brcode));
 const isBlockedBranch = computed(() =>
   ["004", "005"].includes(String(props.brcode || "").trim())
 );
 
 const sourceJvNo = computed(() =>
-  usesCurrentJvNo.value ? props.jvNo : form.baesaJvNo
+  usesCurrentJvNo.value ? props.jvNo : form.lipaJvNo
 );
 
-const previewRows = computed(() => previewPayload.value?.entries || []);
+const previewRows = computed(() =>
+  buildTakeUpSharingDetails(previewPayload.value)
+);
 
 const previewTotals = computed(() => {
-  const summary = previewPayload.value?.summary;
-
-  if (summary) {
-    return {
-      debit: Number(summary.total_debit ?? summary.debit ?? 0),
-      credit: Number(summary.total_credit ?? summary.credit ?? 0),
-    };
-  }
-
   return takeUpSharingTotals(previewRows.value);
 });
 
@@ -200,7 +195,13 @@ const applyToJv = () => {
     return;
   }
 
-  emit("apply", previewPayload.value);
+  const payload = buildTakeUpSharingApplication(previewPayload.value);
+  if (!debitCreditBalanced(previewTotals.value) ||
+      !debitCreditBalanced(takeUpSharingTotals(payload.entries))) {
+    notify.showNotify("warning", "Total Debit and Credit must balance before applying JV.");
+    return;
+  }
+  emit("apply", payload);
   resetPreview();
   notify.showNotify("positive", "Take Up Sharing entries applied to JV.");
   isOpen.value = false;
@@ -223,7 +224,7 @@ watch(
     }
 
     resetPreview();
-    form.baesaJvNo = "";
+    form.lipaJvNo = "";
     confirmExtractTakeUpSharing();
   }
 );
@@ -256,12 +257,12 @@ watch(
             class="row q-col-gutter-sm items-start q-mb-md"
           >
             <q-input
-              v-model.trim="form.baesaJvNo"
+              v-model.trim="form.lipaJvNo"
               outlined
               dense
               class="col"
-              label="Baesa JV No."
-              :rules="[(val) => !!val || 'Baesa JV No. is required']"
+              label="Lipa JV No."
+              :rules="[(val) => !!val || 'Lipa JV No. is required']"
             />
 
             <div class="col-auto">

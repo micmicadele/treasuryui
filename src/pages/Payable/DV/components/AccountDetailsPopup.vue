@@ -91,7 +91,7 @@ watch(
 watch(
   () => formData.acctcode,
   (newVal) => {
-    const selected = options.accounts.main.find(
+    const selected = options.accounts.dump.find(
       (item) => item.acctcode === newVal
     );
 
@@ -117,10 +117,20 @@ const manipulateEntry = async (params, action) => {
 
   let accountCode = params?.acctcode;
   let atc_code = params?.atc;
+  let tin = params?.tin;
+  let details = params?.details;
 
   if (action === "remove") {
+    let entries = dialog.value.data.accounts;
+
     dialog.value.data.accounts = dialog.value.data.accounts.filter(
-      (item) => item.acctcode !== accountCode && item.tin !== tin
+      (item) =>
+        !(
+          item.acctcode === accountCode &&
+          item.tin === tin &&
+          item.atc_code === atc_code &&
+          item.details === details
+        )
     );
     return;
   }
@@ -160,7 +170,11 @@ const manipulateEntry = async (params, action) => {
 
   //add entry (check if exists first then add amounts)
   const exists = dialog.value.data.accounts.find(
-    (item) => item.acctcode === accountCode && item.tin === tin
+    (item) =>
+      item.acctcode == accountCode &&
+      item.tin == tin &&
+      item.atc_code == atc_code &&
+      item.details == details
   );
 
   if (exists) {
@@ -184,11 +198,15 @@ const manipulateEntry = async (params, action) => {
 watch(
   () => formData.gross,
   (newVal) => {
-    if (formData.acctcode == "100 500-01") {
-      if (formData.atc_code == "") {
-        return;
-      }
+    let acct = options.accounts.dump.find(
+      (item) => item.acctcode === formData.acctcode
+    );
 
+    if (!acct) {
+      return;
+    }
+
+    if (acct.acctname.includes("INPUT")) {
       var lef = formData.atc_code.substring(0, 1);
       if (lef.toUpperCase() == "W") {
         danger("You may have selected the wrong tax code!");
@@ -196,7 +214,7 @@ watch(
       }
     }
 
-    if (newVal > 0 && formData.atc_code != "") {
+    if (Number(formData.gross) > 0) {
       //compute tax
       autoComputeTax(formData.atc_code);
     }
@@ -204,7 +222,15 @@ watch(
 );
 
 const autoComputeTax = async (atc) => {
-  if (formData.acctcode == "200 500-03" || formData.acctcode == "200 500-04") {
+  let acct = options.accounts.dump.find(
+    (item) => item.acctcode === formData.acctcode
+  );
+
+  if (!acct) {
+    return;
+  }
+
+  if (acct.acctname.includes("WITHHOLDING")) {
     var gross = parseFloat(formData.gross);
     var rate = 0;
 
@@ -222,8 +248,20 @@ const autoComputeTax = async (atc) => {
       rate = 0;
     }
 
+    formData.debit = "";
     formData.credit = "";
     formData.credit = (gross * (parseFloat(rate) / 100)).toFixed(2);
+    return;
+  }
+
+  if (acct.acctname.includes("INPUT")) {
+    var gross = parseFloat(formData.gross);
+    var percent = gross / 1.12;
+
+    formData.credit = "";
+    formData.debit = "";
+    formData.debit = (gross - percent).toFixed(2);
+    return;
   }
 };
 
@@ -429,9 +467,15 @@ const clearForm = () => {
               color="primary"
               label="Add"
               icon="add"
+              :disable="formData.debit > 0 && formData.credit > 0"
               @click="
                 confirmAction(
-                  { acctcode: formData.acctcode, atc: formData.atc_code },
+                  {
+                    acctcode: formData.acctcode,
+                    atc: formData.atc_code,
+                    details: formData.details,
+                    tin: formData.tin,
+                  },
                   'add'
                 )
               "
@@ -459,7 +503,12 @@ const clearForm = () => {
                   flat
                   @click="
                     confirmAction(
-                      { acctcode: formData.acctcode, atc: formData.atc_code },
+                      {
+                        acctcode: props.row.acctcode,
+                        atc: props.row.atc_code,
+                        details: props.row.details,
+                        tin: props.row.tin,
+                      },
                       'remove'
                     )
                   "

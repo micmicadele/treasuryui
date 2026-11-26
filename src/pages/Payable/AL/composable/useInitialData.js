@@ -24,7 +24,7 @@ export const useInitialData = () => {
   });
   const filter = reactive({
     empid: user.EmpId,
-    brcode: "1234",
+    brcode: null,
     datefrom: "",
     dateto: "",
   });
@@ -38,6 +38,8 @@ export const useInitialData = () => {
   const formdata = reactive({
     empid: user.EmpId,
     jvdate: moment().format("YYYY-MM-DD"),
+    rfvamount: 0,
+    particular: "",
     alform: [],
     preparedby: "",
     checkedby: "",

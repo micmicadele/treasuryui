@@ -11,13 +11,19 @@ import AccountDetailsPopup from "./components/AccountDetailsPopup.vue";
 import { useDVStore } from "src/stores/Payables/DV/dv-store";
 import { useNotify } from "src/hooks/useNotify";
 import DocumentsPopup from "./components/DocumentsPopup.vue";
+import FundTransfer from "./components/FundTransfer.vue";
 
 const props = defineProps({
   details: Object,
   action: Function,
+  detailedEntries: Object,
 });
 
-const { details: formData, action: saveForm } = toRefs(props);
+const {
+  details: formData,
+  action: saveForm,
+  detailedEntries: detailedAccts,
+} = toRefs(props);
 
 const { fetchLibrary } = useLibrariesStore();
 const { submitForm, fetchData } = useDVStore();
@@ -122,16 +128,66 @@ const extractData = async () => {
         if (formData.value.hasOwnProperty(key)) {
           formData.value[key] = data[key];
         }
+
+        if (refDocDialog.type != "rrf") {
+          if (key === "payees") {
+            if (data[key].length > 1) {
+              dialog.data.payees = data[key];
+              //save various
+              saveVariousPayee();
+            } else {
+              console.log(data[key][0]);
+              formData.value.payee = data[key][0].payee;
+              formData.value.tin = data[key][0].tin;
+            }
+          }
+        }
       });
+
+      //save to dv detail
+      // dialog.data.accounts = data.entries;
+      // await saveAccountDetails();
+
+      //add function to set various payees to both database and in form.
       success("Reference details successfully extracted!");
     }
   } catch (e) {
-    console.log(e);
     danger(e?.response?.data?.message || "Error fetching reference details!");
   } finally {
     utility.loading = false;
   }
   return;
+};
+
+const saveVariousPayee = async () => {
+  if (dialog.data.payees.length == 0) {
+    danger("No payee entries to save.");
+    return;
+  }
+
+  try {
+    utility.loading = true;
+
+    //api call here
+    const response = await submitForm(
+      {
+        dvnumber: dialog.dvnumber,
+        brcode: dialog.brcode,
+        payees: dialog.data.payees,
+      },
+      "save-various-payee"
+    );
+
+    success(
+      `${
+        response?.data?.message || "Various Payee entries saved successfully!"
+      }`
+    );
+  } catch (error) {
+    danger("An error occurred while fetching various payees.");
+  }
+
+  utility.loading = false;
 };
 
 const refDocDialog = reactive({
@@ -144,6 +200,7 @@ const refDocDialog = reactive({
 });
 
 const options = reactive({
+  branchList: [],
   branch: { main: [], dump: [] },
   taxpayers: { main: [], dump: [] },
   accounts: { main: [], dump: [] },
@@ -190,6 +247,10 @@ const fetch = async () => {
 
       const { data } = res;
 
+      if (item.key == "branch") {
+        options.branchList = data;
+      }
+
       options[item.key].main = options[item.key].dump = data;
     } catch (e) {
       options[item.key].main = options[item.key].dump = [];
@@ -203,15 +264,23 @@ const fetch = async () => {
 watch(
   () => [formData.value.payee],
   () => {
-    if (formData.value.payee) {
-      const selected = options.taxpayers.main.find(
-        (item) => item.TIN === formData.value.payee
+    const payee = String(formData.value.payee ?? "").trim();
+
+    if (payee) {
+      const selected = options.taxpayers.dump.find(
+        (item) =>
+          String(item.RegName ?? "")
+            .trim()
+            .toLowerCase() === payee.toLowerCase()
       );
-      formData.value.tin = selected ? selected.TIN : "xxx";
+      formData.value.tin =
+        selected && String(selected.TIN ?? "").trim()
+          ? String(selected.TIN).trim()
+          : "xxx";
       return;
     }
 
-    if (!formData.value.payee && dialog.data.payees.length >= 1) {
+    if (!payee && dialog.data.payees.length >= 1) {
       formData.value.payee = "VARIOUS";
       formData.value.tin = "xxx";
       return;
@@ -244,8 +313,7 @@ const manipulateEntry = async (accountCode, action) => {
   //remove entry
   if (action === "remove") {
     formData.value.entries = formData.value.entries.filter(
-      (item) =>
-        item.acctcode !== accountCode && item?.payee !== formData.value.payee
+      (item) => item.acctcode !== accountCode
     );
     return;
   }
@@ -279,8 +347,7 @@ const manipulateEntry = async (accountCode, action) => {
 
   //add entry (check if exists first then add amounts)
   const exists = formData.value.entries.find(
-    (item) =>
-      item.acctcode === accountCode && item?.payee == formData.value.payee
+    (item) => item.acctcode === accountCode
   );
 
   if (exists) {
@@ -300,16 +367,22 @@ const manipulateEntry = async (accountCode, action) => {
     });
   }
 
-  const hasTaxAccount = formData.value.entries.some((item) => {
-    const acctname = item?.acctname?.toUpperCase() || "";
-
-    return acctname.includes("WITHHOLDING TAX");
-  });
-
-  formData.value.vatable = hasTaxAccount ? 1 : 0;
-
   return;
 };
+
+watch(
+  () => [formData.value.entries],
+  () => {
+    const hasTaxAccount = formData.value.entries.some((item) => {
+      const acctname = item?.acctname?.toUpperCase() || "";
+
+      return acctname.includes("WITHHOLDING TAX");
+    });
+
+    formData.value.vatable = hasTaxAccount ? 1 : 0;
+  },
+  { deep: true }
+);
 
 const confirmAction = (params, action) => {
   switch (action) {
@@ -368,6 +441,8 @@ const consoAction = (params, action) => {
     cancel: true,
     persistent: true,
   }).onOk(async (data) => {
+    utility.loading = true;
+
     const extractParams = {
       dvnumber: formData.value.dvnumber,
       brcode: formData.value.brcode,
@@ -376,7 +451,6 @@ const consoAction = (params, action) => {
       type: action,
       subtype: data,
     };
-    utility.loading = true;
     try {
       const res = await fetchData(extractParams, "util-fetch-consolidated");
 
@@ -470,6 +544,13 @@ watch(
   }
 );
 
+watch(
+  () => detailedAccts.value.data,
+  (newVal, oldVal) => {
+    dialog.data.accounts = detailedAccts.value.data;
+  }
+);
+
 const loadDetails = async () => {
   if (formData.value.dvnumber && formData.value.dvnumber != "") {
     utility.loading = true;
@@ -497,6 +578,39 @@ const loadDetails = async () => {
   return;
 };
 
+watch(
+  [
+    () => formData.value.fundtrans_account_from,
+    () => formData.value.fundtrans_account_to,
+  ],
+  ([source, dest]) => {
+    if (!source && !dest) {
+      return;
+    }
+
+    let particulars = `FUND TRANSFER FROM ${source} to ${dest}`;
+
+    if (formData.value.fundtrans_brcode != formData.value.brcode) {
+      // Filter branch to get branch details
+      const sourceBrDetails = options.branchList.find(
+        (branch) => branch.BrCode == formData.value.brcode
+      );
+
+      const destinationBrDetails = options.branchList.find(
+        (branch) => branch.BrCode == formData.value.fundtrans_brcode
+      );
+
+      if (sourceBrDetails && destinationBrDetails) {
+        particulars = `FUND TRANSFER FROM ${source} (${sourceBrDetails?.BrLoc}) to ${dest} (${destinationBrDetails?.BrLoc})`;
+      }
+    }
+
+    formData.value.particulars = particulars;
+    return;
+  },
+  { immediate: true }
+);
+
 //if
 onMounted(() => {
   fetch();
@@ -518,9 +632,22 @@ onMounted(() => {
           class="q-ml-lg"
           size="lg"
         />
+
+        <q-checkbox
+          :true-value="1"
+          :false-value="0"
+          v-model="formData.is_fundtransfer"
+          label="FUND TRANSFER"
+          color="primary"
+          class="q-ml-lg"
+          size="lg"
+        />
       </div>
     </div>
 
+    <!-- ft -->
+    <FundTransfer :form-data="formData" />
+    <!-- end -->
     <div class="row">
       <q-select
         outlined
@@ -561,24 +688,13 @@ onMounted(() => {
     </div>
 
     <div class="row">
-      <q-select
+      <q-input
         outlined
         :disable="dialog.show == true"
         clearable
-        fill-input
-        hide-selected
+        list="payees"
         class="col-xs-12 col-md-4 q-pa-md"
         v-model="formData.payee"
-        use-input
-        @filter="
-          (val, update, abort) =>
-            filterFn(val, update, abort, 'taxpayers', 'RegName', 'TIN')
-        "
-        :options="options.taxpayers['main']"
-        option-label="RegName"
-        option-value="TIN"
-        emit-value
-        map-options
         label="Pay To"
         :null-value="null"
       >
@@ -611,7 +727,14 @@ onMounted(() => {
             </q-tooltip>
           </q-btn>
         </template>
-      </q-select>
+      </q-input>
+      <datalist id="payees">
+        <option
+          v-for="payee in options.taxpayers['dump']"
+          :key="payee.TIN"
+          :value="String(payee.RegName ?? '').trim()"
+        />
+      </datalist>
       <q-input
         outlined
         class="col-xs-12 col-md-4 q-pa-md"
@@ -642,7 +765,7 @@ onMounted(() => {
     <div class="row">
       <q-input
         outlined
-        class="col-xs-12 col-md-4 q-pa-md"
+        class="col-xs-12 col-md-3 q-pa-md"
         label="Due Date"
         readonly
         v-model="formData.duedate"
@@ -666,15 +789,22 @@ onMounted(() => {
 
       <q-input
         outlined
-        class="col-xs-12 col-md-4 q-pa-md"
+        class="col-xs-12 col-md-3 q-pa-md"
         label="Reference No."
         v-model="formData.referenceNo"
       />
       <q-input
         outlined
-        class="col-xs-12 col-md-4 q-pa-md"
+        class="col-xs-12 col-md-3 q-pa-md"
         label="Reference Document"
         v-model="formData.referenceDoc"
+      />
+
+      <q-input
+        outlined
+        class="col-xs-12 col-md-3 q-pa-md"
+        label="Project Code (Optional)"
+        v-model="formData.project_code"
       />
     </div>
 
@@ -974,110 +1104,46 @@ onMounted(() => {
 
   <CardContainer title="Signatories">
     <div class="row">
-      <q-select
+      <q-input
+        list="employees"
         dense
         outlined
-        fill-input
-        hide-selected
         class="col-xs-12 col-md-4 q-pa-md"
         v-model="formData.preparedby"
-        use-input
-        @filter="
-          (val, update, abort) =>
-            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
-        "
-        :options="options.employees['main']"
-        option-label="wname"
-        option-value="wname"
-        emit-value
-        map-options
         label="Prepared By"
-        :null-value="null"
       />
 
-      <q-select
+      <q-input
+        list="employees"
         dense
         outlined
-        clearable
-        fill-input
-        hide-selected
         class="col-xs-12 col-md-4 q-pa-md"
         v-model="formData.checkedby"
-        use-input
-        @filter="
-          (val, update, abort) =>
-            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
-        "
-        :options="options.employees['main']"
-        option-label="wname"
-        option-value="wname"
-        emit-value
-        map-options
         label="Checked By"
-        :null-value="null"
       />
-      <q-select
+      <q-input
+        list="employees"
         dense
         outlined
-        clearable
-        fill-input
-        hide-selected
         class="col-xs-12 col-md-4 q-pa-md"
         v-model="formData.auditedby"
-        use-input
-        @filter="
-          (val, update, abort) =>
-            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
-        "
-        :options="options.employees['main']"
-        option-label="wname"
-        option-value="wname"
-        emit-value
-        map-options
         label="Audited By"
-        :null-value="null"
       />
-      <q-select
+      <q-input
+        list="employees"
         dense
         outlined
-        clearable
-        fill-input
-        hide-selected
         class="col-xs-12 col-md-6 q-pa-md"
         v-model="formData.recommendapp"
-        use-input
-        @filter="
-          (val, update, abort) =>
-            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
-        "
-        :options="options.employees['main']"
-        option-label="wname"
-        option-value="wname"
-        emit-value
-        map-options
         label="Recommending Approval"
-        :null-value="null"
       />
-      <q-select
+      <q-input
+        list="employees"
         dense
         outlined
-        clearable
-        fill-input
-        hide-selected
         class="col-xs-12 col-md-6 q-pa-md"
         v-model="formData.approvedby"
-        use-input
-        @filter="
-          (val, update, abort) =>
-            filterFn(val, update, abort, 'employees', 'wname', 'custom_value')
-        "
-        :options="options.employees['main']"
-        option-label="wname"
-        option-value="wname"
-        emit-value
-        map-options
         label="Approved By"
-        :null-value="null"
       />
     </div>
     <div align="right">
@@ -1103,4 +1169,12 @@ onMounted(() => {
   />
   <DocumentsPopup :dialog="refDocDialog" />
   <LoadingComponent :isSubmitting="utility.loading" />
+
+  <datalist id="employees">
+    <option
+      v-for="ee in options.employees['main']"
+      :key="ee.wname"
+      :value="String(ee.wname ?? 'NOT DEFINED').trim()"
+    />
+  </datalist>
 </template>

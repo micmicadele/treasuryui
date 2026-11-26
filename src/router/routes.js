@@ -4,6 +4,7 @@ import { payables } from "./Payables/payables.routes";
 import { libraries } from "./Libraries/libraries.routes";
 import { dcmemo } from "./DCMemo/dcmemo.routes";
 import { transaction } from "./Transactions/transactions.routes";
+import { reports } from "./Reports/reports.routes";
 
 const routes = [
   {
@@ -67,16 +68,19 @@ const routes = [
         component: () => import("pages/ReverbTestPage.vue"),
       },
 
-      //bank
-      ...(libraries.routes ?? []),
+      //transactions
+      ...(transaction.routes ?? []),
       // payables
       ...(payables.routes ?? []),
       // Receivables
       ...(receivables.routes ?? []),
       // DC Memo
       ...(dcmemo.routes ?? []),
-      //transactions
-      ...(transaction.routes ?? []),
+
+      //  Reports
+      ...(reports.routes ?? []),
+      //bank
+      ...(libraries.routes ?? []),
       // USER
       {
         path: "user/:id",

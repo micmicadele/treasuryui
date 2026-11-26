@@ -15,6 +15,7 @@ import LoadingComponent from "src/components/LoadingComponent.vue";
 import CFPPopup from "./components/CFPPopup.vue";
 import ProFormaPopup from "./components/ProFormaPopup.vue";
 import SelectDialog from "./components/SelectDialog.vue";
+import AttachedDocument from "./components/AttachedDocument.vue";
 import { useRouter } from "vue-router";
 
 const routeTo = redirect();
@@ -46,9 +47,21 @@ const dialog = reactive({
   modelData: { brcode: "" },
 });
 
+const attachmentDialog = reactive({
+  show: false,
+  data: [],
+});
+
 const data = reactive({
   rows: [],
-  row_val: { dvnumber: "", brcode: "", type: "", vatable: 0 },
+  row_val: {
+    dvnumber: "",
+    brcode: "",
+    type: "",
+    vatable: 0,
+    fundtrans_dvnum: "",
+    fundtrans_brcode: "",
+  },
 });
 
 //onchange of from and to date to auto set
@@ -130,26 +143,39 @@ const print = async () => {
     vatable: data.row_val?.vatable,
   };
 
-  try {
-    const response = await printReport(formData, data.row_val?.type);
+  const print = async (type, payload = formData, filename = type) => {
+    try {
+      const response = await printReport(payload, type);
 
-    printPopUp(
-      `${data.row_val?.type}-#${formData.dvnumber}|${formData.brcode}`,
-      response
-    );
-  } catch (error) {
-    danger(`${error?.response?.data?.message || "Failed to print DV"}`);
+      printPopUp(
+        `${filename}-#${payload.dvnumber}|${payload.brcode}`,
+        response
+      );
+    } catch (error) {
+      console.error(`Failed to print ${type}:`, error);
+
+      if (type === data.row_val?.type) {
+        danger(error?.response?.data?.message || "Failed to print DV");
+      }
+    }
+  };
+  console.log(data.row_val);
+
+  try {
+    await Promise.allSettled([
+      print(data.row_val?.type),
+      print("dv-detail"),
+      print("2307"),
+      print(data.row_val?.type, {
+        dvnumber: data.row_val?.fundtrans_dvnum,
+        brcode: data.row_val?.fundtrans_brcode,
+        vatable: data.row_val?.vatable,
+      }),
+    ]);
+  } finally {
+    utility.loading = false;
   }
 
-  try {
-    const res2 = await printReport(formData, "2307");
-
-    printPopUp(`2307-#${formData.dvnumber}|${formData.brcode}`, res2);
-  } catch (e) {
-    console.log(e);
-  }
-
-  utility.loading = false;
   return;
 };
 
@@ -181,6 +207,9 @@ const confirmAction = (action, rowValue) => {
   let title = "this Disbursement Voucher";
 
   switch (action) {
+    case "view":
+      title = `view and upload attachments to this DV?`;
+      break;
     default:
       title = `${action} this Disbursement Voucher`;
       break;
@@ -206,6 +235,9 @@ const confirmAction = (action, rowValue) => {
         break;
       case "print":
         print();
+        break;
+      case "view":
+        attachmentDialog.show = true;
         break;
     }
   });
@@ -404,6 +436,7 @@ onMounted(() => {
               }}
             </q-tooltip>
           </q-btn>
+
           <q-btn
             :disable="props.row.cancelled == 1"
             color="black"
@@ -418,6 +451,18 @@ onMounted(() => {
                   ? "DV Cancelled"
                   : "Edit Disbursement Voucher"
               }}
+            </q-tooltip>
+          </q-btn>
+          <q-btn
+            disable
+            color="black"
+            icon="upload_file"
+            dense
+            flat
+            @click="confirmAction('view', { ...props.row, type: 'docu' })"
+          >
+            <q-tooltip content-class="bg-grey-9 text-white" :offset="[5, 5]">
+              Attached Documents
             </q-tooltip>
           </q-btn>
           <q-btn
@@ -453,6 +498,8 @@ onMounted(() => {
     />
     <CFPPopup :dialog="dialog" v-if="dialog.type == 'cfp'" />
     <ProFormaPopup :dialog="dialog" v-if="dialog.type == 'proforma'" />
+
+    <AttachedDocument :dialog="attachmentDialog" />
 
     <LoadingComponent :isSubmitting="utility.loading" />
   </PageWrapper>

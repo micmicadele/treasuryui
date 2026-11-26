@@ -49,7 +49,7 @@ export const useAuthStore = defineStore(storeName, () => {
   };
 
   const getBranchAccess = async (EmpId) => {
-    const response = await api.get(`/user/branch-access/${EmpId}`);
+    const response = await api.get(`/user/branch-access/${EmpId}/treasury`);
 
     const { data } = response;
     if (data.length > 0) {
@@ -84,7 +84,7 @@ export const useAuthStore = defineStore(storeName, () => {
 
     if (!EmpId) return [];
 
-    const response = await api.get(`/user/branch-access/${EmpId}`);
+    const response = await api.get(`/user/branch-access/${EmpId}/treasury`);
 
     const { data } = response;
 
@@ -99,12 +99,23 @@ export const useAuthStore = defineStore(storeName, () => {
 
     return [];
   };
-
+  const getBranchesForCompany = async (company) => {
+    const response = await api.get(`/utilities/libraries/branches/${company}`);
+    const { data } = response;
+    if (data.length > 0) {
+      const result = data.map((br) => ({
+        ...br,
+      }));
+      return result;
+    }
+    return [];
+  };
   const getCurrentUser = getSessionStorage();
 
   return {
     getUser,
     getUserMenu,
+    getBranchesForCompany,
     getSessionStorage,
     isAuthenticated,
     fetchBranchAccess,

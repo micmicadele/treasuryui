@@ -15,6 +15,7 @@ export const useInitialData = () => {
     dvchck: [],
     checkdate: moment().format("YYYY-MM-DD"),
   });
+
   const select = reactive({
     brcode: "1234",
     status: 0,

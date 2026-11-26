@@ -83,7 +83,6 @@ const updateMemo = async () => {
     hoacctbrcode: auth_user.brcode == "001" ? true : false,
     encoder: auth_user.EmpId,
   };
-  console.log(formData);
 
   SessionStorage.set("dcmemo-form", formData);
   const response = await memoStore.submitForm("update", formData, id);
@@ -113,8 +112,6 @@ const getDetails = async () => {
       no: index + 1,
       ...item,
     }));
-
-    console.log(details);
   } catch (error) {
     $q.notify({
       type: "negative",

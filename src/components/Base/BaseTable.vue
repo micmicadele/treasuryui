@@ -57,6 +57,7 @@ const tableClass = computed(() =>
         <q-space />
         <q-input
           dense
+          outlined
           class="q-mr-sm"
           debounce="300"
           v-model="filter"
@@ -142,13 +143,22 @@ const tableClass = computed(() =>
       </q-td>
     </template>
 
-    <template v-slot:bottom-row>
-      <slot name="bottom" />
-    </template>
     <template v-slot:body-cell-particulars="props">
+      <q-td :props="props">
+        <slot name="particulars" :row="props.row" :props="props">
+          {{ props.value }}
+        </slot>
+      </q-td>
+    </template>
+
+    <!-- <template v-slot:body-cell-particulars="props">
       <q-td>
         <slot name="body-cell-particulars" v-bind="props" />
       </q-td>
+    </template> -->
+
+    <template v-slot:bottom-row>
+      <slot name="bottom" />
     </template>
   </q-table>
 </template>

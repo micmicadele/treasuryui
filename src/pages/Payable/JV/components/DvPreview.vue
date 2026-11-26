@@ -6,6 +6,10 @@ defineProps({
     type: Boolean,
     default: false,
   },
+  dvNumber: {
+    type: String,
+    default: "",
+  },
   payee: {
     type: String,
     default: "",
@@ -46,6 +50,10 @@ const emit = defineEmits(["update:modelValue", "okay"]);
 
       <q-card-section>
         <div class="column q-gutter-sm">
+          <div class="row">
+            <div class="text-weight-bold" style="width: 100px">DV Number :</div>
+            <div>{{ dvNumber }}</div>
+          </div>
           <div class="row">
             <div class="text-weight-bold" style="width: 100px">Payee :</div>
             <div>{{ payee }}</div>

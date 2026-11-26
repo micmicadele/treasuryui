@@ -116,7 +116,15 @@ const optionApp = reactive({
 });
 
 const handleNameOnChange = (val) => {
+  if (!val) return;
   const emp_details = val.split("|");
+
+  if (emp_details.length < 2) {
+    data.value.name = val;
+    data.value.empid = 0;
+    return;
+  }
+
   data.value.name = emp_details[0];
   data.value.empid = emp_details[1];
   let payco = emp_details[2]?.trim();
@@ -132,7 +140,6 @@ const handleNameOnChange = (val) => {
   const company_details = dump_companies.value.find(
     (data) => data.brloc === payco
   );
-  console.log([payco, company_details, dump_companies.value]);
 
   data.value.PayCoBrCode = company_details ? company_details.brcode : null;
   data.value.company = company_details ? company_details.brloc : null;
@@ -144,10 +151,15 @@ const handleAddEntry = () => {
     particular.value.focus();
     return;
   }
-  if (temp_val.monthly_due <= 0) {
-    notify.showNotify("warning", "Monthly Due?");
-    monthly_due.value.focus();
-    return;
+  if (
+    temp_val.monthly_due === null ||
+    temp_val.monthly_due === "" ||
+    temp_val.monthly_due === undefined
+  ) {
+    // notify.showNotify("warning", "Monthly Due?");
+    // monthly_due.value.focus();
+    // return;
+    temp_val.monthly_due = 0; // Default to 0 if empty
   }
   if (temp_val.amount <= 0) {
     notify.showNotify("warning", "Amount?");
@@ -165,8 +177,6 @@ const handleAddEntry = () => {
     // hidden values
     advid: particular_details[0],
   });
-
-  console.log(data.value.body);
 
   temp_val.particular = "";
   temp_val.monthly_due = "";
@@ -187,7 +197,7 @@ const totals = computed(() => ({
   ),
 
   amount: data.value.body.reduce(
-    (sum, row) => sum + Number(row.amount || 0),
+    (sum, row) => sum + Number(row.advamount || 0),
     0
   ),
 }));
@@ -299,6 +309,7 @@ onMounted(async () => {
         :action="handleNameOnChange"
         :single="true"
         :required="false"
+        :allowFreeText="true"
         clearable
       />
       <q-input
@@ -355,11 +366,7 @@ onMounted(async () => {
         ref="particular"
         design="col-xs-12 col-md-6 q-px-sm q-pt-md q-py-md"
         :optionProps="particularOptions"
-        @action="
-          (val) => {
-            console.log(val);
-          }
-        "
+        @action="(val) => {}"
         :single="true"
         :required="false"
         clearable

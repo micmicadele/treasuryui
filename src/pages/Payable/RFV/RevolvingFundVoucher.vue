@@ -1,10 +1,12 @@
 <script setup>
+import EditingUnavailableDialog from "src/components/EditingUnavailableDialog.vue";
+import { api } from "src/boot/axios";
 import BaseTableFilter from "src/components/Base/BaseTableFilter.vue";
 import PageContainer from "src/components/PageContainer.vue";
 import { computed, onMounted, ref, watch, reactive } from "vue";
 import { useReportStore } from "src/stores/Payables/rfv-store";
 import { useAuthStore } from "src/stores/auth-user/auth-store";
-import { useQuasar, date } from "quasar";
+import { useQuasar, date, SessionStorage } from "quasar";
 import { columns } from "./constants/columns";
 import LoadingComponent from "src/components/LoadingComponent.vue";
 import { redirect } from "./constants/route-name";
@@ -16,7 +18,67 @@ import moment from "moment";
 import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 
 const $q = useQuasar();
+const unpostingBusy = ref(false);
+const requestedRfvs = ref(new Set());
+const rfvKey = (row) => `${String(row.brcode).trim()}/${row.rfvnum}`;
+const canRequestUnposting = (row) => {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Manila",
+    year: "numeric",
+    month: "2-digit",
+  }).formatToParts(new Date());
+  const month = `${parts.find((p) => p.type === "year").value}-${
+    parts.find((p) => p.type === "month").value
+  }`;
+  return (
+    Number(row.posted) === 1 &&
+    Number(row.cancelled || 0) === 0 &&
+    String(row.rfvdate).slice(0, 7) === month
+  );
+};
+const requestUnposting = (row) => {
+  if (!canRequestUnposting(row) || unpostingBusy.value) return;
+  $q.dialog({
+    title: `Request unposting of RFV #${row.rfvnum}`,
+    message:
+      "Enter the reason for requesting unposting. An RFV approver will review this request.",
+    prompt: {
+      model: "",
+      type: "textarea",
+      rows: 2,
+      dense: true,
+      isValid: (value) => value.trim().length > 0 && value.length <= 2000,
+    },
+    cancel: true,
+    persistent: true,
+    ok: { label: "Submit request", color: "primary" },
+  }).onOk(async (reason) => {
+    unpostingBusy.value = true;
+    try {
+      const response = await api.post("/treasury/rfv/unposting-requests", {
+        brcode: String(row.brcode).trim(),
+        rfvnum: String(row.rfvnum),
+        requested_by: String(authStore.getSessionStorage()?.EmpId ?? ""),
+        reason: reason.trim(),
+      });
+      requestedRfvs.value.add(rfvKey(row));
+      $q.notify({ type: "positive", message: response.data.message });
+    } catch (error) {
+      if (error.response?.status === 409) requestedRfvs.value.add(rfvKey(row));
+      $q.notify({
+        type: "negative",
+        message:
+          error.response?.data?.message ||
+          "Unable to submit RFV unposting request.",
+      });
+    } finally {
+      unpostingBusy.value = false;
+    }
+  });
+};
 const authStore = useAuthStore();
+const canEditPosted =
+  String(authStore.getSessionStorage()?.brcode ?? "").trim() === "001";
 const brCode = ref(null);
 const rfvNumber = ref("");
 const alNumber = ref("");
@@ -184,7 +246,39 @@ const filteredRows = computed(() => {
   );
 });
 
+const editRFV = async (row) => {
+  if (loadingForm.value) return;
+  loadingForm.value = true;
+  const selectedBranchCode = brCode.value || undefined;
+  try {
+    await reportStore.fetchRowData({
+      ...row,
+      brcode: String(row.brcode ?? "").trim(),
+      selectedBranchCode,
+    });
+    SessionStorage.set("rfv-edit-dashboard-filters", {
+      brcode: brCode.value,
+      dateFrom: dateFrom.value,
+      dateTo: dateTo.value,
+      search: filter.value,
+    });
+    await routeTo.edit_page({ ...row, selectedBranchCode });
+  } catch (error) {
+    $q.dialog({
+      component: EditingUnavailableDialog,
+      componentProps: {
+        message:
+          error.response?.data?.message || "Unable to load RFV for editing.",
+        buttonLabel: "Close",
+      },
+    });
+  } finally {
+    loadingForm.value = false;
+  }
+};
+
 const confirmAction = async (action, row) => {
+  if (action === "edit") return editRFV(row);
   $q.dialog({
     title: "Confirm Action",
     message: `Are you sure you want to ${action} this RFV?`,
@@ -197,12 +291,6 @@ const confirmAction = async (action, row) => {
     },
   }).onOk(async () => {
     switch (action) {
-      case "edit":
-        loadingForm.value = true; // start loading
-        routeTo.edit_page(row);
-
-        loadingForm.value = false;
-        break;
       case "print":
         loadingForm.value = true; // start loading
 
@@ -317,7 +405,20 @@ watch(
 onMounted(async () => {
   loadingForm.value = true;
   await getBranches();
-  initialRows = await reportStore.fetchAllData(empid.value);
+  const savedFilters = SessionStorage.getItem("rfv-edit-dashboard-filters");
+  if (savedFilters) {
+    brCode.value = savedFilters.brcode;
+    dateFrom.value = savedFilters.dateFrom;
+    dateTo.value = savedFilters.dateTo;
+    filter.value = savedFilters.search;
+    SessionStorage.remove("rfv-edit-dashboard-filters");
+  }
+  initialRows = await reportStore.fetchAllData(
+    empid.value,
+    brCode.value,
+    dateFrom.value,
+    dateTo.value
+  );
   rows.value = [...initialRows];
   loadingForm.value = false;
 });
@@ -477,11 +578,11 @@ onMounted(async () => {
             icon="edit"
             dense
             flat
-            :disable="props.row.posted == 1"
+            :disable="props.row.posted == 1 && !canEditPosted"
             @click="confirmAction('edit', props.row)"
           >
             <q-tooltip
-              v-if="props.row.posted == 0"
+              v-if="props.row.posted == 0 || canEditPosted"
               content-class="bg-grey-9 text-white"
               :offset="[5, 5]"
             >
@@ -526,6 +627,23 @@ onMounted(async () => {
               </q-item>
             </q-list>
           </q-btn-dropdown>
+
+          <q-btn
+            v-if="canRequestUnposting(props.row)"
+            flat
+            dense
+            color="orange-9"
+            icon="settings_backup_restore"
+            aria-label="Request RFV unposting"
+            :disable="unpostingBusy || requestedRfvs.has(rfvKey(props.row))"
+            @click="requestUnposting(props.row)"
+          >
+            <q-tooltip>{{
+              requestedRfvs.has(rfvKey(props.row))
+                ? "Unposting request pending"
+                : "Request unposting"
+            }}</q-tooltip>
+          </q-btn>
         </q-td>
       </template>
     </q-table>

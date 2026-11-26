@@ -106,7 +106,7 @@ onMounted(async () => {
 
   try {
     employees.value = await getEmployees();
-    modules.value = await getModules();
+    modules.value = (await getModules()).filter(module => !['RFV Unposting Requests', 'JV Unpost/Delete Requests'].includes(module.module_name));
 
     optionModuleProps.options = [...modules.value];
     columns.value = employeeColumns;

@@ -3,12 +3,12 @@ import { computed, ref, watch } from "vue";
 import { useQuasar } from "quasar";
 import { useNotify } from "src/hooks/useNotify";
 import { useJVStore } from "src/stores/Payables/JV/jv-store";
+import { buildTransferExpensePreview } from "../helpers/transfer-expense";
 import {
   jvEntryTotals,
   money,
   normalizeJvEntries,
 } from "../helpers/jv-entry";
-import { buildTransferExpensePayload } from "../helpers/transfer-expense";
 
 const props = defineProps({
   modelValue: {
@@ -67,33 +67,6 @@ const summary = computed(() => ({
 
 const selectedBrcode = computed(() => String(props.brcode || "").trim());
 const selectedBookdate = computed(() => String(props.bookdate || "").trim());
-const transferBookdate = computed(() =>
-  previousMonthDate(selectedBookdate.value)
-);
-
-const previousMonthDate = (value) => {
-  const [month, day, year] = String(value || "").split("/");
-
-  if (!month || !day || !year) return value;
-
-  const currentMonth = Number(month);
-  const currentDay = Number(day);
-  const currentYear = Number(year);
-
-  if (!currentMonth || !currentDay || !currentYear) return value;
-
-  const target = new Date(currentYear, currentMonth - 2, 1);
-  const lastDay = new Date(
-    target.getFullYear(),
-    target.getMonth() + 1,
-    0
-  ).getDate();
-  const targetDay = Math.min(currentDay, lastDay);
-
-  return `${String(target.getMonth() + 1).padStart(2, "0")}/${String(
-    targetDay
-  ).padStart(2, "0")}/${target.getFullYear()}`;
-};
 
 const columns = [
   {
@@ -149,22 +122,18 @@ const extractTransferExpense = async () => {
   try {
     const extracted = await jvStore.transferExpense({
       brcode: selectedBrcode.value,
-      bookdate: transferBookdate.value,
+      bookdate: selectedBookdate.value,
     });
 
     extractedPayload.value = extracted;
-    extractedRows.value = mapPreviewRows(extracted.data);
-
-    const finalTransfer = buildTransferExpensePayload({
+    if (!Array.isArray(extracted.preview_details)) {
+      throw new Error("Detailed Transfer Expense preview is unavailable. Update the backend and extract again.");
+    }
+    extractedRows.value = mapPreviewRows(extracted.preview_details);
+    previewRows.value = mapPreviewRows(buildTransferExpensePreview({
       expenses: extractedRows.value,
       branch: selectedBrcode.value,
-      jvNo: props.jvNo,
-    });
-
-    previewRows.value = normalizeJvEntries(
-      finalTransfer.entries,
-      "transfer-preview"
-    );
+    }));
     previewTotals.value = jvEntryTotals(previewRows.value);
     showPreview.value = true;
 
@@ -174,7 +143,7 @@ const extractTransferExpense = async () => {
     );
   } catch (error) {
     const message =
-      error?.response?.data?.message || "Unable to extract Transfer Expense.";
+      error?.response?.data?.message || error.message || "Unable to extract Transfer Expense.";
     notify.showNotify("negative", message);
     emit("update:modelValue", false);
   } finally {

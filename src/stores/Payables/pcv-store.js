@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import useAuthStore from "src/stores/auth-user/auth-store";
 import { useNotify } from "src/hooks/useNotify";
 
 const storeName = "pcv-store";
@@ -10,7 +11,6 @@ export const usePCVStore = defineStore(storeName, () => {
 
   const handleApiError = (error, defaultMessage = "An error occurred.") => {
     const message = error?.response?.data?.message || error || defaultMessage;
-    console.log(error);
     notify.showNotify("negative", message);
     return;
   };
@@ -52,12 +52,8 @@ export const usePCVStore = defineStore(storeName, () => {
   };
 
   const storePCV = async (formData) => {
-    try {
-      const response = await api.post(`${baseUrl}/transactions/save`, formData);
-      return response;
-    } catch (error) {
-      handleApiError(error, "Error storing PCV");
-    }
+    const response = await api.post(`${baseUrl}/transactions/save`, formData);
+    return response;
   };
 
   const getHOCOA = async () => {
@@ -81,27 +77,26 @@ export const usePCVStore = defineStore(storeName, () => {
     }
   };
 
-  const editPCV = async (brcode, id) => {
+  const editPCV = async (brcode, id, selectedBranchCode) => {
+    const user = useAuthStore().getSessionStorage();
     try {
       const response = await api.get(
-        `${baseUrl}/transactions/edit/brcode-${brcode}/pcvnum-${id}`
+        `${baseUrl}/transactions/edit/brcode-${brcode}/pcvnum-${id}`,
+        { params: { selectedBranchCode, editorEmpId: String(user?.EmpId ?? "").trim() || undefined } }
       );
       return response;
     } catch (error) {
-      handleApiError(error, "Error editing PCV");
+      throw error;
     }
   };
 
   const updatePCV = async (formData, brcode, id) => {
-    try {
-      const response = await api.patch(
-        `${baseUrl}/transactions/update/brcode-${brcode}/pcvnum-${id}`,
-        formData
-      );
-      return response;
-    } catch (error) {
-      handleApiError(error, "Error updating PCV");
-    }
+    const user = useAuthStore().getSessionStorage();
+    const response = await api.patch(
+      `${baseUrl}/transactions/update/brcode-${brcode}/pcvnum-${id}`,
+      { ...formData, editorEmpId: String(user?.EmpId ?? "").trim() || undefined }
+    );
+    return response;
   };
 
   const getPreviousSignatory = async (brcode) => {
@@ -112,6 +107,18 @@ export const usePCVStore = defineStore(storeName, () => {
       return response.data;
     } catch (error) {
       handleApiError(error, "Error fetching previous signatory of PCV");
+    }
+  };
+
+  const getRrfSignatory = async (brcode, empid) => {
+    try {
+      const response = await api.get(
+        `${baseUrl}/utilities/rrf-signatory/brcode-${brcode}/emp-${empid}`
+      );
+      return response.data;
+    } catch (error) {
+      handleApiError(error, "Error fetching RRF signatories");
+      return null;
     }
   };
 
@@ -145,7 +152,6 @@ export const usePCVStore = defineStore(storeName, () => {
       const response = await api.get(
         `${baseUrl}/utilities/rate/taxcode-${taxcode}/tin-${tin}`
       );
-      console.log("fetch rate", response);
       return response;
     } catch (error) {
       handleApiError(error, "Error fetching rate");
@@ -155,7 +161,6 @@ export const usePCVStore = defineStore(storeName, () => {
   const getATC = async (tin) => {
     try {
       const response = await api.get(`${baseUrl}/utilities/atc/tin-${tin}`);
-      console.log("fetch atc", response);
       return response.data;
     } catch (error) {
       handleApiError(error, "Error fetching ATC");
@@ -194,7 +199,6 @@ export const usePCVStore = defineStore(storeName, () => {
       const res_url = window.URL.createObjectURL(blob);
       window.open(res_url, `${print_type}`, "status=1,toolbar=1,menubar=1");
     } catch (error) {
-      console.log(error);
       handleApiError(error, "Error printing");
     }
   };
@@ -212,6 +216,7 @@ export const usePCVStore = defineStore(storeName, () => {
     getPCVNumber,
     getTaxPayers,
     getPreviousSignatory,
+    getRrfSignatory,
     posting,
     printing,
     cancelPCV,

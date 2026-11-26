@@ -11,6 +11,15 @@ import { useRouter } from "vue-router";
 import { useDVStore } from "src/stores/Payables/DV/dv-store";
 import useAuthStore from "src/stores/auth-user/auth-store";
 import { printPopUp } from "src/hooks/printUtility";
+import {
+  clearSidrHandoff,
+  readSidrHandoff,
+  uniqueSidrValues,
+} from "../SIDRMonitoring/helpers/sidr-handoff";
+
+const detailedEntries = reactive({
+  data: [],
+});
 
 const { dashboard_page } = redirect();
 const { fetchData, submitForm, printReport } = useDVStore();
@@ -61,7 +70,17 @@ const details = reactive({
   referenceDoc: "",
   referenceNo: "",
   invoicenumber: "",
+  sidrEntries: [],
   entries: [],
+  // engrng
+  project_code: "",
+  // fund transfer
+
+  is_fundtransfer: 0,
+  fundtrans_dvnum: "",
+  fundtrans_brcode: "",
+  fundtrans_account_from: "",
+  fundtrans_account_to: "",
 });
 
 const prepareForm = async () => {
@@ -89,6 +108,7 @@ const prepareForm = async () => {
   }
   return;
 };
+
 const saveForm = async () => {
   loading.value = true;
   try {
@@ -120,23 +140,69 @@ const saveForm = async () => {
           console.error(`Error processing report ${report}:`, e);
         }
       }
+
+      //check if with contra dv
+      const { contra_dv } = res?.data;
+      console.log(contra_dv);
+      if (contra_dv?.brcode && contra_dv?.dvnumber) {
+        for (const report of reports) {
+          if (report === "2307" && details.vatable == 0) continue;
+
+          try {
+            const printRes = await printReport(
+              {
+                brcode: contra_dv?.brcode,
+                dvnumber: contra_dv?.dvnumber,
+              },
+              report
+            );
+
+            await printPopUp(
+              `${report}-#${contra_dv?.dvnumber}|${contra_dv?.brcode}`,
+              printRes
+            );
+          } catch (e) {
+            console.error(`Error processing report ${report}:`, e);
+          }
+        }
+      }
     } finally {
       loading.value = false;
     }
 
     success(res?.data?.message || "DV Successfully saved.");
+    clearSidrHandoff("dv");
+    dashboard_page();
   } catch (e) {
     danger(`${e?.response?.data?.message || "Something went wrong"}`);
   } finally {
     setTimeout(() => (loading.value = false), 1500);
   }
+};
 
-  // Delay reload slightly so popups can render
-  setTimeout(() => window.location.reload(), 2500);
+// Use the SIDR rows selected from the dashboard.
+const applySidrSelection = () => {
+  const rows = readSidrHandoff("dv");
+  if (!Array.isArray(rows) || !rows.length) {
+    return;
+  }
+
+  details.particulars = uniqueSidrValues(rows, "particulars").join("; ");
+  details.referenceNo = uniqueSidrValues(rows, "referencenum").join(", ");
+  details.referenceDoc = uniqueSidrValues(rows, "referencedoc").join(", ");
+  details.payee = uniqueSidrValues(rows, "supplier").join(", ");
+  details.tin = uniqueSidrValues(rows, "tin").join(", ");
+  details.sidrEntries = rows.map((row) => ({
+    brcode: String(row.brcode || "").trim(),
+    transnum: String(row.transnum || "").trim(),
+    history: row.history || null,
+  }));
+  clearSidrHandoff("dv");
 };
 
 onMounted(async () => {
   await prepareForm();
+  applySidrSelection();
 });
 </script>
 <template>
@@ -156,7 +222,11 @@ onMounted(async () => {
       </div>
     </div>
 
-    <DVForm :details="details" :action="saveForm" />
+    <DVForm
+      :details="details"
+      :action="saveForm"
+      :detailedEntries="detailedEntries"
+    />
 
     <LoadingComponent :isSubmitting="loading" />
   </PageWrapper>

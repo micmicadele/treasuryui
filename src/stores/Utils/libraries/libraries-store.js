@@ -1,5 +1,5 @@
 import { defineStore } from "pinia";
-import { api } from "src/boot/axios";
+import { api, documentAPI } from "src/boot/axios";
 import useAuthStore from "src/stores/auth-user/auth-store";
 
 const storeName = "libraries-store";
@@ -18,6 +18,10 @@ export const useLibrariesStore = defineStore(storeName, () => {
     }
 
     switch (type) {
+      case "jv-accounts":
+        return api.get(`accounts-payable/jv/accounts/${formData?.brcode}`, {
+          params: { bookdate: formData?.bookdate || undefined },
+        });
       case "accounts":
         route = `fetch-accounts/${formData?.brcode}`;
         break;
@@ -49,5 +53,26 @@ export const useLibrariesStore = defineStore(storeName, () => {
     return response;
   };
 
-  return { fetchLibrary };
+  const fetchDocumentTypes = async () => {
+    const response = await documentAPI.get(`/document-types`);
+
+    const { data } = response;
+
+    if (data?.length > 0) {
+      return data.map((dt, index) => ({
+        no: index + 1,
+        ...dt,
+      }));
+    }
+
+    return [];
+  };
+
+  const validateDocument = async (formData) => {
+    const response = await documentAPI.post(`/classify`, formData);
+
+    return response;
+  };
+
+  return { fetchLibrary, fetchDocumentTypes, validateDocument };
 });

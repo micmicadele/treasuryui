@@ -9,8 +9,19 @@ export const useNotificationStore = defineStore("notification-store", () => {
   const current_user = getSessionStorage();
 
   const getNotifications = async () => {
-    const response = await api.get(`${baseUrl}/${current_user.EmpId}`);
-    return response.data;
+    try {
+      const response = await api.get(`${baseUrl}/${current_user.EmpId}`);
+      return response.data;
+    } catch (error) {
+      // The API uses 400 for an empty notification list.
+      if (
+        error.response?.status === 400 &&
+        error.response?.data?.message === "No Notification Found"
+      ) {
+        return [];
+      }
+      throw error;
+    }
   };
 
   const getNotificationData = async (formData) => {

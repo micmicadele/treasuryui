@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import useAuthStore from "src/stores/auth-user/auth-store";
 import { checkData } from "src/hooks/useDataManipulation";
 import { formatData } from "src/hooks/DataFormatter";
 
@@ -19,7 +20,7 @@ export const useALStore = defineStore("alStore", () => {
           Preparedby: checkData(info.Preparedby),
           jvdate: info.jvdate ? FullDate(info.jvdate) : "",
           rfvdate: info.rfvdate ? FullDate(info.rfvdate) : "",
-          status: info.Posted == 1 ? 1 : info.Cancelled == 1 ? 2 : 0,
+          status: info.Cancelled == 1 ? 2 : info.Posted == 1 ? 1 : 0,
         };
       });
     } catch (e) {
@@ -53,6 +54,15 @@ export const useALStore = defineStore("alStore", () => {
     return data;
   };
 
+  const getALData = async (formdata) => {
+    const user = useAuthStore().getSessionStorage();
+    const { rfvnum, brcode, jvnum } = formdata;
+    const { data } = await api.get(`al/get-data/${rfvnum}/${brcode}/${jvnum}`, {
+      params: { selectedBranchCode: formdata.selectedBranchCode, editorEmpId: String(user?.EmpId ?? "").trim() || undefined },
+    });
+    return data;
+  };
+
   const getParticulars = async () => {
     const { data } = await api.get(`al/particulars`);
     return data;
@@ -80,7 +90,8 @@ export const useALStore = defineStore("alStore", () => {
   };
 
   const saveForm = async (formdata) => {
-    const { data } = await api.post(`al/save`, formdata);
+    const user = useAuthStore().getSessionStorage();
+    const { data } = await api.post(`al/save`, { ...formdata, editorEmpId: String(user?.EmpId ?? "").trim() || undefined });
     return data;
   };
 
@@ -93,5 +104,6 @@ export const useALStore = defineStore("alStore", () => {
     printAL,
     saveForm,
     cancelAL,
+    getALData,
   };
 });

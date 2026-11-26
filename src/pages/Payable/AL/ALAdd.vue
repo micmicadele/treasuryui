@@ -38,7 +38,11 @@ const handleTax = async () => {
   const { Company } = await getBranchDetails(formdata.brcode);
 
   if (Company == "EGMPC") return;
-  if (["VENTURES", "CREMATORY", "KIA"].some((obj) => obj == Company))
+  if (
+    ["VENTURES", "CREMATORY", "KIA", "GARDEN PAWS"].some(
+      (obj) => obj == Company
+    )
+  )
     taxes.itax = "100 500-04";
 
   taxes.wtax1 = "200 400-03";

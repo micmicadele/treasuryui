@@ -22,6 +22,10 @@ const loading = ref(false);
 const dvnumber = route?.currentRoute?.value?.params?.dvnumber || null;
 const brcode = route?.currentRoute?.value?.params?.brcode || null;
 
+const detailedEntries = reactive({
+  data: [],
+});
+
 const details = reactive({
   vatable: 0,
   dvnumber: dvnumber,
@@ -40,6 +44,7 @@ const details = reactive({
   rpcfnumber: null,
   rrfnumber: null,
   cancelled: 0,
+  is_fundtransfer: 0,
   posted: 0,
   canceldate: "",
   ContraBranch: "",
@@ -62,6 +67,14 @@ const details = reactive({
   referenceNo: "",
   invoicenumber: "",
   entries: [],
+  // engrng
+  project_code: "",
+  // fund transfer
+  is_fundtransfer: 0,
+  fundtrans_dvnum: "",
+  fundtrans_brcode: "",
+  fundtrans_account_from: "",
+  fundtrans_account_to: "",
 });
 
 const prepareForm = async () => {
@@ -76,6 +89,8 @@ const prepareForm = async () => {
     );
 
     const { data } = response;
+
+    detailedEntries.data = data["detailed"];
 
     Object.keys(data).forEach((key) => {
       if (details.hasOwnProperty(key)) {
@@ -100,43 +115,71 @@ const prepareForm = async () => {
 
 const saveForm = async () => {
   loading.value = true;
+
   try {
     const res = await submitForm({ ...details }, "save-dv");
 
-    // print reports sequentially
     const reports = ["2307", "dv", "dv-detail"];
+    const failedReports = [];
 
-    try {
+    // Reusable printing function
+    const printReports = async (brcode, dvnumber, vatable) => {
       for (const report of reports) {
-        if (report === "2307" && details.vatable === 0) continue;
+        if (report === "2307" && Number(vatable) === 0) continue;
 
-        const printRes = await printReport(
-          {
-            brcode: details.brcode,
-            dvnumber: res.data.dvnumber,
-          },
-          report
-        );
+        try {
+          const printRes = await printReport({ brcode, dvnumber }, report);
 
-        // wait for popup to open
-        await printPopUp(
-          `${report}-#${res.data.dvnumber}|${details.brcode}`,
-          printRes
-        );
+          // Validate print response
+          if (printRes instanceof Blob && printRes.size === 0) {
+            failedReports.push(`${report} (${dvnumber}): No print data`);
+            continue;
+          }
+
+          await printPopUp(`${report}-#${dvnumber}|${brcode}`, printRes);
+        } catch (error) {
+          failedReports.push(
+            `${report} (${dvnumber}): ${
+              error?.response?.data?.message ||
+              error?.message ||
+              "Printing failed"
+            }`
+          );
+
+          // Continue to the next report
+          continue;
+        }
       }
-    } catch (e) {
-      warning("Something went wrong while printing the report.");
+    };
+
+    // Print original DV
+    await printReports(details.brcode, res.data.dvnumber, details.vatable);
+
+    // Print contra DV if available
+    const { contra_dv } = res?.data || {};
+
+    if (contra_dv?.brcode && contra_dv?.dvnumber) {
+      await printReports(contra_dv.brcode, contra_dv.dvnumber, 0);
     }
 
-    success(res?.data?.message || "DV Successfully saved.");
+    // Notify after all printing attempts
+    if (failedReports.length > 0) {
+      warning(
+        `DV saved successfully, but ${failedReports.length} report(s) could not be printed.`
+      );
+
+      console.warn("Failed reports:", failedReports);
+    } else {
+      success(res?.data?.message || "DV Successfully saved.");
+    }
+
+    clearSidrHandoff("dv");
+    dashboard_page();
   } catch (e) {
     danger(`${e?.response?.data?.message || "Something went wrong"}`);
   } finally {
-    // wait a bit to ensure popups show before reload
-    setTimeout(() => window.location.reload(), 2500);
     loading.value = false;
   }
-  return;
 };
 
 onMounted(async () => {
@@ -160,7 +203,11 @@ onMounted(async () => {
       </div>
     </div>
 
-    <DVForm :details="details" :action="saveForm" />
+    <DVForm
+      :details="details"
+      :action="saveForm"
+      :detailedEntries="detailedEntries"
+    />
 
     <LoadingComponent :isSubmitting="loading" />
   </PageWrapper>

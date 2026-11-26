@@ -41,6 +41,7 @@ const acctDetails = ref([]);
 const filteredAcctDetails = ref([]);
 const VARIOUS_PAYEE = "VARIOUS";
 const VARIOUS_TIN = "xxx";
+
 const dialog = reactive({
   show: false,
   type: "",
@@ -114,6 +115,19 @@ watch(totals, (val) => {
 const formatDecimal = (val) => {
   if (val === null || val === undefined || val === "") return null;
   return parseFloat(val).toFixed(2); // always 2 decimal places
+};
+const autoTax = (val) => {
+  const gross = parseFloat(val);
+  if (isNaN(gross)) {
+    newAccount.gross = 0;
+    return;
+  }
+  newAccount.gross = Number(gross.toFixed(2));
+  if (newAccount.accountcode.trim() === "100 500-01") {
+    const tax = gross / 1.12;
+
+    newAccount.debit = Number((gross - tax).toFixed(2));
+  }
 };
 
 ///Accounts
@@ -226,14 +240,6 @@ const addDetails = () => {
   details.value.tableData.push(accountEntry);
   details.value.Accounts.push(accountEntry);
 
-  const hasTaxAccount = details.value.Accounts.some((item) => {
-    const acctname = item?.acctname?.toUpperCase() || "";
-
-    return acctname.includes("WITHHOLDING TAX");
-  });
-
-  details.value.vatable = hasTaxAccount ? 1 : 0;
-
   Object.keys(newAccount).forEach((key) => (newAccount[key] = ""));
 };
 
@@ -312,12 +318,6 @@ const removeRow = (row) => {
     details.value.tableData = [...tableData];
     details.value.Accounts = [...accounts];
   }
-
-  const hasTaxAccount = accounts.some((item) =>
-    (item?.acctname || "").toUpperCase().includes("WITHHOLDING TAX")
-  );
-
-  details.value.vatable = hasTaxAccount ? 1 : 0;
 };
 
 const validateDetailsBeforeSave = () => {
@@ -401,6 +401,7 @@ const getCheckNumber = async (BankName, brcode) => {
       rfvnum: details.value.rfvnum,
       rfvdate: details.value.rfvdate,
       brcode: details.value.brcode,
+      selectedBranchCode: details.value.selectedBranchCode,
     });
     ///Use the current Check Number for same bank
     if (response.bankname === details.value.bankname) {
@@ -421,39 +422,47 @@ const getCheckNumber = async (BankName, brcode) => {
 const filterPayTo = (val, update) => {
   if (val === "") {
     update(() => {
-      filteredPayTo.value = payToList.value.slice(0, 20);
+      filteredPayTo.value = payToList.value;
     });
     return;
   }
   update(() => {
     const needle = val.toLowerCase();
-    filteredPayTo.value = payToList.value
-      .filter(
-        (item) =>
-          item.RegName.toLowerCase().includes(needle) ||
-          item.TIN.toString().toLowerCase().includes(needle)
-      )
-      .slice(0, 20);
+    filteredPayTo.value = payToList.value.filter(
+      (item) =>
+        item.RegName.toLowerCase().includes(needle) ||
+        item.TIN.toString().toLowerCase().includes(needle)
+    );
   });
 };
 const filterPaidTo = (val, update) => {
   if (val === "") {
     update(() => {
-      filteredPaidTo.value = paidToList.value.slice(0, 20);
+      filteredPaidTo.value = paidToList.value;
     });
     return;
   }
   update(() => {
     const needle = val.toLowerCase();
-    filteredPaidTo.value = paidToList.value
-      .filter(
-        (option) =>
-          option.RegName.toLowerCase().includes(needle) ||
-          option.TIN.toString().toLowerCase().includes(needle)
-      )
-      .slice(0, 20);
+    filteredPaidTo.value = paidToList.value.filter(
+      (option) =>
+        option.RegName.toLowerCase().includes(needle) ||
+        option.TIN.toString().toLowerCase().includes(needle)
+    );
   });
 };
+
+watch(
+  () => details.value.Accounts,
+  (accounts) => {
+    const hasTaxAccount = (accounts || []).some((item) =>
+      (item?.acctname || "").toUpperCase().includes("WITHHOLDING TAX")
+    );
+
+    details.value.vatable = hasTaxAccount ? 1 : 0;
+  },
+  { deep: true, immediate: true }
+);
 
 watch(
   () => details.value.payto,
@@ -530,6 +539,25 @@ watch(
     );
     if (selected) {
       newAccount.accountname = selected.acctname.trim();
+
+      const totalDebit = details.value.tableData?.reduce(
+        (a, b) => parseFloat(a) + parseFloat(b.debit),
+        0
+      );
+
+      const totalCredit = details.value.tableData?.reduce(
+        (a, b) => parseFloat(a) + parseFloat(b.credit),
+        0
+      );
+
+      const acct = selected.acctname.trim();
+      if (
+        acct.includes("REVOLVING FUND") ||
+        acct.includes("VOUCHERS PAYABLE")
+      ) {
+        newAccount.credit = totalDebit - totalCredit;
+        newAccount.debit = 0;
+      }
     } else {
       newAccount.accountname = "";
     }
@@ -671,10 +699,15 @@ watch(
 );
 
 const autoComputeTax = async (atc) => {
-  if (
-    newAccount.accountcode == "200 500-03" ||
-    newAccount.accountcode == "200 500-04"
-  ) {
+  let acct = acctDetails.value?.find(
+    (item) => item.acctcode === newAccount.accountcode
+  );
+
+  if (!acct) {
+    return;
+  }
+
+  if (acct.acctname.includes("WITHHOLDING")) {
     var gross = parseFloat(newAccount.gross);
     var rate = 0;
 
@@ -751,7 +784,7 @@ onMounted(async () => {
 
       <div class="row">
         <q-select
-          class="col-xs-6 col-md-4 q-pa-sm"
+          class="col-xs-6 col-md-3 q-pa-sm"
           label="Branch Name"
           outlined
           :disable="true"
@@ -770,7 +803,7 @@ onMounted(async () => {
           v-model="details.brcode"
         />
         <q-input
-          class="col-xs-3 col-md-4 q-pa-sm"
+          class="col-xs-3 col-md-3 q-pa-sm"
           label="RFV Number"
           outlined
           :disable="true"
@@ -778,12 +811,19 @@ onMounted(async () => {
         />
 
         <q-input
-          class="col-xs-3 col-md-4 q-pa-sm"
+          class="col-xs-3 col-md-3 q-pa-sm"
           type="date"
           label="Date"
           outlined
           v-model="details.rfvdate"
           readonly
+        />
+
+        <q-input
+          class="col-xs-3 col-md-3 q-pa-sm"
+          label="Project Code (Optional)"
+          outlined
+          v-model="details.project_code"
         />
       </div>
 
@@ -838,24 +878,20 @@ onMounted(async () => {
           outlined
           v-model="details.chkdate"
         />
-        <q-select
-          :hint="details.payto ? `TIN #: ${details.tin}` : ''"
-          class="col-xs-4 col-md-4 q-pa-sm"
-          label="Pay To"
+        <q-input
+          :hint="
+            details.payto && dialog.data.payees?.length == 0
+              ? `TIN #: ${details.tin}`
+              : ''
+          "
           outlined
+          :disable="dialog.show == true"
           clearable
-          use-input
-          fill-input
-          hide-selected
-          input-debounce="0"
-          option-label="RegName"
-          option-value="RegName"
-          popup-content-class="text-h6"
-          emit-value
-          map-options
-          :options="filteredPayTo"
-          @filter="filterPayTo"
+          list="payees"
+          class="col-xs-3 col-md-3 q-pa-sm"
           v-model="details.payto"
+          label="Pay To"
+          :null-value="null"
         >
           <template v-slot:append>
             <q-btn
@@ -867,8 +903,8 @@ onMounted(async () => {
                   : 'check_box_outline_blank'
               "
               size="16px"
-              color="blue"
               @click.stop="openVariousPayeePopup"
+              color="blue"
             >
               VARIOUS
               <q-tooltip
@@ -880,9 +916,24 @@ onMounted(async () => {
               </q-tooltip>
             </q-btn>
           </template>
-        </q-select>
+        </q-input>
+        <datalist id="payees">
+          <option
+            v-for="payee in payToList"
+            :key="payee.RegName"
+            :value="String(payee.RegName ?? '').trim()"
+          />
+        </datalist>
+
         <q-input
-          class="col-xs-4 col-md-4 q-pa-sm"
+          class="col-xs-4 col-md-3 q-pa-sm"
+          label="TIN Number"
+          outlined
+          v-model="details.tin"
+        />
+
+        <q-input
+          class="col-xs-4 col-md-3 q-pa-sm"
           label="CV Number"
           placeholder="###-######"
           outlined
@@ -890,7 +941,7 @@ onMounted(async () => {
         />
 
         <q-input
-          class="col-xs-4 col-sm-4 q-pa-sm"
+          class="col-xs-4 col-sm-3 q-pa-sm"
           label="Total"
           outlined
           readonly
@@ -987,7 +1038,7 @@ onMounted(async () => {
         type="number"
         step="0.01"
         v-model.number="newAccount.gross"
-        @blur="newAccount.gross = formatDecimal(newAccount.gross)"
+        @blur="autoTax(newAccount.gross)"
       />
 
       <q-input

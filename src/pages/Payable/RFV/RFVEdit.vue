@@ -14,6 +14,7 @@ import moment from "moment";
 const $q = useQuasar();
 const authStore = useAuthStore();
 const loading = ref(false);
+const loadError = ref("");
 const { dashboard_page } = redirect();
 const route = useRoute();
 const reportStore = useReportStore();
@@ -27,14 +28,19 @@ const fetchDetails = async () => {
   const brcode = route.params.brcode;
 
   try {
+    loadError.value = "";
+    const current_user = await authStore.getSessionStorage();
+    const selectedBranchCode = route.query.selectedBranchCode;
     const response = await reportStore.fetchRowData({
       rfvnum: rfvnumber,
       rfvdate: rfvdate,
-      brcode: brcode,
+      brcode: String(brcode ?? "").trim(),
+      selectedBranchCode,
     });
 
     Object.keys(rfvDetails).forEach((key) => delete rfvDetails[key]);
     Object.assign(rfvDetails, response);
+    rfvDetails.selectedBranchCode = selectedBranchCode;
     rfvDetails.type = "Edit";
     rfvDetails.rfvamount = rfvDetails.rfvamount
       ? Number(rfvDetails.rfvamount).toFixed(2)
@@ -43,27 +49,29 @@ const fetchDetails = async () => {
       ? rfvDetails.payees
       : [];
 
-    const current_user = await authStore.getSessionStorage();
     rfvDetails.userid = current_user.EmpId;
 
     rfvDetails.tableData = rfvDetails.Accounts;
   } catch (err) {
+    loadError.value =
+      err.response?.data?.message || "Unable to load RFV for editing.";
+    $q.notify({ type: "negative", message: loadError.value });
     console.error("Failed to fetch RFV details:", err);
   } finally {
     loading.value = false;
   }
 };
 const updateRFV = async () => {
+  loading.value = true;
   try {
     const response = await reportStore.updateRFV(rfvDetails);
 
-    if (response?.message === "RFV updated successfully!") {
-      $q.notify({ type: "positive", message: response.message });
-    } else {
-      $q.notify({
-        type: "negative",
-        message: response?.message || "An error occurred while updating.",
-      });
+    $q.notify({ type: "positive", message: response.data?.message });
+    ///Print rfv after update
+    await reportStore.printRfv(rfvDetails.rfvnum, rfvDetails.brcode);
+
+    if (rfvDetails.vatable == 1) {
+      await reportStore.print2307(rfvDetails.rfvnum, rfvDetails.brcode);
     }
   } catch (err) {
     const msg =
@@ -71,6 +79,8 @@ const updateRFV = async () => {
     $q.notify({ type: "negative", message: msg });
     console.error(err);
   }
+  loading.value = false;
+  return;
 };
 
 onMounted(() => {
@@ -96,6 +106,9 @@ onMounted(() => {
 
     <LoadingComponent v-if="loading" :isSubmitting="loading" />
 
+    <q-banner v-else-if="loadError" class="bg-red-1 text-negative">{{
+      loadError
+    }}</q-banner>
     <RFVForm v-else :details="rfvDetails" :action="updateRFV" label="Update" />
   </PageWrapper>
 </template>

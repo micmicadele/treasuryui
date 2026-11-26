@@ -92,5 +92,41 @@ export const receivables = {
       component: () =>
         import("src/pages/Receivables/OfficialReceipt/BranchOR/OREdit.vue"),
     },
+
+    //account detail lsiting
+    {
+      path: "account-detail-listing",
+      alias: "/account-detail-listing",
+      name: "treasury-route-account-detail-listing-dashboard",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Receivable",
+        show: true,
+        linkLabel: "Account Detail Listing",
+        icon: "account_balance_wallet",
+        title: "Account Detail Listing",
+        NavCode: "003-03",
+      },
+      component: () =>
+        import("src/pages/Receivables/AccountDetailListing/ADLPage.vue"),
+    },
+
+    //subsidiary ledger
+    {
+      path: "subsidiary-ledger",
+      alias: "/subsidiary-ledger",
+      name: "treasury-route-subsidiary-ledger-dashboard",
+      meta: {
+        role: "treasury",
+        groupName: "Accounts Receivable",
+        show: true,
+        linkLabel: "Subsidiary Ledger",
+        icon: "account_balance_wallet",
+        title: "Subsidiary Ledger",
+        NavCode: "003-04",
+      },
+      component: () =>
+        import("src/pages/Receivables/SubsidiaryLedger/SLPage.vue"),
+    },
   ],
 };

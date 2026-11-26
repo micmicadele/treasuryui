@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, reactive, ref, toRefs } from "vue";
-import SignatoryFilter from "../../PCV/components/SignatoryFilter.vue";
+import SignatoryFilter from "./SignatoryFilter.vue";
 import { useLibraryStore } from "src/stores/library-store/library-store";
 
 const props = defineProps({

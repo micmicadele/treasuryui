@@ -1,5 +1,6 @@
 import { defineStore } from "pinia";
 import { api } from "src/boot/axios";
+import useAuthStore from "src/stores/auth-user/auth-store";
 import { useNotify } from "src/hooks/useNotify";
 
 const storeName = "report-store";
@@ -25,7 +26,7 @@ export const useReportStore = defineStore(storeName, () => {
 
   const getBranches = async (id) => {
     try {
-      const response = await api.get(`/user/branch-access/${id}`);
+      const response = await api.get(`/user/branch-access/${id}/treasury`);
       return response.data;
     } catch (error) {
       return [];
@@ -185,29 +186,24 @@ export const useReportStore = defineStore(storeName, () => {
     }
   };
   const save = async (formData) => {
-    try {
-      const response = await api.post(`/treasury/save`, formData);
-      return response.data;
-    } catch (error) {
-      console.log(error);
-    }
+    const response = await api.post(`/treasury/save`, formData);
+    return response;
   };
 
   const fetchRowData = async (formData) => {
+    const user = useAuthStore().getSessionStorage();
     try {
-      const response = await api.post(`/treasury/fetchRowData`, formData);
+      const response = await api.post(`/treasury/fetchRowData`, { ...formData, editorEmpId: String(user?.EmpId ?? "").trim() || undefined });
       return response.data;
     } catch (error) {
       console.log(error);
+      throw error;
     }
   };
   const updateRFV = async (formData) => {
-    try {
-      const response = await api.post(`/treasury/updateRFV`, formData);
-      return response.data;
-    } catch (error) {
-      console.log(error);
-    }
+    const user = useAuthStore().getSessionStorage();
+    const response = await api.post(`/treasury/updateRFV`, { ...formData, editorEmpId: String(user?.EmpId ?? "").trim() || undefined });
+    return response;
   };
 
   const fetchAccount = async (formData) => {

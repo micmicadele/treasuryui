@@ -1,0 +1,146 @@
+<script setup>
+import { toRefs, ref, watch } from "vue";
+
+const position = ref(null);
+
+const props = defineProps({
+  optionProps: Object,
+  action: {
+    type: Function,
+    default: () => {},
+  },
+
+  hint: {
+    type: String,
+    default: "",
+  },
+  design: {
+    type: String,
+    default: "col-xs-12 col-md-12 q-px-sm",
+  },
+  required: {
+    type: Boolean,
+    default: true,
+  },
+  icon: {
+    type: String,
+    default: "checklist",
+  },
+  single: {
+    type: Boolean,
+    default: true,
+  },
+  loading: {
+    type: Boolean,
+    default: false,
+  },
+  readonly: {
+    type: Boolean,
+    default: false,
+  },
+  fontSize: {
+    type: String,
+    default: "text-h6",
+  },
+});
+
+const { label, options, optionClone, optionLabel, optionValue, model, key } =
+  toRefs(props.optionProps);
+
+const filterFn = (val, update, abort) => {
+  update(() => {
+    const needle = val.toLocaleLowerCase();
+    options.value = optionClone.value.filter(
+      (v) => v[optionLabel.value].toLocaleLowerCase().indexOf(needle) > -1
+    );
+  });
+};
+
+const handleOnChange = (val) => {
+  if (!val) return;
+  const empid = val.split("|")[1];
+
+  // Find the selected employee by empid
+  const selected = optionClone.value.find(
+    (item) => item.EmpID == empid || item.wname == val
+  );
+  const posKey = key.value.replace(/by$/, "pos");
+
+  if (selected) model.value[posKey] = selected.Positn || "";
+  else model.value[posKey] = "";
+};
+
+const setModel = (val) => {
+  model.value[key] = val;
+};
+</script>
+<template>
+  <q-select
+    v-if="required"
+    outlined
+    :class="design"
+    :options="options"
+    :hint="hint"
+    :label="label"
+    use-input
+    hide-selected
+    :input-class="fontSize"
+    :popup-content-class="fontSize"
+    fill-input
+    input-debounce="0"
+    v-model="model[key]"
+    :option-label="optionLabel"
+    :option-value="optionValue"
+    :emit-value="single"
+    :map-options="single"
+    @update:model-value="(e) => handleOnChange(e)"
+    @filter="filterFn"
+    @input-value="setModel"
+    lazy-rules
+    :loading="loading"
+    :readonly="loading || readonly"
+    :rules="[
+      (val) =>
+        (val !== null && val !== undefined && val !== '') ||
+        `${label} is Required`,
+    ]"
+  >
+    <template v-slot:no-option>
+      <q-item>
+        <q-item-section class="text-grey"> No results </q-item-section>
+      </q-item>
+    </template>
+  </q-select>
+
+  <q-select
+    v-else
+    outlined
+    :class="design"
+    :options="options"
+    :label="label"
+    use-input
+    :hint="hint"
+    hide-selected
+    :input-class="fontSize"
+    :popup-content-class="fontSize"
+    fill-input
+    input-debounce="0"
+    v-model="model[key]"
+    :option-label="optionLabel"
+    :option-value="optionValue"
+    :emit-value="single"
+    :map-options="single"
+    @update:model-value="(e) => handleOnChange(e)"
+    @filter="filterFn"
+    @input-value="setModel"
+    lazy-rules
+    :loading="loading"
+    :readonly="loading || readonly"
+  >
+    <template v-slot:no-option>
+      <q-item>
+        <q-item-section class="text-grey"> No results </q-item-section>
+      </q-item>
+    </template>
+  </q-select>
+</template>

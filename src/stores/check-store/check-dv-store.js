@@ -84,6 +84,11 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
     return data;
   };
 
+  const getDvPayees = async (brcode, dvnumber) => {
+    const { data } = await api.get(`${baseUrl}/dv/payee/${brcode}/${dvnumber}`);
+    return data;
+  };
+
   const getTransmital = async () => {
     try {
       const { data } = await api.get(`${baseUrl}/transmit`);
@@ -189,6 +194,14 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
     return data;
   };
 
+  const extractChecks = async (formdata) => {
+    const response = await api.post(`${baseUrl}/extract`, {
+      ...formdata,
+      UserID: user?.EmpId,
+    });
+    return response;
+  };
+
   return {
     checkForm,
     getDashboard,
@@ -206,5 +219,7 @@ export const useCheckDVStore = defineStore("check-dv-store", () => {
     releaseCheck,
     saveTransmit,
     saveCheckPrep,
+    extractChecks,
+    getDvPayees,
   };
 });

@@ -1,15 +1,15 @@
 <script setup>
-import { ref, reactive, onMounted, computed, toRefs } from "vue";
+import { ref, reactive, watch, computed, toRefs } from "vue";
 import CardContainer from "src/components/CardContainer.vue";
 import { useNotify } from "src/hooks/useNotify";
-import { useLibraryStore } from "src/stores/library-store/library-store";
+import { useLibrariesStore } from "src/stores/Utils/libraries/libraries-store";
 import { entryColumns } from "../constants/jv-initial-values";
 import OtherJvDetails from "./OtherJvDetails.vue";
 import JvGpc from "./JvGpc.vue";
 import { useQuasar } from "quasar";
 
 const notify = useNotify();
-const libStore = useLibraryStore();
+const { fetchLibrary } = useLibrariesStore();
 const $q = useQuasar();
 
 const props = defineProps({
@@ -55,9 +55,34 @@ const rows = computed({
   },
 });
 
+let accountRequestId = 0;
 const getAccountCodes = async () => {
-  temp_acctcodes.value = await libStore.getCOA();
+  const requestId = ++accountRequestId;
+  temp_acctcodes.value = [];
+  acctcodes.value = [];
+  clearForm();
+  if (!formData.value.branch || !formData.value.bookEntryDate) return;
+  const response = await fetchLibrary(
+    { brcode: formData.value.branch, bookdate: formData.value.bookEntryDate },
+    "jv-accounts"
+  );
+
+  if (requestId !== accountRequestId) return;
+  temp_acctcodes.value = response.data || [];
   acctcodes.value = temp_acctcodes.value;
+};
+
+const filterAccount = (val, update) => {
+  update(() => {
+    const needle = val.toLowerCase();
+
+    acctcodes.value = temp_acctcodes.value.filter(
+      (item) =>
+        item.acctcode?.toLowerCase().includes(needle) ||
+        item.acctname?.toLowerCase().includes(needle) ||
+        item.custom_value?.toLowerCase().includes(needle)
+    );
+  });
 };
 
 const handleAcctCodeOnChange = (val) => {
@@ -72,7 +97,7 @@ const handleAcctCodeOnChange = (val) => {
   if (!selected) return;
 
   temp_val.acctcode = selected.acctcode;
-  temp_val.acctname = selected.acctname || selected.AccountName || "";
+  temp_val.acctname = selected.acctname || "";
 
   temp_val.debit = "";
   temp_val.credit = "";
@@ -87,20 +112,15 @@ const handleAddEntry = () => {
     return;
   }
 
-  if (!temp_val.debit && !temp_val.credit) {
-    notify.showNotify("warning", "Debit or Credit?");
-    return;
-  }
-
-  if (temp_val.debit > 0 && temp_val.credit > 0) {
-    notify.showNotify("warning", "Debit or Credit?");
+  if (Number(temp_val.debit || 0) <= 0 && Number(temp_val.credit || 0) <= 0) {
+    notify.showNotify("warning", "Debit and Credit cannot both be zero.");
     return;
   }
 
   rows.value = [
     ...rows.value,
     {
-      id: Date.now(), // unique row id
+      id: Date.now(),
       acctcode: temp_val.acctcode,
       acctname: temp_val.acctname,
       debit: Number(temp_val.debit || 0),
@@ -149,16 +169,57 @@ const clearForm = () => {
 };
 
 const handleSaveOtherDetails = (entries) => {
-  rows.value = [...rows.value, ...entries];
+  formData.value.entryAccountDetails = [...entries];
+
+  if (formData.value.transferTakeup === "takeup") return;
+
+  if (rows.value.length) {
+    $q.dialog({
+      title: "Confirm Detail Entries",
+      message: "Do you want to proceed with this action?",
+      cancel: true,
+      persistent: true,
+    }).onOk(() => {
+      rows.value = [...entries];
+
+      notify.showNotify("positive", "Replaced successfully.");
+    });
+
+    return;
+  }
+
+  rows.value = [...entries];
 };
 
 const handleSaveJvGpcDetails = (entries) => {
-  rows.value = [...rows.value, ...entries];
+  formData.value.entryArDetails = [...entries];
+
+  console.log("JV GPC SAVE", rows.value);
+  if (rows.value.length) {
+    $q.dialog({
+      message: "Existing entries will be replaced by JV AR entries. Continue?",
+      cancel: true,
+      persistent: true,
+    }).onOk(() => {
+      rows.value = [...entries];
+
+      notify.showNotify("positive", "Replaced successfully.");
+    });
+
+    return;
+  }
+
+  rows.value = [...entries];
 };
 
-onMounted(async () => {
-  await getAccountCodes();
-});
+
+watch(
+  () => [formData.value.branch, formData.value.bookEntryDate],
+  () => getAccountCodes().catch(() => {
+    notify.showNotify("negative", "Unable to load JV accounts. Please try again.");
+  }),
+  { immediate: true }
+);
 </script>
 
 <template>
@@ -187,7 +248,7 @@ onMounted(async () => {
       </div>
     </div>
 
-    <div class="row justify-center q-gutter-md">
+    <div class="row justify q-gutter-md">
       <q-select
         outlined
         use-input
@@ -195,10 +256,11 @@ onMounted(async () => {
         hide-selected
         input-debounce="0"
         clearable
-        class="col-xs-12 col-md-3"
+        @filter="filterAccount"
+        class="col-xs-12 col-md-2"
         v-model="temp_val.acctcode"
         :options="acctcodes"
-        option-label="AccountName"
+        option-label="custom_value"
         option-value="acctcode"
         emit-value
         map-options
@@ -209,7 +271,7 @@ onMounted(async () => {
       <q-input
         outlined
         readonly
-        class="col-xs-12 col-md-3"
+        class="col-xs-12 col-md-4"
         label="Account Name"
         v-model="temp_val.acctname"
       />
@@ -221,7 +283,6 @@ onMounted(async () => {
         label="Debit"
         placeholder="0"
         v-model="temp_val.debit"
-        :readonly="!!temp_val.credit"
       />
 
       <q-input
@@ -231,7 +292,6 @@ onMounted(async () => {
         label="Credit"
         placeholder="0"
         v-model="temp_val.credit"
-        :readonly="!!temp_val.debit"
       />
 
       <q-btn
@@ -323,12 +383,14 @@ onMounted(async () => {
     <OtherJvDetails
       :dialog="otherJvDialog"
       :form-data="formData"
+      :details="formData.entryAccountDetails"
       @update:show="otherJvDialog.show = $event"
       @save="handleSaveOtherDetails"
     />
     <JvGpc
       :dialog="jvGpc"
       :form-data="formData"
+      :details="formData.entryArDetails"
       @update:show="jvGpc.show = $event"
       @save="handleSaveJvGpcDetails"
     />
