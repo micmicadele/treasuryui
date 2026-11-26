@@ -13,6 +13,16 @@ export const columns = [
   // },
 
   {
+    name: "BranchName",
+    required: true,
+    label: "Branch Name",
+    align: "left",
+    field: "BranchName",
+    format: (val) => ` ${val ?? ""}`,
+    sortable: true,
+  },
+
+  {
     name: "BankName",
     required: true,
     label: "Account Name",
