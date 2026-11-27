@@ -15,6 +15,7 @@ import BaseChip from "src/components/Base/BaseChip.vue";
 import { formatData } from "src/hooks/DataFormatter";
 import { createModalInstance } from "src/composables/dialogs/createModalInstance";
 import ContainerDialog from "src/components/Dialog/ContainerDialog.vue";
+import DateRangeModal from "src/components/Dialog/DateRangeModal.vue";
 import { useCheckStore } from "src/stores/check-store/check-store";
 import BaseIconButton from "src/components/Base/BaseIconButton.vue";
 import ConfirmationDialog from "src/components/Dialog/ConfirmationDialog.vue";
@@ -30,6 +31,10 @@ import SelectBanks from "src/components/DataBinded/SelectBanks.vue";
 const { getSessionStorage } = useAuthStore();
 const { getBanks } = useBankProfilingStore();
 const { dialog, showConfirmationDialog } = createModalInstance();
+const {
+  dialog: dateRangeDialog,
+  showConfirmationDialog: showDateRangeDialog,
+} = createModalInstance();
 const {
   intransitDialogBody,
   releasedCheckDialogBody,
@@ -48,6 +53,13 @@ const tableColumns = ref([]);
 const branch = reactive({
   brcode: currentUser.brcode.trim(),
   bankinitial: { bankid: null, bankinitial: "", bankname: "All Banks" },
+});
+
+// Store date range for persistent filtering
+const dateRange = reactive({
+  dateFrom: null,
+  dateTo: null,
+  isActive: false,
 });
 
 const loading = ref(true);
@@ -188,7 +200,29 @@ onMounted(async () => {
 
   pageLoading(true, "Loading Account Dashboard...");
 
-  rows.value = await getReports(currentUser.brcode);
+  // Try to restore date range from localStorage
+  const savedDateRange = localStorage.getItem('dashboardDateRange');
+  if (savedDateRange) {
+    try {
+      const parsed = JSON.parse(savedDateRange);
+      if (parsed.isActive && parsed.dateFrom && parsed.dateTo) {
+        dateRange.isActive = parsed.isActive;
+        dateRange.dateFrom = parsed.dateFrom;
+        dateRange.dateTo = parsed.dateTo;
+        console.log("📅 Restored date range from localStorage:", parsed);
+      }
+    } catch (error) {
+      console.error("Error parsing saved date range:", error);
+    }
+  }
+
+  // Check if date range is active (either from localStorage or current state)
+  if (dateRange.isActive && dateRange.dateFrom && dateRange.dateTo) {
+    console.log("🔄 Initial load with date range:", { from: dateRange.dateFrom, to: dateRange.dateTo });
+    rows.value = await getReports(currentUser.brcode, dateRange.dateFrom, dateRange.dateTo);
+  } else {
+    rows.value = await getReports(currentUser.brcode);
+  }
 
   loading.value = false;
   pageLoading(false);
@@ -232,11 +266,52 @@ watch(
     // Cleanup existing subscription
     cleanupBankChannel();
 
-    rows.value = await getReports(newBrcode);
+    // Apply date range filter if active
+    if (dateRange.isActive && dateRange.dateFrom && dateRange.dateTo) {
+      console.log("🔄 Fetching with date range:", dateRange.dateFrom, "to", dateRange.dateTo);
+      rows.value = await getReports(newBrcode, dateRange.dateFrom, dateRange.dateTo);
+    } else {
+      rows.value = await getReports(newBrcode);
+    }
     loading.value = false;
 
     // Re-setup subscription
     setupBankChannel(handleBankUpdate);
+  }
+);
+
+// Watch for date range changes to update data with new filter
+watch(
+  () => ({ isActive: dateRange.isActive, from: dateRange.dateFrom, to: dateRange.dateTo }),
+  async (newDateRange) => {
+    // Only refetch if already loaded and date range is active
+    if (rows.value.length > 0) {
+      loading.value = true;
+      console.log("📅 Date range changed, refetching data...", newDateRange);
+      
+      // Save to localStorage for persistence across page loads
+      if (newDateRange.isActive) {
+        localStorage.setItem('dashboardDateRange', JSON.stringify({
+          isActive: newDateRange.isActive,
+          dateFrom: newDateRange.from,
+          dateTo: newDateRange.to
+        }));
+        console.log("💾 Date range saved to localStorage");
+      } else {
+        localStorage.removeItem('dashboardDateRange');
+        console.log("🗑️ Date range cleared from localStorage");
+      }
+      
+      if (newDateRange.isActive && newDateRange.from && newDateRange.to) {
+        rows.value = await getReports(branch.brcode, newDateRange.from, newDateRange.to);
+        console.log("✅ Data refetched with new date range");
+      } else {
+        rows.value = await getReports(branch.brcode);
+        console.log("✅ Data refetched without date range");
+      }
+      
+      loading.value = false;
+    }
   }
 );
 
@@ -333,31 +408,35 @@ const fetchData = async (row, type) => {
     accountcode: row.AcctCode,
   };
 
+  // Add date range parameters if active
+  const dateFromParam = dateRange.isActive && dateRange.dateFrom ? dateRange.dateFrom : null;
+  const dateToParam = dateRange.isActive && dateRange.dateTo ? dateRange.dateTo : null;
+
   // mapping for cleaner logic
   const config = {
     fundReceipt: {
       columns: fundReceiptColumns,
-      fetch: () => getFundReceipt(formData),
+      fetch: () => getFundReceipt(formData, dateFromParam, dateToParam),
       title: "Fund Transfer Receipts",
     },
     disbursement: {
       columns: disbursementColumn,
-      fetch: () => getDisbursement(row.AcctNum, row.brcode),
+      fetch: () => getDisbursement(row.AcctNum, row.brcode, dateFromParam, dateToParam),
       title: "Disbursements",
     },
     forReleaseCheck: {
       columns: releasedCheckColumns,
-      fetch: () => getChecks(row.AcctNum, row.brcode),
+      fetch: () => getChecks(row.AcctNum, row.brcode, dateFromParam, dateToParam),
       title: "Scheduled for Release Checks",
     },
     releasedCheck: {
       columns: releasedCheckColumns,
-      fetch: async () => await getReleasedChecks(row.AcctNum, row.brcode),
+      fetch: async () => await getReleasedChecks(row.AcctNum, row.brcode, dateFromParam, dateToParam),
       title: "Released Checks",
     },
     intransitFunds: {
       columns: fundTransitColumns,
-      fetch: () => getTransferChecks(formData),
+      fetch: () => getTransferChecks(formData, dateFromParam, dateToParam),
       title: "Intransit Funds",
     },
   };
@@ -386,10 +465,28 @@ const fetchData = async (row, type) => {
 const handlePrintColumn = async (type) => {
   pageLoading(true, "Loading Print Layout...");
   row.type = type;
+  
+  // Calculate totals for numeric columns
+  const totals = {
+    No: "TOTAL",
+    checkamount: tableRows.value.reduce((sum, row) => sum + (parseFloat(row.checkamount) || 0), 0),
+    checkdate: "",
+    dvnumber: "",
+    checknumber: "",
+    particulars: "",
+    from_acctname: "",
+    to_acctname: "",
+    acctcode: "",
+  };
+  
+  const bodyWithTotals = [...tableRows.value, totals];
+  
   const formdata = {
     head: JSON.stringify(selectedRow),
-    body: JSON.stringify(tableRows.value),
+    body: JSON.stringify(bodyWithTotals),
     column: JSON.stringify(tableColumns.value),
+    dateFrom: dateRange.isActive ? dateRange.dateFrom : null,
+    dateTo: dateRange.isActive ? dateRange.dateTo : null,
   };
 
   await printColumn(formdata);
@@ -398,12 +495,34 @@ const handlePrintColumn = async (type) => {
 
 const handlePrintBankAccount = async () => {
   pageLoading(true, "Loading Print Layout...");
+  
+  // Calculate totals for numeric columns
+  const totals = {
+    BranchName: "TOTALS",
+    BankName: "",
+    AcctNum: "",
+    AcctCode: "",
+    BegBal: rows.value.reduce((sum, row) => sum + (parseFloat(row.BegBal) || 0), 0),
+    Daily: rows.value.reduce((sum, row) => sum + (parseFloat(row.Daily) || 0), 0),
+    TotalIntransitReceivedFunds: rows.value.reduce((sum, row) => sum + (parseFloat(row.TotalIntransitReceivedFunds) || 0), 0),
+    TotalDV: rows.value.reduce((sum, row) => sum + (parseFloat(row.TotalDV) || 0), 0),
+    BankBalance: rows.value.reduce((sum, row) => sum + (parseFloat(row.BankBalance) || 0), 0),
+    TotalIntransitFunds: rows.value.reduce((sum, row) => sum + (parseFloat(row.TotalIntransitFunds) || 0), 0),
+    TotalForReleaseCheck: rows.value.reduce((sum, row) => sum + (parseFloat(row.TotalForReleaseCheck) || 0), 0),
+    TotalReleasedCheck: rows.value.reduce((sum, row) => sum + (parseFloat(row.TotalReleasedCheck) || 0), 0),
+    AdjustedBalance: rows.value.reduce((sum, row) => sum + (parseFloat(row.AdjustedBalance) || 0), 0),
+  };
+  
+  const bodyWithTotals = [...rows.value, totals];
+  
   const formdata = {
     header: JSON.stringify({
       title: "Bank Account Report",
       brcode: branch.brcode,
     }),
-    body: JSON.stringify(rows.value),
+    body: JSON.stringify(bodyWithTotals),
+    dateFrom: dateRange.isActive ? dateRange.dateFrom : null,
+    dateTo: dateRange.isActive ? dateRange.dateTo : null,
   };
   await printBankAccount(formdata);
   pageLoading(false);
@@ -502,11 +621,43 @@ const handleShowForwardDialog = async (row) => {
     confirmLabel: "Forward",
   });
 };
+
+// Handle date range filter
+const handleShowDateRangeModal = () => {
+  console.log("📅 Opening date range filter modal");
+  dateRangeDialog.show = true;
+  dateRangeDialog.title = "Filter by Date Range";
+  dateRangeDialog.icon = "date_range";
+  dateRangeDialog.color = "primary";
+  dateRangeDialog.applyAction = async (selectedDateRange) => {
+    console.log("🔄 Applying date filter:", selectedDateRange);
+    pageLoading(true, "Loading data with date filter...");
+    try {
+      // Store the date range for persistent filtering
+      dateRange.dateFrom = selectedDateRange.dateFrom;
+      dateRange.dateTo = selectedDateRange.dateTo;
+      dateRange.isActive = true;
+      
+      console.log("💾 Storing date range:", dateRange);
+      rows.value = await getReports(branch.brcode, dateRange.dateFrom, dateRange.dateTo);
+      console.log("✅ Dashboard data updated with filtered results");
+    } catch (error) {
+      console.error("❌ Error applying date filter:", error);
+      danger("Failed to load filtered data");
+    } finally {
+      pageLoading(false);
+    }
+  };
+  dateRangeDialog.cancelAction = () => {
+    console.log("❌ Date range filter cancelled");
+  };
+};
 </script>
 
 <template>
   <PageContainer>
     <ConfirmationDialog :dialogData="forwardDialog" />
+    <DateRangeModal :dialogData="dateRangeDialog" />
 
     <!--DIALOG TABLE-->
     <ContainerDialog :dialogData="dialog">
@@ -554,6 +705,22 @@ const handleShowForwardDialog = async (row) => {
       <template #top>
         <SelectBranch :branch="branch" design="col-xs-12 col-md-4 q-px-sm" />
         <SelectBanks :branch="branch" design="col-xs-12 col-md-4 q-px-sm" />
+        <BaseIconButton
+          icon="calendar_month"
+          @click="handleShowDateRangeModal"
+          :tooltip="dateRange.isActive ? `Filter: ${dateRange.dateFrom} to ${dateRange.dateTo}` : 'Filter by Date Range'"
+          :color="dateRange.isActive ? 'positive' : 'primary'"
+        />
+        <q-badge 
+          v-if="dateRange.isActive"
+          color="positive" 
+          text-color="white" 
+          floating
+          rounded
+          class="q-ml-xs"
+        >
+          📅
+        </q-badge>
         <BaseIconButton
           icon="print"
           @click="async () => await handlePrintBankAccount()"

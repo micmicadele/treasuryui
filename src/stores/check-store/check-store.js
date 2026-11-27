@@ -90,9 +90,13 @@ export const useCheckStore = defineStore(storeName, () => {
     }
   };
 
-  const getChecks = async (id, brcode) => {
+  const getChecks = async (id, brcode, dateFrom = null, dateTo = null) => {
     try {
-      const response = await api.get(`check/account/${id}/${brcode}`);
+      let url = `check/account/${id}/${brcode}`;
+      if (dateFrom && dateTo) {
+        url += `?date_from=${dateFrom}&date_to=${dateTo}`;
+      }
+      const response = await api.get(url);
       console.log(response);
       if (response.status === 200) {
         const result = response.data.map((data, index) => ({
@@ -107,9 +111,13 @@ export const useCheckStore = defineStore(storeName, () => {
     }
   };
 
-  const getReleasedChecks = async (id, brcode) => {
+  const getReleasedChecks = async (id, brcode, dateFrom = null, dateTo = null) => {
     try {
-      const response = await api.get(`check/released/${id}/${brcode}`);
+      let url = `check/released/${id}/${brcode}`;
+      if (dateFrom && dateTo) {
+        url += `?date_from=${dateFrom}&date_to=${dateTo}`;
+      }
+      const response = await api.get(url);
       console.log(response);
       console.log(newReleasedChecks.value);
 
@@ -153,9 +161,13 @@ export const useCheckStore = defineStore(storeName, () => {
     }
   };
 
-  const getDisbursement = async (id, brcode) => {
+  const getDisbursement = async (id, brcode, dateFrom = null, dateTo = null) => {
     try {
-      const response = await api.get(`check/disbursement/${id}/${brcode}`);
+      let url = `check/disbursement/${id}/${brcode}`;
+      if (dateFrom && dateTo) {
+        url += `?date_from=${dateFrom}&date_to=${dateTo}`;
+      }
+      const response = await api.get(url);
       console.log(newDisbursements.value);
 
       if (response.status === 200) {
@@ -186,9 +198,14 @@ export const useCheckStore = defineStore(storeName, () => {
     }
   };
 
-  const getTransferChecks = async (formData) => {
+  const getTransferChecks = async (formData, dateFrom = null, dateTo = null) => {
     try {
-      const response = await api.post(`check/transfer`, formData);
+      const payload = { ...formData };
+      if (dateFrom && dateTo) {
+        payload.date_from = dateFrom;
+        payload.date_to = dateTo;
+      }
+      const response = await api.post(`check/transfer`, payload);
       console.log(response);
       if (response.status === 200) {
         const result = response.data.map((check, index) => ({
@@ -207,9 +224,14 @@ export const useCheckStore = defineStore(storeName, () => {
     }
   };
 
-  const getFundReceipt = async (formData) => {
+  const getFundReceipt = async (formData, dateFrom = null, dateTo = null) => {
     try {
-      const response = await api.post(`check/receipt`, formData);
+      const payload = { ...formData };
+      if (dateFrom && dateTo) {
+        payload.date_from = dateFrom;
+        payload.date_to = dateTo;
+      }
+      const response = await api.post(`check/receipt`, payload);
       if (response.status === 200) {
         console.log(newFundReceipts.value);
 

@@ -84,17 +84,36 @@ export const useDepositStore = defineStore(storeName, () => {
     return response;
   };
 
-  const getReports = async (brcode) => {
+  // Helper function to build dashboard report URL with optional date range
+  const buildReportUrl = (brcode, dateFrom = null, dateTo = null) => {
+    let url = `dashboard/report/${brcode}`;
+    
+    // Validate and add date parameters
+    if (dateFrom && dateTo) {
+      const from = typeof dateFrom === 'string' ? dateFrom.trim() : dateFrom;
+      const to = typeof dateTo === 'string' ? dateTo.trim() : dateTo;
+      
+      if (from && to) {
+        url += `?date_from=${encodeURIComponent(from)}&date_to=${encodeURIComponent(to)}`;
+        console.log("📅 Report URL with date range:", { brcode, dateFrom: from, dateTo: to });
+      }
+    }
+    
+    return url;
+  };
+
+  const getReports = async (brcode, dateFrom = null, dateTo = null) => {
     try {
-      const response = await api.get(`dashboard/report/${brcode}`);
-      console.log(response);
-      // return;
+      const url = buildReportUrl(brcode, dateFrom, dateTo);
+      
+      console.log("🔄 Fetching reports from:", url);
+      const response = await api.get(url);
+      console.log("✅ Response received with", response.data.length, "records");
+      
       if (response.status === 200) {
         // Map the response data to an array of promises
         const resultPromises = response.data.map(async (report, index) => ({
           No: ++index,
-          // totalDisbursement: await getDisbursementSum(report.AcctNum),
-          // totalDisbursement: 0,
           alert_dv: 0,
           alert_received: 0,
           ...report,
@@ -104,17 +123,11 @@ export const useDepositStore = defineStore(storeName, () => {
         // Wait for all promises to resolve using Promise.all()
         const result = await Promise.all(resultPromises);
 
-        // Log the result
-        console.log("Processed data:", result);
-
-        // Return the result
-        return result;
-
-        console.log(result);
+        console.log("✅ Processed data:", result);
         return result;
       }
     } catch (error) {
-      console.log(error);
+      console.error("❌ Error fetching reports:", error);
       return [];
     }
   };
