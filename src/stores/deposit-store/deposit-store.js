@@ -84,18 +84,31 @@ export const useDepositStore = defineStore(storeName, () => {
     return response;
   };
 
+  // Helper function to build dashboard report URL with optional date range
+  const buildReportUrl = (brcode, dateFrom = null, dateTo = null) => {
+    let url = `dashboard/report/${brcode}`;
+    
+    // Validate and add date parameters
+    if (dateFrom && dateTo) {
+      const from = typeof dateFrom === 'string' ? dateFrom.trim() : dateFrom;
+      const to = typeof dateTo === 'string' ? dateTo.trim() : dateTo;
+      
+      if (from && to) {
+        url += `?date_from=${encodeURIComponent(from)}&date_to=${encodeURIComponent(to)}`;
+        console.log("📅 Report URL with date range:", { brcode, dateFrom: from, dateTo: to });
+      }
+    }
+    
+    return url;
+  };
+
   const getReports = async (brcode, dateFrom = null, dateTo = null) => {
     try {
-      let url = `dashboard/report/${brcode}`;
-      
-      // Add date parameters if provided
-      if (dateFrom && dateTo) {
-        url += `?date_from=${dateFrom}&date_to=${dateTo}`;
-      }
+      const url = buildReportUrl(brcode, dateFrom, dateTo);
       
       console.log("🔄 Fetching reports from:", url);
       const response = await api.get(url);
-      console.log("✅ Response received:", response);
+      console.log("✅ Response received with", response.data.length, "records");
       
       if (response.status === 200) {
         // Map the response data to an array of promises

@@ -200,7 +200,29 @@ onMounted(async () => {
 
   pageLoading(true, "Loading Account Dashboard...");
 
-  rows.value = await getReports(currentUser.brcode);
+  // Try to restore date range from localStorage
+  const savedDateRange = localStorage.getItem('dashboardDateRange');
+  if (savedDateRange) {
+    try {
+      const parsed = JSON.parse(savedDateRange);
+      if (parsed.isActive && parsed.dateFrom && parsed.dateTo) {
+        dateRange.isActive = parsed.isActive;
+        dateRange.dateFrom = parsed.dateFrom;
+        dateRange.dateTo = parsed.dateTo;
+        console.log("📅 Restored date range from localStorage:", parsed);
+      }
+    } catch (error) {
+      console.error("Error parsing saved date range:", error);
+    }
+  }
+
+  // Check if date range is active (either from localStorage or current state)
+  if (dateRange.isActive && dateRange.dateFrom && dateRange.dateTo) {
+    console.log("🔄 Initial load with date range:", { from: dateRange.dateFrom, to: dateRange.dateTo });
+    rows.value = await getReports(currentUser.brcode, dateRange.dateFrom, dateRange.dateTo);
+  } else {
+    rows.value = await getReports(currentUser.brcode);
+  }
 
   loading.value = false;
   pageLoading(false);
@@ -255,6 +277,41 @@ watch(
 
     // Re-setup subscription
     setupBankChannel(handleBankUpdate);
+  }
+);
+
+// Watch for date range changes to update data with new filter
+watch(
+  () => ({ isActive: dateRange.isActive, from: dateRange.dateFrom, to: dateRange.dateTo }),
+  async (newDateRange) => {
+    // Only refetch if already loaded and date range is active
+    if (rows.value.length > 0) {
+      loading.value = true;
+      console.log("📅 Date range changed, refetching data...", newDateRange);
+      
+      // Save to localStorage for persistence across page loads
+      if (newDateRange.isActive) {
+        localStorage.setItem('dashboardDateRange', JSON.stringify({
+          isActive: newDateRange.isActive,
+          dateFrom: newDateRange.from,
+          dateTo: newDateRange.to
+        }));
+        console.log("💾 Date range saved to localStorage");
+      } else {
+        localStorage.removeItem('dashboardDateRange');
+        console.log("🗑️ Date range cleared from localStorage");
+      }
+      
+      if (newDateRange.isActive && newDateRange.from && newDateRange.to) {
+        rows.value = await getReports(branch.brcode, newDateRange.from, newDateRange.to);
+        console.log("✅ Data refetched with new date range");
+      } else {
+        rows.value = await getReports(branch.brcode);
+        console.log("✅ Data refetched without date range");
+      }
+      
+      loading.value = false;
+    }
   }
 );
 
@@ -351,31 +408,35 @@ const fetchData = async (row, type) => {
     accountcode: row.AcctCode,
   };
 
+  // Add date range parameters if active
+  const dateFromParam = dateRange.isActive && dateRange.dateFrom ? dateRange.dateFrom : null;
+  const dateToParam = dateRange.isActive && dateRange.dateTo ? dateRange.dateTo : null;
+
   // mapping for cleaner logic
   const config = {
     fundReceipt: {
       columns: fundReceiptColumns,
-      fetch: () => getFundReceipt(formData),
+      fetch: () => getFundReceipt(formData, dateFromParam, dateToParam),
       title: "Fund Transfer Receipts",
     },
     disbursement: {
       columns: disbursementColumn,
-      fetch: () => getDisbursement(row.AcctNum, row.brcode),
+      fetch: () => getDisbursement(row.AcctNum, row.brcode, dateFromParam, dateToParam),
       title: "Disbursements",
     },
     forReleaseCheck: {
       columns: releasedCheckColumns,
-      fetch: () => getChecks(row.AcctNum, row.brcode),
+      fetch: () => getChecks(row.AcctNum, row.brcode, dateFromParam, dateToParam),
       title: "Scheduled for Release Checks",
     },
     releasedCheck: {
       columns: releasedCheckColumns,
-      fetch: async () => await getReleasedChecks(row.AcctNum, row.brcode),
+      fetch: async () => await getReleasedChecks(row.AcctNum, row.brcode, dateFromParam, dateToParam),
       title: "Released Checks",
     },
     intransitFunds: {
       columns: fundTransitColumns,
-      fetch: () => getTransferChecks(formData),
+      fetch: () => getTransferChecks(formData, dateFromParam, dateToParam),
       title: "Intransit Funds",
     },
   };
@@ -424,10 +485,8 @@ const handlePrintColumn = async (type) => {
     head: JSON.stringify(selectedRow),
     body: JSON.stringify(bodyWithTotals),
     column: JSON.stringify(tableColumns.value),
-    dateRange: dateRange.isActive ? JSON.stringify({
-      from: dateRange.dateFrom,
-      to: dateRange.dateTo,
-    }) : null,
+    dateFrom: dateRange.isActive ? dateRange.dateFrom : null,
+    dateTo: dateRange.isActive ? dateRange.dateTo : null,
   };
 
   await printColumn(formdata);
@@ -460,12 +519,10 @@ const handlePrintBankAccount = async () => {
     header: JSON.stringify({
       title: "Bank Account Report",
       brcode: branch.brcode,
-      dateRange: dateRange.isActive ? {
-        from: dateRange.dateFrom,
-        to: dateRange.dateTo,
-      } : null,
     }),
     body: JSON.stringify(bodyWithTotals),
+    dateFrom: dateRange.isActive ? dateRange.dateFrom : null,
+    dateTo: dateRange.isActive ? dateRange.dateTo : null,
   };
   await printBankAccount(formdata);
   pageLoading(false);
