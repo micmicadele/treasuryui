@@ -15,6 +15,7 @@ import BaseChip from "src/components/Base/BaseChip.vue";
 import { formatData } from "src/hooks/DataFormatter";
 import { createModalInstance } from "src/composables/dialogs/createModalInstance";
 import ContainerDialog from "src/components/Dialog/ContainerDialog.vue";
+import DateRangeModal from "src/components/Dialog/DateRangeModal.vue";
 import { useCheckStore } from "src/stores/check-store/check-store";
 import BaseIconButton from "src/components/Base/BaseIconButton.vue";
 import ConfirmationDialog from "src/components/Dialog/ConfirmationDialog.vue";
@@ -30,6 +31,10 @@ import SelectBanks from "src/components/DataBinded/SelectBanks.vue";
 const { getSessionStorage } = useAuthStore();
 const { getBanks } = useBankProfilingStore();
 const { dialog, showConfirmationDialog } = createModalInstance();
+const {
+  dialog: dateRangeDialog,
+  showConfirmationDialog: showDateRangeDialog,
+} = createModalInstance();
 const {
   intransitDialogBody,
   releasedCheckDialogBody,
@@ -48,6 +53,13 @@ const tableColumns = ref([]);
 const branch = reactive({
   brcode: currentUser.brcode.trim(),
   bankinitial: { bankid: null, bankinitial: "", bankname: "All Banks" },
+});
+
+// Store date range for persistent filtering
+const dateRange = reactive({
+  dateFrom: null,
+  dateTo: null,
+  isActive: false,
 });
 
 const loading = ref(true);
@@ -232,7 +244,13 @@ watch(
     // Cleanup existing subscription
     cleanupBankChannel();
 
-    rows.value = await getReports(newBrcode);
+    // Apply date range filter if active
+    if (dateRange.isActive && dateRange.dateFrom && dateRange.dateTo) {
+      console.log("🔄 Fetching with date range:", dateRange.dateFrom, "to", dateRange.dateTo);
+      rows.value = await getReports(newBrcode, dateRange.dateFrom, dateRange.dateTo);
+    } else {
+      rows.value = await getReports(newBrcode);
+    }
     loading.value = false;
 
     // Re-setup subscription
@@ -386,10 +404,30 @@ const fetchData = async (row, type) => {
 const handlePrintColumn = async (type) => {
   pageLoading(true, "Loading Print Layout...");
   row.type = type;
+  
+  // Calculate totals for numeric columns
+  const totals = {
+    No: "TOTAL",
+    checkamount: tableRows.value.reduce((sum, row) => sum + (parseFloat(row.checkamount) || 0), 0),
+    checkdate: "",
+    dvnumber: "",
+    checknumber: "",
+    particulars: "",
+    from_acctname: "",
+    to_acctname: "",
+    acctcode: "",
+  };
+  
+  const bodyWithTotals = [...tableRows.value, totals];
+  
   const formdata = {
     head: JSON.stringify(selectedRow),
-    body: JSON.stringify(tableRows.value),
+    body: JSON.stringify(bodyWithTotals),
     column: JSON.stringify(tableColumns.value),
+    dateRange: dateRange.isActive ? JSON.stringify({
+      from: dateRange.dateFrom,
+      to: dateRange.dateTo,
+    }) : null,
   };
 
   await printColumn(formdata);
@@ -398,12 +436,36 @@ const handlePrintColumn = async (type) => {
 
 const handlePrintBankAccount = async () => {
   pageLoading(true, "Loading Print Layout...");
+  
+  // Calculate totals for numeric columns
+  const totals = {
+    BranchName: "TOTALS",
+    BankName: "",
+    AcctNum: "",
+    AcctCode: "",
+    BegBal: rows.value.reduce((sum, row) => sum + (parseFloat(row.BegBal) || 0), 0),
+    Daily: rows.value.reduce((sum, row) => sum + (parseFloat(row.Daily) || 0), 0),
+    TotalIntransitReceivedFunds: rows.value.reduce((sum, row) => sum + (parseFloat(row.TotalIntransitReceivedFunds) || 0), 0),
+    TotalDV: rows.value.reduce((sum, row) => sum + (parseFloat(row.TotalDV) || 0), 0),
+    BankBalance: rows.value.reduce((sum, row) => sum + (parseFloat(row.BankBalance) || 0), 0),
+    TotalIntransitFunds: rows.value.reduce((sum, row) => sum + (parseFloat(row.TotalIntransitFunds) || 0), 0),
+    TotalForReleaseCheck: rows.value.reduce((sum, row) => sum + (parseFloat(row.TotalForReleaseCheck) || 0), 0),
+    TotalReleasedCheck: rows.value.reduce((sum, row) => sum + (parseFloat(row.TotalReleasedCheck) || 0), 0),
+    AdjustedBalance: rows.value.reduce((sum, row) => sum + (parseFloat(row.AdjustedBalance) || 0), 0),
+  };
+  
+  const bodyWithTotals = [...rows.value, totals];
+  
   const formdata = {
     header: JSON.stringify({
       title: "Bank Account Report",
       brcode: branch.brcode,
+      dateRange: dateRange.isActive ? {
+        from: dateRange.dateFrom,
+        to: dateRange.dateTo,
+      } : null,
     }),
-    body: JSON.stringify(rows.value),
+    body: JSON.stringify(bodyWithTotals),
   };
   await printBankAccount(formdata);
   pageLoading(false);
@@ -502,11 +564,43 @@ const handleShowForwardDialog = async (row) => {
     confirmLabel: "Forward",
   });
 };
+
+// Handle date range filter
+const handleShowDateRangeModal = () => {
+  console.log("📅 Opening date range filter modal");
+  dateRangeDialog.show = true;
+  dateRangeDialog.title = "Filter by Date Range";
+  dateRangeDialog.icon = "date_range";
+  dateRangeDialog.color = "primary";
+  dateRangeDialog.applyAction = async (selectedDateRange) => {
+    console.log("🔄 Applying date filter:", selectedDateRange);
+    pageLoading(true, "Loading data with date filter...");
+    try {
+      // Store the date range for persistent filtering
+      dateRange.dateFrom = selectedDateRange.dateFrom;
+      dateRange.dateTo = selectedDateRange.dateTo;
+      dateRange.isActive = true;
+      
+      console.log("💾 Storing date range:", dateRange);
+      rows.value = await getReports(branch.brcode, dateRange.dateFrom, dateRange.dateTo);
+      console.log("✅ Dashboard data updated with filtered results");
+    } catch (error) {
+      console.error("❌ Error applying date filter:", error);
+      danger("Failed to load filtered data");
+    } finally {
+      pageLoading(false);
+    }
+  };
+  dateRangeDialog.cancelAction = () => {
+    console.log("❌ Date range filter cancelled");
+  };
+};
 </script>
 
 <template>
   <PageContainer>
     <ConfirmationDialog :dialogData="forwardDialog" />
+    <DateRangeModal :dialogData="dateRangeDialog" />
 
     <!--DIALOG TABLE-->
     <ContainerDialog :dialogData="dialog">
@@ -554,6 +648,22 @@ const handleShowForwardDialog = async (row) => {
       <template #top>
         <SelectBranch :branch="branch" design="col-xs-12 col-md-4 q-px-sm" />
         <SelectBanks :branch="branch" design="col-xs-12 col-md-4 q-px-sm" />
+        <BaseIconButton
+          icon="calendar_month"
+          @click="handleShowDateRangeModal"
+          :tooltip="dateRange.isActive ? `Filter: ${dateRange.dateFrom} to ${dateRange.dateTo}` : 'Filter by Date Range'"
+          :color="dateRange.isActive ? 'positive' : 'primary'"
+        />
+        <q-badge 
+          v-if="dateRange.isActive"
+          color="positive" 
+          text-color="white" 
+          floating
+          rounded
+          class="q-ml-xs"
+        >
+          📅
+        </q-badge>
         <BaseIconButton
           icon="print"
           @click="async () => await handlePrintBankAccount()"

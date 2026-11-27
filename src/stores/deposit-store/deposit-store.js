@@ -84,17 +84,23 @@ export const useDepositStore = defineStore(storeName, () => {
     return response;
   };
 
-  const getReports = async (brcode) => {
+  const getReports = async (brcode, dateFrom = null, dateTo = null) => {
     try {
-      const response = await api.get(`dashboard/report/${brcode}`);
-      console.log(response);
-      // return;
+      let url = `dashboard/report/${brcode}`;
+      
+      // Add date parameters if provided
+      if (dateFrom && dateTo) {
+        url += `?date_from=${dateFrom}&date_to=${dateTo}`;
+      }
+      
+      console.log("🔄 Fetching reports from:", url);
+      const response = await api.get(url);
+      console.log("✅ Response received:", response);
+      
       if (response.status === 200) {
         // Map the response data to an array of promises
         const resultPromises = response.data.map(async (report, index) => ({
           No: ++index,
-          // totalDisbursement: await getDisbursementSum(report.AcctNum),
-          // totalDisbursement: 0,
           alert_dv: 0,
           alert_received: 0,
           ...report,
@@ -104,17 +110,11 @@ export const useDepositStore = defineStore(storeName, () => {
         // Wait for all promises to resolve using Promise.all()
         const result = await Promise.all(resultPromises);
 
-        // Log the result
-        console.log("Processed data:", result);
-
-        // Return the result
-        return result;
-
-        console.log(result);
+        console.log("✅ Processed data:", result);
         return result;
       }
     } catch (error) {
-      console.log(error);
+      console.error("❌ Error fetching reports:", error);
       return [];
     }
   };
