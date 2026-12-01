@@ -35,10 +35,10 @@ import { useNotify } from "src/hooks/useNotify";
 import { iaps_reports } from "./constants/options";
 import { useQuasar, SessionStorage } from "quasar";
 import { onMounted, reactive, ref, watch } from "vue";
-const { danger, success } = useNotify();
+const { danger, success, pageLoading } = useNotify();
 const company = SessionStorage.getItem("company");
 const authStore = useAuthStore();
-const isLoading = ref(false);
+
 const form = ref("extract");
 const filter = ref("");
 const iapsData = reactive({
@@ -84,11 +84,7 @@ const getData = async () => {
   const response = await authStore.getBranchesForCompany(company);
 
   optionBranchProps.options = optionBranchProps.optionClone = response;
-  optionBranchProps.options = optionBranchProps.optionClone = response;
   optionReportsProps.options = optionReportsProps.optionClone = iaps_reports;
-
-  isLoading.value = false;
-  return;
 };
 const validate = () => {
   let status = false;
@@ -126,23 +122,27 @@ const confirmAction = (action) => {
       color: "negative",
     },
   })
-    .onOk(() => {
-      let is_not_valid = validate();
-
-      if (is_not_valid) {
+    .onOk(async () => {
+      if (validate()) {
         return;
       }
-      isLoading.value = true;
-      switch (action) {
-        case "extraction":
-          view();
-          break;
-        case "print":
-          handleGeneratePrint();
-          break;
-        case "csv":
-          handleExcelDownload();
-          break;
+      pageLoading(true);
+      try {
+        switch (action) {
+          case "extraction":
+            await view();
+            break;
+          case "print":
+            await handleGeneratePrint();
+            break;
+          case "csv":
+            await handleExcelDownload();
+            break;
+        }
+      } catch (error) {
+        danger(error.response?.data?.message || "Unable to complete the report.");
+      } finally {
+        pageLoading(false);
       }
     })
     .onCancel(() => {
@@ -164,11 +164,9 @@ const view = async () => {
     iapsData.row_datas = response.Rows;
     setColumns();
     success(response?.message);
-    isLoading.value = false;
   } catch (error) {
     danger(`${error.response.data.message}`);
   }
-  isLoading.value = false;
 };
 const setColumns = () => {
   // console.log(pcvCols);
@@ -220,6 +218,7 @@ const handleGeneratePrint = async () => {
       dateFrom: iapsData.dateFrom,
       dateTo: iapsData.dateTo,
       brcode: iapsData.brcode,
+      origbrcode: authStore.getSessionStorage()?.brcode?.trim(),
       rpType: iapsData.rpType,
     };
 
@@ -255,7 +254,6 @@ const handleGeneratePrint = async () => {
   } catch (error) {
     danger(`${error.response.data.message}`);
   }
-  isLoading.value = false;
 };
 const printRFVSum = async () => {
   try {
@@ -607,7 +605,6 @@ const handleExcelDownload = async () => {
     console.error("Excel export failed:", error);
     danger("Failed to generate Excel report.");
   } finally {
-    isLoading.value = false;
   }
 };
 
@@ -647,7 +644,6 @@ watch(
             :action="handleBranchOnChange"
             :single="false"
             :required="false"
-            :loading="isLoading"
           />
           <BaseSelectFilter
             design="col-xs-12 col-md-3 q-px-sm"
@@ -656,7 +652,6 @@ watch(
             :action="handleOptionOnChange"
             :single="false"
             :required="false"
-            :loading="isLoading"
           />
           <q-input
             class="col-xs-12 col-md-3 q-px-sm"
