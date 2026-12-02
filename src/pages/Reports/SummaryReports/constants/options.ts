@@ -24,7 +24,7 @@ export const iaps_reports = [
   { type: "Cash Flow Report", val: "CFR" },
   { type: "Schedule of Advances", val: "SA" },
   { type: "Daily Collection Report", val: "DCR" },
-  { type: "JV Monitoring", val: "JVM" },
+  { type: "Journal Voucher Monitoring", val: "JVM" },
   { type: "Disbursement Voucher Monitoring", val: "DVM" },
-  { type: "DR / SI Monitoring", val: "DRSI" },
+  { type: "Delivery Receipt / Sales Invoice Monitoring", val: "DRSI" },
 ];

@@ -35,10 +35,10 @@ import { useNotify } from "src/hooks/useNotify";
 import { iaps_reports } from "./constants/options";
 import { useQuasar, SessionStorage } from "quasar";
 import { onMounted, reactive, ref, watch } from "vue";
-const { danger, success } = useNotify();
+const { danger, success, pageLoading } = useNotify();
 const company = SessionStorage.getItem("company");
 const authStore = useAuthStore();
-const isLoading = ref(false);
+
 const form = ref("extract");
 const filter = ref("");
 const iapsData = reactive({
@@ -52,6 +52,17 @@ const iapsData = reactive({
 });
 const $q = useQuasar();
 const { getReport, printReport } = useIapsReportStore();
+const reportErrorMessage = async (error, fallback = "Unable to generate the report.") => {
+  let data = error?.response?.data;
+  if (data instanceof Blob) {
+    try { data = JSON.parse(await data.text()); } catch { data = null; }
+  } else if (typeof data === "string") {
+    try { data = JSON.parse(data); } catch { data = null; }
+  }
+  const message = [data?.message, error?.message].find((value) =>
+    typeof value === "string" && value.trim() && !["undefined", "null"].includes(value.trim()));
+  return message || fallback;
+};
 const optionBranch = ref([]);
 const optionReports = ref([]);
 
@@ -64,31 +75,22 @@ const optionBranchProps = reactive({
   key: "branch_code",
   model: iapsData,
 });
-const optionReportsProps = reactive({
-  label: "Report Type",
-  options: optionReports,
-  optionClone: optionReports,
-  optionLabel: "type",
-  optionValue: "val",
-  key: "rpType",
-  model: iapsData,
-});
+const filterReports = (value, update) => {
+  update(() => {
+    const search = value.trim().toLowerCase();
+    optionReports.value = iaps_reports.filter((report) =>
+      report.type.toLowerCase().includes(search) || report.val.toLowerCase().includes(search));
+  });
+};
 
 const handleBranchOnChange = (data) => {
   iapsData.brcode = data.branch_code;
-};
-const handleOptionOnChange = (data) => {
-  iapsData.rpType = data.val;
 };
 const getData = async () => {
   const response = await authStore.getBranchesForCompany(company);
 
   optionBranchProps.options = optionBranchProps.optionClone = response;
-  optionBranchProps.options = optionBranchProps.optionClone = response;
-  optionReportsProps.options = optionReportsProps.optionClone = iaps_reports;
-
-  isLoading.value = false;
-  return;
+  optionReports.value = iaps_reports;
 };
 const validate = () => {
   let status = false;
@@ -126,23 +128,27 @@ const confirmAction = (action) => {
       color: "negative",
     },
   })
-    .onOk(() => {
-      let is_not_valid = validate();
-
-      if (is_not_valid) {
+    .onOk(async () => {
+      if (validate()) {
         return;
       }
-      isLoading.value = true;
-      switch (action) {
-        case "extraction":
-          view();
-          break;
-        case "print":
-          handleGeneratePrint();
-          break;
-        case "csv":
-          handleExcelDownload();
-          break;
+      pageLoading(true);
+      try {
+        switch (action) {
+          case "extraction":
+            await view();
+            break;
+          case "print":
+            await handleGeneratePrint();
+            break;
+          case "csv":
+            await handleExcelDownload();
+            break;
+        }
+      } catch (error) {
+        danger(await reportErrorMessage(error, "Unable to complete the report."));
+      } finally {
+        pageLoading(false);
       }
     })
     .onCancel(() => {
@@ -164,11 +170,9 @@ const view = async () => {
     iapsData.row_datas = response.Rows;
     setColumns();
     success(response?.message);
-    isLoading.value = false;
   } catch (error) {
-    danger(`${error.response.data.message}`);
+    danger(await reportErrorMessage(error));
   }
-  isLoading.value = false;
 };
 const setColumns = () => {
   // console.log(pcvCols);
@@ -214,12 +218,57 @@ const setColumns = () => {
       break;
   }
 };
+const printAdvances = async () => {
+  const filters = {
+    dateFrom: iapsData.dateFrom,
+    dateTo: iapsData.dateTo,
+    brcode: iapsData.brcode,
+  };
+  // Open each report window during the click, before waiting for the PDFs.
+  const reports = [
+    { type: "SA", label: "Disbursement Voucher" },
+    { type: "advance1", label: "Journal Voucher" },
+    { type: "advance2", label: "Cash Receipts Journal" },
+  ].map((report) => {
+    const popup = window.open("", report.type, "width=1250,height=500,top=100,left=150");
+    if (popup) {
+      try {
+        popup.document.title = `Schedule of Advances - ${report.label}`;
+        popup.document.body.textContent = "Please wait while your report is being prepared. This may take a few moments.";
+      } catch { /* An existing PDF window can still be navigated below. */ }
+    } else {
+      danger(`Please allow popups to open the ${report.label} report.`);
+    }
+    return { ...report, popup };
+  });
+  await Promise.all(reports.map(async ({ type, label, popup }) => {
+    if (!popup) return;
+    try {
+      const response = await printReport({ ...filters, rpType: type });
+      if (response.status !== 200) throw new Error("Report generation failed.");
+      if (popup.closed) return;
+      const blob = new Blob([response.data], { type: "application/pdf" });
+      popup.location.href = window.URL.createObjectURL(blob);
+    } catch (error) {
+      const message = await reportErrorMessage(error, "Unable to generate this report. Please print again to retry.");
+      danger(`${label}: ${message}`);
+      if (!popup.closed) {
+        try { popup.document.body.textContent = message; } catch { /* The notification above remains visible. */ }
+      }
+    }
+  }));
+};
 const handleGeneratePrint = async () => {
+  if (iapsData.rpType === "SA") {
+    await printAdvances();
+    return;
+  }
   try {
     const formData = {
       dateFrom: iapsData.dateFrom,
       dateTo: iapsData.dateTo,
       brcode: iapsData.brcode,
+      origbrcode: authStore.getSessionStorage()?.brcode?.trim(),
       rpType: iapsData.rpType,
     };
 
@@ -248,14 +297,9 @@ const handleGeneratePrint = async () => {
       await printCRB3();
       await printCRB4();
     }
-    if (iapsData.rpType == "SA") {
-      await printAdvances1();
-      await printAdvances2();
-    }
   } catch (error) {
-    danger(`${error.response.data.message}`);
+    danger(await reportErrorMessage(error));
   }
-  isLoading.value = false;
 };
 const printRFVSum = async () => {
   try {
@@ -273,7 +317,7 @@ const printRFVSum = async () => {
       window.open(url, "RFVSum", "width=1250,height=500,top=100,left=150");
     }
   } catch (error) {
-    danger(`${error.response.data.message}`);
+    danger(await reportErrorMessage(error));
   }
 };
 const printCRB = async () => {
@@ -292,7 +336,7 @@ const printCRB = async () => {
       window.open(url, "CRB", "width=1250,height=500,top=100,left=150");
     }
   } catch (error) {
-    danger(`${error.response.data.message}`);
+    danger(await reportErrorMessage(error));
   }
 };
 const printVRB1 = async () => {
@@ -311,7 +355,7 @@ const printVRB1 = async () => {
       window.open(url, "VRB1", "width=1250,height=500,top=100,left=150");
     }
   } catch (error) {
-    danger(`${error.response.data.message}`);
+    danger(await reportErrorMessage(error));
   }
 };
 const printJVRB1 = async () => {
@@ -330,7 +374,7 @@ const printJVRB1 = async () => {
       window.open(url, "JVRB1", "width=1250,height=500,top=100,left=150");
     }
   } catch (error) {
-    danger(`${error.response.data.message}`);
+    danger(await reportErrorMessage(error));
   }
 };
 const printCRB2 = async () => {
@@ -349,7 +393,7 @@ const printCRB2 = async () => {
       window.open(url, "CRB2", "width=1250,height=500,top=100,left=150");
     }
   } catch (error) {
-    danger(`${error.response.data.message}`);
+    danger(await reportErrorMessage(error));
   }
 };
 const printCRB3 = async () => {
@@ -368,7 +412,7 @@ const printCRB3 = async () => {
       window.open(url, "CRB3", "width=1250,height=500,top=100,left=150");
     }
   } catch (error) {
-    danger(`${error.response.data.message}`);
+    danger(await reportErrorMessage(error));
   }
 };
 const printCRB4 = async () => {
@@ -387,54 +431,20 @@ const printCRB4 = async () => {
       window.open(url, "CRB4", "width=1250,height=500,top=100,left=150");
     }
   } catch (error) {
-    danger(`${error.response.data.message}`);
-  }
-};
-const printAdvances1 = async () => {
-  try {
-    const formData = {
-      dateFrom: iapsData.dateFrom,
-      dateTo: iapsData.dateTo,
-      brcode: iapsData.brcode,
-      rpType: "advance1",
-    };
-
-    const response = await printReport(formData);
-    if (response.status === 200) {
-      const blob = new Blob([response.data], { type: "application/pdf" });
-      const url = window.URL.createObjectURL(blob);
-      window.open(url, "advance1", "width=1250,height=500,top=100,left=150");
-    }
-  } catch (error) {
-    danger(`${error.response.data.message}`);
-  }
-};
-const printAdvances2 = async () => {
-  try {
-    const formData = {
-      dateFrom: iapsData.dateFrom,
-      dateTo: iapsData.dateTo,
-      brcode: iapsData.brcode,
-      rpType: "advance2",
-    };
-
-    const response = await printReport(formData);
-    if (response.status === 200) {
-      const blob = new Blob([response.data], { type: "application/pdf" });
-      const url = window.URL.createObjectURL(blob);
-      window.open(url, "advance2", "width=1250,height=500,top=100,left=150");
-    }
-  } catch (error) {
-    danger(`${error.response.data.message}`);
+    danger(await reportErrorMessage(error));
   }
 };
 function rowsFromColumns(columns, rows) {
-  return rows.map((row) => {
+  const records = Array.isArray(rows) ? rows : Object.values(rows || {});
+  return records.map((row) => {
     const obj = {};
 
     columns.forEach((col) => {
       obj[col.label] =
         typeof col.field === "function" ? col.field(row) : row[col.field];
+      if (typeof obj[col.label] === "string") {
+        obj[col.label] = obj[col.label].replace(/<br\s*\/?>(\r?\n)?/gi, "\n");
+      }
     });
 
     return obj;
@@ -445,49 +455,40 @@ const handleExcelDownload = async () => {
 
   const wb = XLSX.utils.book_new();
 
-  const getReportData = (reportType) =>
-    getReport({
-      dateFrom,
-      dateTo,
-      brcode,
-      rpType: reportType,
-    });
-
-  const addSheet = async ({
-    reportType,
-    sheetName,
-    columns,
-    summary = false,
-    onlyIfSuccess = false,
-  }) => {
-    const response = await getReportData(reportType);
-
-    if (onlyIfSuccess && !response.success) return;
-
-    const data = rowsFromColumns(
-      columns,
-      summary ? response.Summary : response.Rows
-    );
-
-    const ws = XLSX.utils.json_to_sheet(data);
-    XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  const getReportData = async (reportType) => {
+    try {
+      const response = await getReport({ dateFrom, dateTo, brcode, rpType: reportType,
+        origbrcode: authStore.getSessionStorage()?.brcode?.trim() });
+      if (response.success === false && !/no (record|data)/i.test(response.message || "")) {
+        throw new Error(response.message || `Unable to export ${reportType}.`);
+      }
+      if (response.Rows == null && response.success !== false) {
+        throw new Error(`Missing rows in ${reportType} export.`);
+      }
+      return response;
+    } catch (error) {
+      const data = error.response?.data;
+      if (error.response?.status === 400 && /no (record|data)/i.test(data?.message || "")) {
+        return { Rows: [], Summary: [], success: false };
+      }
+      throw error;
+    }
+  };
+  const appendSheet = (name, columns, rows) => {
+    const data = rowsFromColumns(columns, rows);
+    const ws = XLSX.utils.json_to_sheet(data, { header: columns.map((column) => column.label) });
+    ws["!cols"] = columns.map((column) => ({ wch: Math.min(50, Math.max(16, column.label.length + 2)) }));
+    XLSX.utils.book_append_sheet(wb, ws, name);
+    return data.length;
   };
 
   try {
     // Main sheet
     const response = await getReportData(rpType);
 
-    if (!response.success) {
-      danger(response.message);
-      return;
-    }
-
     setColumns();
-
-    const mainData = rowsFromColumns(iapsData.columns, response.Rows);
-    const mainSheet = XLSX.utils.json_to_sheet(mainData);
-
-    XLSX.utils.book_append_sheet(wb, mainSheet, rpType);
+    const mainColumns = [...iapsData.columns];
+    let rowCount = appendSheet(rpType, mainColumns, response.Rows);
 
     // Additional sheets
     const reportSheets = {
@@ -525,23 +526,21 @@ const handleExcelDownload = async () => {
           reportType: "CRB2",
           sheetName: "CRB2",
           columns: cdr2Cols,
-          onlyIfSuccess: true,
         },
         {
           reportType: "CRB3",
           sheetName: "CRB3",
           columns: cdr3Cols,
-          onlyIfSuccess: true,
         },
         {
           reportType: "CRB4",
           sheetName: "CRB4",
           columns: cdr4Cols,
-          onlyIfSuccess: true,
         },
       ],
 
       SA: [
+        { reportType: "SA", sheetName: "DV Summary", columns: saSummCols, summary: true },
         {
           reportType: "advances1",
           sheetName: "Advances1",
@@ -579,35 +578,29 @@ const handleExcelDownload = async () => {
     const sheets = reportSheets[rpType] || [];
 
     // Group requests so the same report isn't fetched twice
-    const reportCache = {};
-
+    const reportCache = { [rpType]: Promise.resolve(response) };
     for (const sheet of sheets) {
       if (!reportCache[sheet.reportType]) {
         reportCache[sheet.reportType] = getReportData(sheet.reportType);
       }
-
       const reportResponse = await reportCache[sheet.reportType];
-
-      if (sheet.onlyIfSuccess && !reportResponse.success) {
-        continue;
-      }
-
-      const data = rowsFromColumns(
-        sheet.columns,
-        sheet.summary ? reportResponse.Summary : reportResponse.Rows
-      );
-
-      const ws = XLSX.utils.json_to_sheet(data);
-
-      XLSX.utils.book_append_sheet(wb, ws, sheet.sheetName);
+      rowCount += appendSheet(sheet.sheetName, sheet.columns,
+        sheet.summary ? reportResponse.Summary : reportResponse.Rows);
     }
-
-    XLSX.writeFile(wb, `${rpType}.xlsx`);
+    if (!rowCount) {
+      danger("No data found for the selected branch and period.");
+      return;
+    }
+    const reportName = iaps_reports.find((report) => report.val === rpType)?.type || rpType;
+    const branch = optionBranchProps.optionClone.find((item) =>
+      String(item.branch_code).trim() === String(brcode).trim());
+    const cleanName = (value) => String(value).trim()
+      .replace(/[<>:"/\\|?*\x00-\x1F]/g, "-").replace(/[_\s]+/g, " ").replace(/[. ]+$/g, "");
+    const filename = `${cleanName(reportName)}_${cleanName(branch?.branch_location || brcode)}_${cleanName(dateFrom)}-to-${cleanName(dateTo)}.xlsx`;
+    XLSX.writeFile(wb, filename);
   } catch (error) {
     console.error("Excel export failed:", error);
-    danger("Failed to generate Excel report.");
-  } finally {
-    isLoading.value = false;
+    danger(await reportErrorMessage(error, "Failed to generate Excel report."));
   }
 };
 
@@ -647,17 +640,29 @@ watch(
             :action="handleBranchOnChange"
             :single="false"
             :required="false"
-            :loading="isLoading"
           />
-          <BaseSelectFilter
-            design="col-xs-12 col-md-3 q-px-sm"
-            :optionProps="optionReportsProps"
-            icon="article"
-            :action="handleOptionOnChange"
-            :single="false"
-            :required="false"
-            :loading="isLoading"
-          />
+          <q-select
+            v-model="iapsData.rpType"
+            class="col-xs-12 col-md-3 q-px-sm"
+            outlined
+            label="Report Type"
+            :options="optionReports"
+            option-label="type"
+            option-value="val"
+            emit-value
+            map-options
+            use-input
+            fill-input
+            hide-selected
+            input-class="ellipsis"
+            :title="iaps_reports.find((report) => report.val === iapsData.rpType)?.type || ''"
+            input-debounce="0"
+            @filter="filterReports"
+          >
+            <template #no-option>
+              <q-item><q-item-section class="text-grey">No results</q-item-section></q-item>
+            </template>
+          </q-select>
           <q-input
             class="col-xs-12 col-md-3 q-px-sm"
             outlined
